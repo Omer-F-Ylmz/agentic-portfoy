@@ -211,13 +211,3 @@ public sealed class BudgetChatClient(IChatClient inner, TokenBudget budget) : De
         }
     }
 }
-
-public static class AgentKit
-{
-    public static IChatClient CreateChatClient(long? maxTokensPerRun = null, IEnumerable<LlmProvider>? providers = null)
-    {
-        IChatClient client = new LlmRouter(providers ?? Providers.DefaultChain());
-        if (maxTokensPerRun is { } max) client = new BudgetChatClient(client, new TokenBudget(max));
-        return client;
-    }
-}
