@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -21,6 +21,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Esnaf.Core\Esnaf.Core.csproj" />
+    <ProjectReference Include="..\..\src\Esnaf.Knowledge\Esnaf.Knowledge.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="embedding-reference.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="retrieval-questions.jsonl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

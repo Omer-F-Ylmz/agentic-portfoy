@@ -492,3 +492,5 @@ evals/eval-run.log
 
 evals/security/zap-plan.runtime.yaml
 evals/security/zap-run.log
+
+.models/

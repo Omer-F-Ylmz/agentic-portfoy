@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Esnaf.Core/Esnaf.Core.csproj" />
+    <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
     <Project Path="src/TrBiz.Core/TrBiz.Core.csproj" />
     <Project Path="src/TrBiz.Mcp/TrBiz.Mcp.csproj" />

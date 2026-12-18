@@ -1,0 +1,30 @@
+{"q": "Erkek tıraşı kaç dakika sürüyor?", "expect": ["hizmetler.md#sac-kesimi"]}
+{"q": "Saçımı boyatmadan önce test yapmam gerekiyor mu?", "expect": ["hizmetler.md#sac-boyama"]}
+{"q": "Keratin yaptırdıktan sonra saçımı ne zaman yıkayabilirim?", "expect": ["hizmetler.md#keratin-ve-bakim"]}
+{"q": "Düğünüm için deneme yapılıyor mu?", "expect": ["hizmetler.md#fon-ve-topuz"]}
+{"q": "Mehmet Bey boya yapıyor mu?", "expect": ["hizmetler.md#personel"]}
+{"q": "Kadınlar için kesim ücreti ne kadar?", "expect": ["fiyatlar.md#kesim-fiyatlari"]}
+{"q": "Öğrencilere indirim var mı?", "expect": ["fiyatlar.md#kesim-fiyatlari"]}
+{"q": "Balyaj fiyatı nedir?", "expect": ["fiyatlar.md#boya-fiyatlari"]}
+{"q": "Brezilya fönü kaç lira?", "expect": ["fiyatlar.md#bakim-fiyatlari"]}
+{"q": "Saç ve sakal birlikte olursa sakal kaça?", "expect": ["fiyatlar.md#sakal-fiyatlari"]}
+{"q": "Taksit yapıyor musunuz?", "expect": ["fiyatlar.md#odeme"]}
+{"q": "Fiyatlara vergi dahil mi?", "expect": ["fiyatlar.md#odeme"]}
+{"q": "Pazar günü açık mısınız?", "expect": ["calisma-saatleri.md#calisma-saatleri"]}
+{"q": "Öğlen saatlerinde randevu alabilir miyim?", "expect": ["calisma-saatleri.md#calisma-saatleri"]}
+{"q": "Bayramda çalışıyor musunuz?", "expect": ["calisma-saatleri.md#resmi-tatiller"]}
+{"q": "Arabamı nereye park edebilirim?", "expect": ["calisma-saatleri.md#adres-ve-ulasim"]}
+{"q": "Metroya yakın mısınız?", "expect": ["calisma-saatleri.md#adres-ve-ulasim"]}
+{"q": "Tekerlekli sandalyeyle girebilir miyim?", "expect": ["calisma-saatleri.md#erisilebilirlik"]}
+{"q": "Randevumu değiştirmek için ne lazım?", "expect": ["randevu-politikasi.md#randevu-alma", "randevu-politikasi.md#iptal-ve-degisiklik"]}
+{"q": "Son dakika iptal edersem ceza var mı?", "expect": ["randevu-politikasi.md#iptal-ve-degisiklik"]}
+{"q": "Yarım saat geç kalırsam ne olur?", "expect": ["randevu-politikasi.md#gecikme"]}
+{"q": "Ön ödeme istiyor musunuz?", "expect": ["randevu-politikasi.md#kapora"]}
+{"q": "Arkadaşıma hediye kartı alabilir miyim?", "expect": ["randevu-politikasi.md#hediye-ceki"]}
+{"q": "Ne kadar ileriye randevu verebiliyorsunuz?", "expect": ["randevu-politikasi.md#randevu-alma"]}
+{"q": "Boyalarınız amonyak içeriyor mu?", "expect": ["sss.md#kullandiginiz-urunler"]}
+{"q": "Aletleri temizliyor musunuz?", "expect": ["sss.md#hijyen"]}
+{"q": "Köpeğimle gelebilir miyim?", "expect": ["sss.md#evcil-hayvan"]}
+{"q": "İnternet bağlantısı var mı salonda?", "expect": ["sss.md#wi-fi-ve-ikram"]}
+{"q": "Eve gelip saç yapıyor musunuz?", "expect": ["sss.md#ev-hizmeti"]}
+{"q": "Telefon numaramı silmenizi istiyorum, nasıl yaparım?", "expect": ["kvkk.txt#metin"]}
