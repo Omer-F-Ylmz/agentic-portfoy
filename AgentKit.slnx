@@ -8,7 +8,9 @@
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
     <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
   </Folder>
-  <Folder Name="/samples/" />
+  <Folder Name="/samples/">
+    <Project Path="samples/PrReviewSmoke/PrReview.Smoke.csproj" />
+  </Folder>
   <Folder Name="/samples/EsnafSmoke/">
     <Project Path="samples/EsnafSmoke/Esnaf.Smoke.csproj" />
   </Folder>
@@ -21,6 +23,7 @@
     <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />
     <Project Path="src/Esnaf.Web/Esnaf.Web.csproj" />
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
+    <Project Path="src/PrReview.Agent/PrReview.Agent.csproj" />
     <Project Path="src/PrReview.Analyzers/PrReview.Analyzers.csproj" />
     <Project Path="src/PrReview.Core/PrReview.Core.csproj" />
     <Project Path="src/TrBiz.Core/TrBiz.Core.csproj" />
