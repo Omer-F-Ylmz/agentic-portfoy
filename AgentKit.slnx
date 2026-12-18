@@ -17,12 +17,14 @@
     <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />
     <Project Path="src/Esnaf.Web/Esnaf.Web.csproj" />
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
+    <Project Path="src/PrReview.Core/PrReview.Core.csproj" />
     <Project Path="src/TrBiz.Core/TrBiz.Core.csproj" />
     <Project Path="src/TrBiz.Mcp/TrBiz.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Esnaf.Tests/Esnaf.Tests.csproj" />
     <Project Path="tests/Omer.AgentKit.Tests/Omer.AgentKit.Tests.csproj" />
+    <Project Path="tests/PrReview.Tests/PrReview.Tests.csproj" />
     <Project Path="tests/TrBiz.Tests/TrBiz.Tests.csproj" />
   </Folder>
 </Solution>

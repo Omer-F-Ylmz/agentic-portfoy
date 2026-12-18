@@ -7,6 +7,7 @@
 | [Omer.AgentKit](#omeragentkit) | ✅ | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
 | [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | ✅ | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
 | [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | ✅ | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
+| PR İnceleme Ajanı (`PrReview`) | geliştiriliyor | .NET PR'larında kanıtlı hata yorumu ve doğrulanmış test önerisi — plan: [`docs/p4-plan.md`](docs/p4-plan.md) |
 
 ---
 
