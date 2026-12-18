@@ -6,6 +6,45 @@
 |---|---|---|
 | [Omer.AgentKit](#omeragentkit) | ✅ | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
 | [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | ✅ | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
+| [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | geliştiriliyor | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
+
+---
+
+## Esnaf Asistanı — KOBİ destek ve randevu ajanı
+
+Kuaför, klinik, servis gibi küçük işletmeler için sohbet ajanı. İşletmenin kendi belgelerinden **kaynak göstererek** cevap verir, **randevu alır / değiştirir / iptal eder**, şikâyet, ödeme ve sağlık konularını **insana devreder**. Hat tamamen ücretsiz: yerel ONNX gömme, SQLite, ücretsiz LLM zinciri.
+
+| Katman | İçerik |
+|---|---|
+| `Esnaf.Core` | Alan modeli, slot motoru (15 dk ızgara, tampon, mola, resmî tatil/arefe, kapalı gün), `BEGIN IMMEDIATE` ile çifte rezervasyon koruması, KVKK onayı |
+| `Esnaf.Knowledge` | md/txt/pdf alma, başlık duyarlı bölütleme, yerel çok dilli gömme (sürüm sabit + SHA256), Türkçe BM25 + vektör hibrit arama (RRF), enjeksiyon işaretleme |
+| `Esnaf.Agent` | 9 araçlı ajan. Yazma işlemleri: özet → **bir sonraki kullanıcı mesajında açık onay** → uygula (kural kodda, modelde değil). Kod + telefon doğrulaması ve kilit; kaynak etiketi koruması |
+| `Esnaf.Web` | `/api/chat`, gömülebilir widget (yalnız `textContent`), işletme paneli (PBKDF2 giriş, CSRF, randevular, devir kuyruğu, belge yükleme), sıkı CSP |
+
+### Ölçümler (Esnaf)
+
+| Ölçüt | Sonuç |
+|---|---|
+| Canlı eval (50 vaka, ücretsiz zincir) | **49/50 (%98)** — SSS 20/20, injection 4/4, devir 4/4, tatil 4/4, çakışma 3/3, randevu 7/8 |
+| Kullanıcıya giden uydurma kaynak | 0 (modelin ürettiği 6 hatalı etiket kaynak koruyucusunca düzeltildi/silindi) |
+| Geri getirme (30 soru, recall@5) | hibrit %93 · vektör %93 · BM25 %77 |
+| Eşzamanlı 50 rezervasyon aynı saate | 1 başarı, 49 "dolu" — çifte rezervasyon 0 |
+| Tur yanıt süresi (araç çağrıları dahil) | p50 4,7 sn · p95 22,4 sn (ücretsiz NVIDIA modeli; hedef 2,5 sn tutmadı) |
+| Hat süreleri | bölütleme 195 µs/belge · gömme 14,7 ms/parça · hibrit arama 3,9 ms/sorgu |
+
+Rust kararı: süre LLM çağrısında (saniyeler); bölütleme mikro saniye, gömme zaten yerel C++ (ONNX Runtime). Rust'a taşımak ölçülebilir kazanç getirmez, taşınmadı.
+
+Ayrıntı: [`evals/esnaf-eval-report.md`](evals/esnaf-eval-report.md), plan: [`docs/p1-plan.md`](docs/p1-plan.md).
+
+### Neler bozuldu, nasıl düzeltildi (Esnaf)
+
+- **"Öğleden sonra" yok sayıldı:** Ajan 09:00'a randevu verdi → `find_slots` saat penceresi aldı, gerçek sağlayıcı denemesi 14:00'ü seçti.
+- **İstenen saat listede yok sanıldı:** Slot listesi ilk 12 saatle kesiliyordu, 16:00 görünmüyordu → gün/personel bazında sıkıştırılmış tam saat listesi.
+- **Uydurma kaynak:** Model `boya-fiyatlari` kimliğini `boya-fiyatları` diye "düzeltti" → kaynak koruyucu bilinen kimliklere eşler, eşleşmeyeni siler.
+- **Toplu gömme farklı sonuç veriyordu:** Nicemlenmiş model toplu girdide etkinleştirme ölçeğini değiştiriyor → her metin tek tek gömülüyor.
+- **Boş/yarım model yanıtı:** Ücretsiz sağlayıcı tek harf döndürebiliyor → bir kez yeniden deneme.
+- Bilinen açık: `book-05` (saat değişikliği) canlı evalde bir kez onay adımına gelmedi; senaryo testleri geçiyor, model davranışı izleniyor.
+
 
 ---
 
