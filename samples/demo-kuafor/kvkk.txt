@@ -2,6 +2,8 @@ Kişisel Verilerin Korunması Aydınlatma Metni
 
 Makas & Fön Kuaför olarak randevu oluşturmak için adınızı ve telefon numaranızı işliyoruz. Bu veriler yalnızca randevunuzu yönetmek, hatırlatma yapmak ve randevu değişikliğinde kimliğinizi doğrulamak amacıyla kullanılır.
 
-Verileriniz üçüncü kişilerle paylaşılmaz ve yurt dışına aktarılmaz. Son randevunuzdan itibaren 2 yıl saklanır, ardından silinir.
+Web sitemizdeki sohbet asistanı yapay zekâ hizmet sağlayıcıları aracılığıyla çalışır; sohbete yazdığınız mesajlar yanıt üretmek için bu sağlayıcılara iletilir ve bu sağlayıcıların sunucuları yurt dışında olabilir. Bu nedenle sohbete sağlık bilgisi, kimlik numarası veya ödeme bilgisi yazmayınız. Randevu için yalnızca adınız ve telefon numaranız gerekir. Verileriniz bunun dışında üçüncü kişilerle paylaşılmaz.
+
+Verileriniz son randevunuzdan itibaren 2 yıl saklanır, ardından anonimleştirilir.
 
 Verilerinizin silinmesini, düzeltilmesini veya hangi verilerinizin tutulduğunu öğrenmeyi her zaman salondan ya da info@makasfon.example adresinden talep edebilirsiniz. Başvurular en geç 30 gün içinde yanıtlanır.

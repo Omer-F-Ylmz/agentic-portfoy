@@ -91,6 +91,32 @@ public sealed class IndexModel(Func<EsnafDb> dbFactory, TimeProvider time) : Pag
     public static string When(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Zone).ToString("dd MMM HH:mm", Tr);
 }
 
+public sealed class PrivacyModel(PrivacyService privacy, Func<EsnafDb> dbFactory) : PageModel
+{
+    [BindProperty] public string Phone { get; set; } = "";
+    public string? Message { get; private set; }
+
+    public void OnGet() { }
+
+    public async Task<IActionResult> OnPostEraseAsync(CancellationToken ct)
+    {
+        await using var db = dbFactory();
+        var businessId = await db.Businesses.OrderBy(b => b.Id).Select(b => b.Id).FirstAsync(ct);
+        var r = await privacy.EraseCustomerAsync(businessId, Phone, ct);
+        Message = r.Found
+            ? $"Kişisel veriler silindi. İptal edilen gelecek randevu: {r.CancelledAppointments}, temizlenen devir kaydı: {r.ClearedHandoffs}."
+            : "Bu telefonla kayıt bulunamadı.";
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostPurgeAsync(CancellationToken ct)
+    {
+        var n = await privacy.PurgeExpiredAsync(ct: ct);
+        Message = $"Saklama süresi dolan {n} müşteri anonimleştirildi.";
+        return Page();
+    }
+}
+
 public sealed partial class DocsModel(KnowledgeService knowledge) : PageModel
 {
     public IReadOnlyList<(string Source, int Chunks, int Suspicious)> Sources { get; private set; } = [];
@@ -116,7 +142,11 @@ public sealed partial class DocsModel(KnowledgeService knowledge) : PageModel
             var count = knowledge.Ingest(DocumentLoader.Load(path));
             Message = $"{baseName + ext} yüklendi ({count} parça).";
         }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or FormatException or InvalidOperationException or UglyToad.PdfPig.Core.PdfDocumentFormatException)
+        catch (InvalidDataException ex)
+        {
+            return Fail(ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or FormatException or InvalidOperationException or ArgumentException or UglyToad.PdfPig.Core.PdfDocumentFormatException)
         {
             return Fail("Belge okunamadı.");
         }

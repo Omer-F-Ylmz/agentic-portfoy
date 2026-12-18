@@ -108,9 +108,12 @@ public sealed class KnowledgeBase : IDisposable
 
     public IReadOnlyList<Chunk> Chunks => _items.Select(i => i.Chunk).ToList();
 
+    public const int MaxChunksPerDocument = 1500;
+
     public int Ingest(SourceDocument doc)
     {
         var chunks = Chunker.Split(doc);
+        if (chunks.Count > MaxChunksPerDocument) throw new InvalidDataException($"Belge çok uzun ({chunks.Count} parça, sınır {MaxChunksPerDocument}).");
         using var tx = _db.BeginTransaction();
         using (var del = _db.CreateCommand())
         {

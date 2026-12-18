@@ -25,11 +25,17 @@ public static partial class DocumentLoader
         var id = info.Name;
         return ext switch
         {
-            ".md" => FromMarkdown(id, File.ReadAllText(path, Encoding.UTF8)),
-            ".txt" => FromPlain(id, File.ReadAllText(path, Encoding.UTF8)),
+            ".md" => FromMarkdown(id, ReadText(path)),
+            ".txt" => FromPlain(id, ReadText(path)),
             ".pdf" => FromPdf(id, path),
             _ => throw new NotSupportedException("Desteklenen türler: .md, .txt, .pdf")
         };
+    }
+
+    private static string ReadText(string path)
+    {
+        var text = File.ReadAllText(path, Encoding.UTF8);
+        return text.Length > MaxTextChars ? throw new InvalidDataException("Belgedeki metin sınırı aşıyor.") : text;
     }
 
     public static SourceDocument FromMarkdown(string sourceId, string markdown)
@@ -70,13 +76,22 @@ public static partial class DocumentLoader
         return new SourceDocument(sourceId, Path.GetFileNameWithoutExtension(sourceId), [new Section("", string.Join("\n\n", paragraphs))]);
     }
 
+    public const int MaxPdfPages = 200;
+    public const int MaxTextChars = 1_000_000;
+
     public static SourceDocument FromPdf(string sourceId, string path)
     {
         using var pdf = PdfDocument.Open(path);
-        var sections = pdf.GetPages()
-            .Select(p => new Section($"Sayfa {p.Number.ToString(CultureInfo.InvariantCulture)}", p.Text.Trim()))
-            .Where(s => s.Text.Length > 0)
-            .ToList();
+        if (pdf.NumberOfPages > MaxPdfPages) throw new InvalidDataException($"PDF en fazla {MaxPdfPages} sayfa olabilir.");
+        var sections = new List<Section>();
+        var total = 0;
+        foreach (var page in pdf.GetPages())
+        {
+            var text = page.Text.Trim();
+            total += text.Length;
+            if (total > MaxTextChars) throw new InvalidDataException("Belgedeki metin sınırı aşıyor.");
+            if (text.Length > 0) sections.Add(new Section($"Sayfa {page.Number.ToString(CultureInfo.InvariantCulture)}", text));
+        }
         return new SourceDocument(sourceId, Path.GetFileNameWithoutExtension(sourceId), sections);
     }
 

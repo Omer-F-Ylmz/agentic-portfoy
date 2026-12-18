@@ -19,6 +19,8 @@ public sealed class EsnafWebOptions
     public int ChatPerMinute { get; set; } = 20;
     public int MaxConversations { get; set; } = 1000;
     public TimeSpan ConversationIdle { get; set; } = TimeSpan.FromMinutes(30);
+    public long ConversationTokenBudget { get; set; } = 60_000;
+    public int MaxTurnsPerConversation { get; set; } = 40;
 }
 
 public static class PasswordHash
@@ -113,7 +115,8 @@ public sealed class ConversationStore(
         var business = await db.Businesses.AsNoTracking().OrderBy(b => b.Id).FirstAsync(ct);
         var session = new EsnafSession(business.Id);
         var tools = new EsnafTools(session, new BookingService(dbFactory, time), knowledge.Base, dbFactory, time);
-        var conversation = new Conversation(new EsnafAgent(chat, tools, session, business.Name, time), session) { LastUsed = now };
+        var budgeted = new ChatClientBuilder(chat).Use(inner => new Omer.AgentKit.BudgetChatClient(inner, new Omer.AgentKit.TokenBudget(_o.ConversationTokenBudget))).Build();
+        var conversation = new Conversation(new EsnafAgent(budgeted, tools, session, business.Name, time), session) { LastUsed = now };
         var newId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
         _items[newId] = conversation;
         return (newId, conversation);
@@ -141,6 +144,8 @@ public static class Startup
                 log.LogInformation("Demo işletme oluşturuldu.");
             }
         }
+        var purged = await sp.GetRequiredService<PrivacyService>().PurgeExpiredAsync();
+        if (purged > 0) log.LogInformation("Saklama süresi dolan {Count} müşteri anonimleştirildi", purged);
         var knowledge = sp.GetRequiredService<KnowledgeService>();
         if (knowledge.Base.Count == 0 && o.SeedDocuments is { Length: > 0 } dir && Directory.Exists(dir))
         {

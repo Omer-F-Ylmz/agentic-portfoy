@@ -1,0 +1,25 @@
+@page "/admin/kvkk"
+@model PrivacyModel
+@{
+    ViewData["Title"] = "KVKK";
+}
+<section class="card">
+    <h1>Kişisel veri talepleri</h1>
+    <p>Müşteri silme talebinde telefon numarasıyla eşleşen ad ve telefon anonimleştirilir, gelecek randevuları iptal edilir, devir kayıtlarındaki kişisel bilgiler temizlenir. Geçmiş randevuların tarih ve hizmet bilgisi istatistik için anonim kalır.</p>
+    @if (Model.Message is not null)
+    {
+        <p class="ok" role="status">@Model.Message</p>
+    }
+    <form method="post" asp-page-handler="Erase">
+        <label for="phone">Müşteri telefonu</label>
+        <input id="phone" name="Phone" inputmode="tel" autocomplete="off" required maxlength="20" />
+        <button type="submit" class="danger">Kişisel verileri sil</button>
+    </form>
+</section>
+<section class="card">
+    <h2>Saklama süresi</h2>
+    <p>Son randevusundan bu yana 2 yıl geçen müşteriler uygulama her açıldığında otomatik anonimleştirilir. Hemen çalıştırmak için:</p>
+    <form method="post" asp-page-handler="Purge">
+        <button type="submit">Süresi dolanları anonimleştir</button>
+    </form>
+</section>

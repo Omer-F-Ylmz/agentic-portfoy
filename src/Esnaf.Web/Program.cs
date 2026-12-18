@@ -48,8 +48,10 @@ builder.Services.AddSingleton(sp =>
     if (!path.StartsWith("file:", StringComparison.Ordinal)) Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     return new KnowledgeService(new KnowledgeBase(cs, sp.GetRequiredService<IEmbedder>()));
 });
-builder.Services.AddSingleton<IChatClient>(_ => Omer.AgentKit.AgentKit.CreateChatClient(maxTokensPerRun: 40_000));
+builder.Services.AddSingleton<IChatClient>(_ => Omer.AgentKit.AgentKit.CreateChatClient());
 builder.Services.AddSingleton<ConversationStore>();
+builder.Services.AddSingleton<PrivacyService>();
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
 {
@@ -89,6 +91,11 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+app.UseExceptionHandler(e => e.Run(async ctx =>
+{
+    ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await ctx.Response.WriteAsJsonAsync(new { error = "Beklenmeyen bir hata oluştu." });
+}));
 
 app.Use(async (ctx, next) =>
 {
@@ -100,6 +107,7 @@ app.Use(async (ctx, next) =>
     h.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
     await next();
 });
+if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseRateLimiter();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -108,7 +116,7 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
-app.MapPost("/api/chat", async (ChatRequest req, ConversationStore store, CancellationToken ct) =>
+app.MapPost("/api/chat", async (ChatRequest req, ConversationStore store, IOptions<EsnafWebOptions> opt, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(req.Message)) return Results.BadRequest(new { error = "Mesaj boş olamaz." });
     if (req.Message.Length > Esnaf.Agent.EsnafAgent.MaxUserMessageLength) return Results.BadRequest(new { error = "Mesaj en fazla 1000 karakter olabilir." });
@@ -116,8 +124,14 @@ app.MapPost("/api/chat", async (ChatRequest req, ConversationStore store, Cancel
     if (!await conversation.Gate.WaitAsync(TimeSpan.FromSeconds(1), ct)) return Results.Conflict(new { error = "Önceki mesaj hâlâ işleniyor." });
     try
     {
+        if (conversation.Session.Turn >= opt.Value.MaxTurnsPerConversation)
+            return Results.Ok(new ChatResponseDto(id, LimitMessage, conversation.Session.HandedOff));
         var reply = await conversation.Agent.RespondAsync(req.Message.Trim(), ct);
         return Results.Ok(new ChatResponseDto(id, reply.Text, conversation.Session.HandedOff));
+    }
+    catch (Omer.AgentKit.BudgetExhaustedException)
+    {
+        return Results.Ok(new ChatResponseDto(id, LimitMessage, conversation.Session.HandedOff));
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
@@ -136,6 +150,11 @@ await Startup.SeedAsync(app.Services, app.Services.GetRequiredService<IOptions<E
 if (app.Services.GetRequiredService<IOptions<EsnafWebOptions>>().Value.AdminPasswordHash is null)
     app.Logger.LogWarning("ESNAF_ADMIN_HASH tanımlı değil: yönetim paneline giriş kapalı. Üretmek için: dotnet run --project src/Esnaf.Web -- hash-password <parola>");
 app.Run();
+
+public partial class Program
+{
+    public const string LimitMessage = "Bu konuşma uzunluk sınırına ulaştı. Sayfayı yenileyip yeni bir konuşma başlatabilir ya da salonu arayabilirsiniz.";
+}
 
 public sealed record ChatRequest(string? ConversationId, string Message);
 

@@ -60,7 +60,7 @@
     panel.hidden = !panel.hidden;
     toggle.setAttribute("aria-expanded", String(!panel.hidden));
     if (!panel.hidden) {
-      if (!log.firstChild) add("bot", "Merhaba! Hizmetlerimiz, fiyatlar ya da randevu için yazabilirsiniz.");
+      if (!log.firstChild) { add("bot", "Merhaba! Hizmetlerimiz, fiyatlar ya da randevu için yazabilirsiniz."); add("note", "Bu asistan yapay zekâ ile çalışır; mesajlarınız yanıt üretmek için yapay zekâ sağlayıcısına iletilir. Sağlık, kimlik veya ödeme bilgisi yazmayın."); }
       input.focus();
     }
   });
