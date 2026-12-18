@@ -4,10 +4,14 @@
     <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
   </Folder>
   <Folder Name="/samples/" />
+  <Folder Name="/samples/EsnafSmoke/">
+    <Project Path="samples/EsnafSmoke/Esnaf.Smoke.csproj" />
+  </Folder>
   <Folder Name="/samples/Smoke/">
     <Project Path="samples/Smoke/Omer.AgentKit.Smoke.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Esnaf.Agent/Esnaf.Agent.csproj" />
     <Project Path="src/Esnaf.Core/Esnaf.Core.csproj" />
     <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />

@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Esnaf.Core\Esnaf.Core.csproj" />
     <ProjectReference Include="..\..\src\Esnaf.Knowledge\Esnaf.Knowledge.csproj" />
+    <ProjectReference Include="..\..\src\Esnaf.Agent\Esnaf.Agent.csproj" />
   </ItemGroup>
 
   <ItemGroup>
