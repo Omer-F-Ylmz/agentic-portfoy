@@ -1,4 +1,6 @@
+using System.Net;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Text;
 using System.Threading.RateLimiting;
 using ModelContextProtocol.AspNetCore;
@@ -25,6 +27,18 @@ builder.Services.AddTrBizCore();
 builder.Services.AddMcpServer(o => o.ServerInfo = ServerInfo.Implementation)
     .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<TrBizTools>();
+var trustedProxies = (builder.Configuration["TRBIZ_TRUSTED_PROXIES"] ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(IPAddress.Parse)
+    .ToList();
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var ip in trustedProxies) o.KnownProxies.Add(ip);
+    o.ForwardLimit = 1;
+});
 var perMinute = builder.Configuration.GetValue("TRBIZ_RATE_LIMIT_PER_MINUTE", 60);
 builder.Services.AddRateLimiter(o =>
 {
@@ -39,6 +53,7 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 var apiKey = app.Configuration["TRBIZ_API_KEY"];
+if (trustedProxies.Count > 0) app.UseForwardedHeaders();
 
 app.Use(async (ctx, next) =>
 {

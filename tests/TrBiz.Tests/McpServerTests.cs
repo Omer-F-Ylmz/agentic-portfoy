@@ -261,6 +261,32 @@ public class McpSecurityTests
     }
 
     [Fact]
+    public async Task Spoofed_forwarded_for_does_not_bypass_rate_limit()
+    {
+        await using var factory = new TrBizFactory { RateLimit = 3 };
+        var http = factory.CreateClient();
+        var codes = new List<HttpStatusCode>();
+        for (var i = 0; i < 10; i++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent("{}") };
+            req.Headers.Add("X-Forwarded-For", $"10.0.0.{i}");
+            codes.Add((await http.SendAsync(req)).StatusCode);
+        }
+        Assert.Contains(HttpStatusCode.TooManyRequests, codes);
+    }
+
+    [Fact]
+    public async Task Unknown_host_header_is_rejected()
+    {
+        await using var factory = new TrBizFactory();
+        var http = factory.CreateClient();
+        using var req = new HttpRequestMessage(HttpMethod.Get, "/health");
+        req.Headers.Host = "evil.example";
+        var res = await http.SendAsync(req);
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
     public async Task Oversized_body_is_rejected()
     {
         await using var factory = new TrBizFactory();

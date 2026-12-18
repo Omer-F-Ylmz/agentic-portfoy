@@ -215,5 +215,5 @@ public sealed class TrBizTools(ITcmbClient tcmb)
     }
 
     private static bool IsUserError(Exception ex) =>
-        ex is ArgumentException or FormatException or UnsupportedYearException or KeyNotFoundException or TcmbUnavailableException or InvalidOperationException;
+        ex is ArgumentException or FormatException or UnsupportedYearException or KeyNotFoundException or TcmbUnavailableException or RateUnavailableException;
 }

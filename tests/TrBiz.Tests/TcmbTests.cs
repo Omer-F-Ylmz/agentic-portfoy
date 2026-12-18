@@ -156,6 +156,45 @@ public class TcmbTests
     }
 
     [Fact]
+    public async Task Concurrent_cold_requests_hit_tcmb_once()
+    {
+        var handler = new FakeHandler(_ =>
+        {
+            Thread.Sleep(150);
+            return Ok(Xml());
+        });
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero));
+        var client = new TcmbClient(new HttpClient(handler), time);
+        var all = await Task.WhenAll(Enumerable.Range(0, 25).Select(_ => Task.Run(() => client.GetBulletinAsync())));
+        Assert.Equal(1, client.NetworkCalls);
+        Assert.All(all, b => Assert.Equal("2026/239", b.BulletinNo));
+    }
+
+    [Fact]
+    public async Task Failed_load_is_not_cached_and_can_be_retried()
+    {
+        var n = 0;
+        var (client, _, _) = Create(_ => ++n <= 2 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Ok(Xml()));
+        await Assert.ThrowsAsync<TcmbUnavailableException>(() => client.GetBulletinAsync());
+        var b = await client.GetBulletinAsync();
+        Assert.Equal("2026/239", b.BulletinNo);
+    }
+
+    [Fact]
+    public async Task Oversized_response_is_rejected_without_retry()
+    {
+        var (client, _, _) = Create(_ =>
+        {
+            var r = Ok(Xml());
+            r.Content.Headers.ContentLength = TcmbClient.MaxResponseBytes + 1;
+            return r;
+        });
+        var ex = await Assert.ThrowsAsync<TcmbUnavailableException>(() => client.GetBulletinAsync());
+        Assert.Contains("büyük", ex.Message);
+        Assert.Equal(1, client.NetworkCalls);
+    }
+
+    [Fact]
     public void Converts_foreign_to_try_with_forex_buying_by_default()
     {
         var r = CurrencyConverter.Convert(TcmbParser.Parse(Xml()), 100m, "usd", "TL");

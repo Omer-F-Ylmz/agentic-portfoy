@@ -49,6 +49,8 @@ public sealed record ConversionResult(decimal Amount, string From, string To, de
 
 public sealed class TcmbUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
+public sealed class RateUnavailableException(string message) : Exception(message);
+
 public interface ITcmbClient
 {
     Task<TcmbBulletin> GetBulletinAsync(DateOnly? date = null, CancellationToken ct = default);
@@ -62,6 +64,8 @@ public sealed class TcmbClient : ITcmbClient
     private readonly TimeProvider _time;
     private readonly TimeSpan _todayTtl;
     private readonly ConcurrentDictionary<string, (TcmbBulletin Bulletin, DateTimeOffset Expires)> _cache = new();
+    private readonly ConcurrentDictionary<string, Lazy<Task<TcmbBulletin?>>> _inflight = new();
+    private int _networkCalls;
 
     public TcmbClient(HttpClient http, TimeProvider? time = null, TimeSpan? todayTtl = null)
     {
@@ -70,9 +74,12 @@ public sealed class TcmbClient : ITcmbClient
         _todayTtl = todayTtl ?? TimeSpan.FromHours(1);
         _http.BaseAddress ??= new Uri("https://www.tcmb.gov.tr/kurlar/");
         if (_http.Timeout > TimeSpan.FromSeconds(10)) _http.Timeout = TimeSpan.FromSeconds(10);
+        _http.MaxResponseContentBufferSize = MaxResponseBytes;
     }
 
-    public int NetworkCalls { get; private set; }
+    public const int MaxResponseBytes = 2_000_000;
+
+    public int NetworkCalls => Volatile.Read(ref _networkCalls);
 
     public async Task<TcmbBulletin> GetBulletinAsync(DateOnly? date = null, CancellationToken ct = default)
     {
@@ -100,10 +107,23 @@ public sealed class TcmbClient : ITcmbClient
 
     private async Task<TcmbBulletin?> GetCachedAsync(string path, TimeSpan ttl, bool allowNotFound, CancellationToken ct)
     {
-        var now = _time.GetUtcNow();
-        if (_cache.TryGetValue(path, out var hit) && hit.Expires > now) return hit.Bulletin;
+        if (_cache.TryGetValue(path, out var hit) && hit.Expires > _time.GetUtcNow()) return hit.Bulletin;
 
-        var xml = await FetchAsync(path, allowNotFound, ct).ConfigureAwait(false);
+        var lazy = _inflight.GetOrAdd(path, p => new Lazy<Task<TcmbBulletin?>>(() => LoadAsync(p, ttl, allowNotFound)));
+        try
+        {
+            return await lazy.Value.WaitAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (lazy.Value.IsCompleted) _inflight.TryRemove(new KeyValuePair<string, Lazy<Task<TcmbBulletin?>>>(path, lazy));
+        }
+    }
+
+    private async Task<TcmbBulletin?> LoadAsync(string path, TimeSpan ttl, bool allowNotFound)
+    {
+        var now = _time.GetUtcNow();
+        var xml = await FetchAsync(path, allowNotFound, CancellationToken.None).ConfigureAwait(false);
         if (xml is null) return null;
         var bulletin = TcmbParser.Parse(xml);
         var expires = ttl == TimeSpan.MaxValue ? DateTimeOffset.MaxValue : now + ttl;
@@ -119,14 +139,17 @@ public sealed class TcmbClient : ITcmbClient
         {
             try
             {
-                NetworkCalls++;
-                using var response = await _http.GetAsync(path, ct).ConfigureAwait(false);
+                Interlocked.Increment(ref _networkCalls);
+                using var response = await _http.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
                 if (response.StatusCode == HttpStatusCode.NotFound && allowNotFound) return null;
                 if ((int)response.StatusCode >= 500) throw new HttpRequestException($"TCMB {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
-                var content = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                if (content.Length > 2_000_000) throw new TcmbUnavailableException("TCMB yanıtı beklenenden büyük.");
-                return content;
+                if (response.Content.Headers.ContentLength > MaxResponseBytes) throw new TcmbUnavailableException("TCMB yanıtı beklenenden büyük.");
+                return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            }
+            catch (TcmbUnavailableException)
+            {
+                throw;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
@@ -205,6 +228,6 @@ public static class CurrencyConverter
     {
         if (code is "TRY" or "TL") return 1m;
         var rate = b.Get(code);
-        return rate.PerUnit(kind) ?? rate.PerUnit(RateKind.ForexBuying) ?? throw new InvalidOperationException($"{code} için {kind} kuru yayımlanmamış.");
+        return rate.PerUnit(kind) ?? rate.PerUnit(RateKind.ForexBuying) ?? throw new RateUnavailableException($"{code} için {kind} kuru yayımlanmamış.");
     }
 }
