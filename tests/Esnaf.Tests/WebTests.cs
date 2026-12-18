@@ -211,6 +211,7 @@ public class WebTests
         for (var i = 0; i < 8; i++)
             codes.Add((await c.PostAsync("/admin/login", new FormUrlEncodedContent(new Dictionary<string, string> { ["Username"] = "sahip", ["Password"] = "x" }))).StatusCode);
         Assert.Contains(HttpStatusCode.TooManyRequests, codes);
+        for (var i = 0; i < 8; i++) Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/admin/login")).StatusCode);
     }
 
     [Fact]

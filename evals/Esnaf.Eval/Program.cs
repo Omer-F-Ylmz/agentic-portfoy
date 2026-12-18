@@ -97,6 +97,7 @@ foreach (var c in cases)
             var p = client.Router.LastProvider ?? "?";
             providers[p] = providers.GetValueOrDefault(p) + 1;
             replies.Add(reply.Text);
+            if (Environment.GetEnvironmentVariable("EVAL_VERBOSE") == "1") Console.WriteLine($"  K: {turn}\n  A[{string.Join(",", reply.ToolsCalled)}]: {reply.Text.Replace("\n", " ")}");
             repaired += reply.InvalidCitationsFixed;
             tools.AddRange(reply.ToolsCalled);
             await Task.Delay(delayMs);

@@ -139,16 +139,26 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
     public async Task<PendingResult> PrepareReschedule(
         [Description("6 haneli randevu kodu")] string code,
         [Description("Randevudaki telefon")] string phone,
-        [Description("Yeni yerel başlangıç 'yyyy-MM-dd HH:mm'")] string newStart,
+        [Description("Yeni yerel başlangıç 'yyyy-MM-dd HH:mm'. Kullanıcı yalnız saat söylediyse ya da 'aynı gün' dediyse boş bırakıp newTime kullan.")] string? newStart = null,
+        [Description("Aynı gün içinde yeni saat 'HH:mm' (randevunun kendi tarihi kullanılır)")] string? newTime = null,
         [Description("Yeni personel kimliği; boşsa aynı")] int? staffId = null,
         CancellationToken ct = default)
     {
         if (session.FailedVerifications >= MaxVerificationFailures) return Locked();
-        if (!TryStart(newStart, out var start))
-            return new PendingResult("invalid", null, "Yeni saat okunamadı.");
         try
         {
             var a = await booking.FindAsync(session.BusinessId, code, phone, ct);
+            DateTimeOffset start;
+            if (newTime is { Length: > 0 } && TimeOnly.TryParseExact(newTime.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
+            {
+                var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(a.StartUtc, Zone).DateTime);
+                var local = day.ToDateTime(t, DateTimeKind.Unspecified);
+                start = new DateTimeOffset(local, Zone.GetUtcOffset(local)).ToUniversalTime();
+            }
+            else if (!TryStart(newStart, out start))
+                return new PendingResult("invalid", null, "Yeni saat okunamadı; newStart 'yyyy-MM-dd HH:mm' ya da newTime 'HH:mm' verin.");
+            if (start <= time.GetUtcNow())
+                return new PendingResult("invalid", null, "Yeni saat geçmişte kalıyor; randevunun tarihini kontrol edin.");
             session.FailedVerifications = 0;
             var summary = $"Değişiklik: {a.Service!.Name} · {Local(a.StartUtc)} → {Local(start)}.";
             var p = session.AddPending(id => new PendingAction(id, PendingKind.Reschedule, session.Turn, time.GetUtcNow() + PendingLifetime, summary, a.ServiceId, staffId ?? a.StaffMemberId, start, Code: a.Code, Phone: a.Customer!.Phone));

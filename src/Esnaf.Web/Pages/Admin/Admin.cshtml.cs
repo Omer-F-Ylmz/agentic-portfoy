@@ -11,7 +11,6 @@ using Microsoft.Extensions.Options;
 
 namespace Esnaf.Web.Pages.Admin;
 
-[EnableRateLimiting("login")]
 public sealed class LoginModel(IOptions<EsnafWebOptions> options) : PageModel
 {
     [BindProperty] public string Username { get; set; } = "";

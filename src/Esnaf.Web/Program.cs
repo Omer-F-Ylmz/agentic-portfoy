@@ -82,14 +82,18 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
-        RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+    o.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+        PartitionedRateLimiter.Create<HttpContext, string>(c =>
+            RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) })),
+        PartitionedRateLimiter.Create<HttpContext, string>(c =>
+            HttpMethods.IsPost(c.Request.Method) && c.Request.Path.StartsWithSegments("/admin/login", StringComparison.OrdinalIgnoreCase)
+                ? RateLimitPartition.GetFixedWindowLimiter("login:" + Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) })
+                : RateLimitPartition.GetNoLimiter("")));
     o.AddPolicy("chat", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions
     {
         PermitLimit = c.RequestServices.GetRequiredService<IOptions<EsnafWebOptions>>().Value.ChatPerMinute,
         Window = TimeSpan.FromMinutes(1)
     }));
-    o.AddPolicy("login", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();

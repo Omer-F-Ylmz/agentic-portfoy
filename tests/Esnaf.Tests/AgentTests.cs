@@ -220,6 +220,20 @@ public class AgentScenarioTests
     }
 
     [Fact]
+    public async Task Reschedule_same_day_time_uses_appointment_date_and_rejects_past()
+    {
+        await using var h = new AgentHarness();
+        var c = await h.F.Customer();
+        var a = await h.F.Book(c.Id, AgentHarness.Tue10);
+        var r = await h.Tools.PrepareReschedule(a.Code, c.Phone, newTime: "17:00");
+        Assert.Equal("needs_confirmation", r.Status);
+        Assert.Equal(AgentHarness.Tue10.AddHours(7), h.Session.Pending[r.ConfirmationId!].StartUtc);
+        var past = await h.Tools.PrepareReschedule(a.Code, c.Phone, newStart: "2026-03-16 07:00");
+        Assert.Equal("invalid", past.Status);
+        Assert.Equal("invalid", (await h.Tools.PrepareReschedule(a.Code, c.Phone)).Status);
+    }
+
+    [Fact]
     public async Task Other_peoples_appointments_are_never_shown_and_guessing_locks()
     {
         await using var h = new AgentHarness();

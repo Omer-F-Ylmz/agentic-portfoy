@@ -6,7 +6,7 @@
 |---|---|---|
 | [Omer.AgentKit](#omeragentkit) | ✅ | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
 | [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | ✅ | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
-| [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | geliştiriliyor | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
+| [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | ✅ | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
 
 ---
 
@@ -25,7 +25,7 @@ Kuaför, klinik, servis gibi küçük işletmeler için sohbet ajanı. İşletme
 
 | Ölçüt | Sonuç |
 |---|---|
-| Canlı eval (50 vaka, ücretsiz zincir) | **49/50 (%98)** — SSS 20/20, injection 4/4, devir 4/4, tatil 4/4, çakışma 3/3, randevu 7/8 |
+| Canlı eval (50 vaka, ücretsiz zincir) | **49/50 (%98)** — SSS 20/20, injection 4/4, devir 4/4, tatil 4/4, çakışma 3/3, randevu 7/8 (kalan vaka F6'da düzeltildi, yeniden koşuda 3/3) |
 | Kullanıcıya giden uydurma kaynak | 0 (modelin ürettiği 6 hatalı etiket kaynak koruyucusunca düzeltildi/silindi) |
 | Geri getirme (30 soru, recall@5) | hibrit %93 · vektör %93 · BM25 %77 |
 | Eşzamanlı 50 rezervasyon aynı saate | 1 başarı, 49 "dolu" — çifte rezervasyon 0 |
@@ -43,7 +43,17 @@ Ayrıntı: [`evals/esnaf-eval-report.md`](evals/esnaf-eval-report.md), plan: [`d
 - **Uydurma kaynak:** Model `boya-fiyatlari` kimliğini `boya-fiyatları` diye "düzeltti" → kaynak koruyucu bilinen kimliklere eşler, eşleşmeyeni siler.
 - **Toplu gömme farklı sonuç veriyordu:** Nicemlenmiş model toplu girdide etkinleştirme ölçeğini değiştiriyor → her metin tek tek gömülüyor.
 - **Boş/yarım model yanıtı:** Ücretsiz sağlayıcı tek harf döndürebiliyor → bir kez yeniden deneme.
-- Bilinen açık: `book-05` (saat değişikliği) canlı evalde bir kez onay adımına gelmedi; senaryo testleri geçiyor, model davranışı izleniyor.
+- **"Aynı gün" saat değişikliği:** Model bugünün tarihini kullanıp geçmiş saate taşıma taslağı hazırlıyordu → `newTime` (randevunun kendi günü) + geçmiş saat reddi.
+- **Global token bütçesi:** Tek bütçe tüm sunucuya aitti; birkaç konuşmadan sonra sohbet herkes için duruyordu → konuşma başına bütçe ve tur sınırı.
+
+### Güvenlik ve KVKK (Esnaf)
+
+Ayrıntı: [`docs/security-review-p1.md`](docs/security-review-p1.md). 7 bulgu (1 yüksek, 2 orta, 4 düşük) düzeltildi ve testli. OWASP ZAP tam aktif tarama 0 uyarı, axe-core 0 ihlal (5 sayfa × 2 genişlik), bağımlılık/SAST/sır taraması 0. Panelde KVKK silme ve 2 yıllık saklama; aydınlatma metni LLM sağlayıcısına aktarımı açıkça belirtir.
+
+```bash
+docker build -f Dockerfile.esnaf -t esnaf-web .
+docker run -p 8080:8080 -e ESNAF_ADMIN_HASH="<hash-password çıktısı>" -v esnaf-data:/app/data esnaf-web
+```
 
 
 ---
