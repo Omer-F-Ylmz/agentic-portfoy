@@ -1,0 +1,223 @@
+using System.ClientModel;
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+using OpenAI;
+
+namespace Omer.AgentKit;
+
+public sealed record LlmProvider(string Name, Uri Endpoint, string ApiKeyEnv, string Model)
+{
+    public string? ApiKey => Environment.GetEnvironmentVariable(ApiKeyEnv)
+        ?? Environment.GetEnvironmentVariable(ApiKeyEnv, EnvironmentVariableTarget.User);
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
+
+    public IChatClient CreateClient() =>
+        new OpenAIClient(new ApiKeyCredential(ApiKey ?? throw new InvalidOperationException($"{ApiKeyEnv} tanımlı değil")),
+                new OpenAIClientOptions { Endpoint = Endpoint, NetworkTimeout = TimeSpan.FromSeconds(60) })
+            .GetChatClient(Model)
+            .AsIChatClient();
+}
+
+public static class Providers
+{
+    public static LlmProvider Groq(string? model = null) => new(
+        "groq",
+        new Uri("https://api.groq.com/openai/v1"),
+        "GROQ_API_KEY",
+        model ?? Env("AGENTKIT_GROQ_MODEL", "openai/gpt-oss-120b"));
+
+    public static LlmProvider Gemini(string? model = null) => new(
+        "gemini",
+        new Uri("https://generativelanguage.googleapis.com/v1beta/openai/"),
+        "GEMINI_API_KEY",
+        model ?? Env("AGENTKIT_GEMINI_MODEL", "gemini-flash-lite-latest"));
+
+    public static LlmProvider OpenRouter(string? model = null) => new(
+        "openrouter",
+        new Uri("https://openrouter.ai/api/v1"),
+        "OPENROUTER_API_KEY",
+        model ?? Env("AGENTKIT_OPENROUTER_MODEL", "~z-ai/glm-latest:free"));
+
+    public static IReadOnlyList<LlmProvider> DefaultChain() => [Groq(), Gemini(), OpenRouter()];
+
+    private static string Env(string name, string fallback) =>
+        Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : fallback;
+}
+
+public sealed class LlmRouter : IChatClient
+{
+    private readonly IReadOnlyList<(LlmProvider Provider, IChatClient Client)> _chain;
+    private readonly Dictionary<string, DateTimeOffset> _cooldownUntil = new();
+    private readonly TimeSpan _cooldown;
+    private readonly TimeProvider _time;
+    private readonly Lock _gate = new();
+
+    public LlmRouter(IEnumerable<LlmProvider> providers, TimeSpan? cooldown = null, TimeProvider? time = null)
+        : this(providers.Where(p => p.IsConfigured).Select(p => (p, p.CreateClient())), cooldown, time)
+    {
+    }
+
+    public LlmRouter(IEnumerable<(LlmProvider Provider, IChatClient Client)> chain, TimeSpan? cooldown = null, TimeProvider? time = null)
+    {
+        _chain = chain.ToList();
+        if (_chain.Count == 0) throw new InvalidOperationException("Yapılandırılmış LLM sağlayıcısı yok");
+        _cooldown = cooldown ?? TimeSpan.FromSeconds(60);
+        _time = time ?? TimeProvider.System;
+    }
+
+    public string? LastProvider { get; private set; }
+
+    public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var errors = new List<Exception>();
+        foreach (var (provider, client) in Candidates())
+        {
+            try
+            {
+                var response = await client.GetResponseAsync(list, options, cancellationToken).ConfigureAwait(false);
+                LastProvider = provider.Name;
+                response.AdditionalProperties ??= new();
+                response.AdditionalProperties["agentkit.provider"] = provider.Name;
+                return response;
+            }
+            catch (Exception ex) when (IsRetryable(ex, cancellationToken))
+            {
+                MarkFailed(provider);
+                errors.Add(new LlmProviderException(provider.Name, ex));
+            }
+        }
+        throw new AggregateException("Bütün LLM sağlayıcıları başarısız", errors);
+    }
+
+    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var errors = new List<Exception>();
+        foreach (var (provider, client) in Candidates())
+        {
+            var enumerator = client.GetStreamingResponseAsync(list, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
+            bool hasFirst;
+            try
+            {
+                hasFirst = await enumerator.MoveNextAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (IsRetryable(ex, cancellationToken))
+            {
+                await enumerator.DisposeAsync().ConfigureAwait(false);
+                MarkFailed(provider);
+                errors.Add(new LlmProviderException(provider.Name, ex));
+                continue;
+            }
+
+            LastProvider = provider.Name;
+            await using (enumerator.ConfigureAwait(false))
+            {
+                if (!hasFirst) yield break;
+                yield return enumerator.Current;
+                while (await enumerator.MoveNextAsync().ConfigureAwait(false))
+                    yield return enumerator.Current;
+            }
+            yield break;
+        }
+        throw new AggregateException("Bütün LLM sağlayıcıları başarısız", errors);
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null) =>
+        serviceType.IsInstanceOfType(this) ? this : _chain[0].Client.GetService(serviceType, serviceKey);
+
+    public void Dispose()
+    {
+        foreach (var (_, client) in _chain) client.Dispose();
+    }
+
+    private IEnumerable<(LlmProvider Provider, IChatClient Client)> Candidates()
+    {
+        var now = _time.GetUtcNow();
+        List<(LlmProvider, IChatClient)> ready, cooling;
+        lock (_gate)
+        {
+            ready = _chain.Where(c => !_cooldownUntil.TryGetValue(c.Provider.Name, out var until) || until <= now).ToList();
+            cooling = _chain.Except(ready).ToList();
+        }
+        return ready.Concat(cooling);
+    }
+
+    private void MarkFailed(LlmProvider provider)
+    {
+        lock (_gate) _cooldownUntil[provider.Name] = _time.GetUtcNow() + _cooldown;
+    }
+
+    private static bool IsRetryable(Exception ex, CancellationToken ct) =>
+        !ct.IsCancellationRequested && ex is not BudgetExhaustedException && ex is not ArgumentException;
+}
+
+public sealed class LlmProviderException(string provider, Exception inner)
+    : Exception($"{provider}: {inner.Message}", inner)
+{
+    public string Provider { get; } = provider;
+}
+
+public sealed class BudgetExhaustedException(long used, long limit)
+    : Exception($"budget_exhausted: {used}/{limit} token")
+{
+    public long Used { get; } = used;
+    public long Limit { get; } = limit;
+}
+
+public sealed class TokenBudget(long maxTokens)
+{
+    private long _used;
+
+    public long MaxTokens { get; } = maxTokens;
+    public long Used => Interlocked.Read(ref _used);
+    public long Remaining => Math.Max(0, MaxTokens - Used);
+    public bool IsExhausted => Used >= MaxTokens;
+
+    public void Add(UsageDetails? usage)
+    {
+        if (usage is null) return;
+        var total = usage.TotalTokenCount ?? (usage.InputTokenCount ?? 0) + (usage.OutputTokenCount ?? 0);
+        Interlocked.Add(ref _used, total);
+    }
+
+    public void EnsureAvailable()
+    {
+        if (IsExhausted) throw new BudgetExhaustedException(Used, MaxTokens);
+    }
+}
+
+public sealed class BudgetChatClient(IChatClient inner, TokenBudget budget) : DelegatingChatClient(inner)
+{
+    public TokenBudget Budget { get; } = budget;
+
+    public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        Budget.EnsureAvailable();
+        var response = await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+        Budget.Add(response.Usage);
+        return response;
+    }
+
+    public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        Budget.EnsureAvailable();
+        await foreach (var update in base.GetStreamingResponseAsync(messages, options, cancellationToken).ConfigureAwait(false))
+        {
+            foreach (var usage in update.Contents.OfType<UsageContent>())
+                Budget.Add(usage.Details);
+            yield return update;
+        }
+    }
+}
+
+public static class AgentKit
+{
+    public static IChatClient CreateChatClient(long? maxTokensPerRun = null, IEnumerable<LlmProvider>? providers = null)
+    {
+        IChatClient client = new LlmRouter(providers ?? Providers.DefaultChain());
+        if (maxTokensPerRun is { } max) client = new BudgetChatClient(client, new TokenBudget(max));
+        return client;
+    }
+}

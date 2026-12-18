@@ -1,0 +1,37 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Omer.AgentKit;
+
+public static partial class TrNumber
+{
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    public static bool TryParse(string? text, out decimal value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        var s = Noise().Replace(text.Trim(), "");
+        if (s.Length == 0) return false;
+
+        if (s.Contains(','))
+            return decimal.TryParse(s, NumberStyles.Number, Tr, out value);
+
+        if (ThousandsOnly().IsMatch(s))
+            return decimal.TryParse(s.Replace(".", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+
+        return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+    }
+
+    public static decimal Parse(string text) =>
+        TryParse(text, out var v) ? v : throw new FormatException($"Sayı okunamadı: '{text}'");
+
+    public static string Format(decimal value) => value.ToString("N2", Tr);
+
+    [GeneratedRegex(@"[\s₺%]|TL$|tl$", RegexOptions.CultureInvariant)]
+    private static partial Regex Noise();
+
+    [GeneratedRegex(@"^-?\d{1,3}(\.\d{3})+$", RegexOptions.CultureInvariant)]
+    private static partial Regex ThousandsOnly();
+}

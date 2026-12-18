@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/samples/" />
+  <Folder Name="/samples/Smoke/">
+    <Project Path="samples/Smoke/Omer.AgentKit.Smoke.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Omer.AgentKit.Tests/Omer.AgentKit.Tests.csproj" />
+  </Folder>
+</Solution>
