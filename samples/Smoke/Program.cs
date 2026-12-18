@@ -52,6 +52,7 @@ catch (Exception ex)
     Console.WriteLine($"[agent] HATA: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
 }
 
+exit |= await ProviderToolCheck.RunAsync();
 return exit;
 
 static class Tools

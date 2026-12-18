@@ -6,7 +6,34 @@ namespace Omer.AgentKit.Tests;
 
 public class LlmRouterTests
 {
-    private static LlmProvider P(string name) => new(name, new Uri("https://example.invalid"), "X", "m");
+    private static LlmProvider P(string name, bool tools = true) => new(name, new Uri("https://example.invalid"), "X", "m", tools);
+
+    private static readonly ChatOptions WithTool = new() { Tools = [AIFunctionFactory.Create(() => "x", "t")] };
+
+    [Fact]
+    public async Task Tool_requests_skip_providers_without_tool_support()
+    {
+        var noTools = new FakeClient(text: "gemini");
+        using var router = new LlmRouter([(P("gemini", tools: false), noTools), (P("groq"), new FakeClient(text: "groq"))]);
+        var r = await router.GetResponseAsync("x", WithTool);
+        Assert.Equal("groq", r.Text);
+        Assert.Equal(0, noTools.Calls);
+    }
+
+    [Fact]
+    public async Task Plain_requests_still_use_providers_without_tool_support()
+    {
+        using var router = new LlmRouter([(P("gemini", tools: false), new FakeClient(text: "gemini")), (P("groq"), new FakeClient(text: "groq"))]);
+        Assert.Equal("gemini", (await router.GetResponseAsync("x")).Text);
+    }
+
+    [Fact]
+    public async Task Tool_request_without_capable_provider_fails_clearly()
+    {
+        using var router = new LlmRouter([(P("gemini", tools: false), new FakeClient(text: "g"))]);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => router.GetResponseAsync("x", WithTool));
+        Assert.Contains("Araç", ex.Message);
+    }
 
     [Fact]
     public async Task Falls_back_to_next_provider_on_error()

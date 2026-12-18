@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/evals/">
+    <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
+    <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
+  </Folder>
   <Folder Name="/samples/" />
   <Folder Name="/samples/Smoke/">
     <Project Path="samples/Smoke/Omer.AgentKit.Smoke.csproj" />

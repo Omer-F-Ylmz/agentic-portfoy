@@ -487,3 +487,5 @@ $RECYCLE.BIN/
 graphify-out/
 .claude/settings.local.json
 .claude/
+
+evals/eval-run.log

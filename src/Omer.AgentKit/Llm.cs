@@ -5,7 +5,7 @@ using OpenAI;
 
 namespace Omer.AgentKit;
 
-public sealed record LlmProvider(string Name, Uri Endpoint, string ApiKeyEnv, string Model)
+public sealed record LlmProvider(string Name, Uri Endpoint, string ApiKeyEnv, string Model, bool SupportsToolCalls = true)
 {
     public string? ApiKey => Environment.GetEnvironmentVariable(ApiKeyEnv)
         ?? Environment.GetEnvironmentVariable(ApiKeyEnv, EnvironmentVariableTarget.User);
@@ -14,7 +14,12 @@ public sealed record LlmProvider(string Name, Uri Endpoint, string ApiKeyEnv, st
 
     public IChatClient CreateClient() =>
         new OpenAIClient(new ApiKeyCredential(ApiKey ?? throw new InvalidOperationException($"{ApiKeyEnv} tanımlı değil")),
-                new OpenAIClientOptions { Endpoint = Endpoint, NetworkTimeout = TimeSpan.FromSeconds(60) })
+                new OpenAIClientOptions
+                {
+                    Endpoint = Endpoint,
+                    NetworkTimeout = TimeSpan.FromSeconds(45),
+                    RetryPolicy = new System.ClientModel.Primitives.ClientRetryPolicy(maxRetries: 0)
+                })
             .GetChatClient(Model)
             .AsIChatClient();
 }
@@ -31,7 +36,8 @@ public static class Providers
         "gemini",
         new Uri("https://generativelanguage.googleapis.com/v1beta/openai/"),
         "GEMINI_API_KEY",
-        model ?? Env("AGENTKIT_GEMINI_MODEL", "gemini-flash-lite-latest"));
+        model ?? Env("AGENTKIT_GEMINI_MODEL", "gemini-flash-lite-latest"),
+        SupportsToolCalls: false);
 
     public static LlmProvider OpenRouter(string? model = null) => new(
         "openrouter",
@@ -72,7 +78,7 @@ public sealed class LlmRouter : IChatClient
     {
         var list = messages as IList<ChatMessage> ?? messages.ToList();
         var errors = new List<Exception>();
-        foreach (var (provider, client) in Candidates())
+        foreach (var (provider, client) in Candidates(options))
         {
             try
             {
@@ -95,7 +101,7 @@ public sealed class LlmRouter : IChatClient
     {
         var list = messages as IList<ChatMessage> ?? messages.ToList();
         var errors = new List<Exception>();
-        foreach (var (provider, client) in Candidates())
+        foreach (var (provider, client) in Candidates(options))
         {
             var enumerator = client.GetStreamingResponseAsync(list, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
             bool hasFirst;
@@ -132,14 +138,17 @@ public sealed class LlmRouter : IChatClient
         foreach (var (_, client) in _chain) client.Dispose();
     }
 
-    private IEnumerable<(LlmProvider Provider, IChatClient Client)> Candidates()
+    private IEnumerable<(LlmProvider Provider, IChatClient Client)> Candidates(ChatOptions? options)
     {
+        var needsTools = options?.Tools is { Count: > 0 };
+        var eligible = needsTools ? _chain.Where(c => c.Provider.SupportsToolCalls).ToList() : _chain.ToList();
+        if (eligible.Count == 0) throw new InvalidOperationException("Araç çağrısını destekleyen yapılandırılmış LLM sağlayıcısı yok");
         var now = _time.GetUtcNow();
         List<(LlmProvider, IChatClient)> ready, cooling;
         lock (_gate)
         {
-            ready = _chain.Where(c => !_cooldownUntil.TryGetValue(c.Provider.Name, out var until) || until <= now).ToList();
-            cooling = _chain.Except(ready).ToList();
+            ready = eligible.Where(c => !_cooldownUntil.TryGetValue(c.Provider.Name, out var until) || until <= now).ToList();
+            cooling = eligible.Except(ready).ToList();
         }
         return ready.Concat(cooling);
     }

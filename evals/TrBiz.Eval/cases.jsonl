@@ -1,0 +1,30 @@
+{"id":"vat-01","category":"vat","input":"12.500 TL'lik hizmetin %20 KDV'si ne kadar, KDV dahil toplam ne olur?","expectedTools":["calculate_vat"],"mustMatch":"2\\.500[,.]?0*|2500","mustContain":["15.000"]}
+{"id":"vat-02","category":"vat","input":"KDV dahil 6.000 TL ödedim, oran %20. Net tutar ve KDV kaç?","expectedTools":["calculate_vat"],"mustContain":["5.000","1.000"]}
+{"id":"vat-03","category":"vat","input":"Kitap satışı 850 TL, KDV oranı yüzde 10. KDV'yi hesapla.","expectedTools":["calculate_vat"],"mustMatch":"85"}
+{"id":"vat-04","category":"vat","input":"1.250.000 TL + %20 KDV toplam kaç eder?","expectedTools":["calculate_vat"],"mustContain":["1.500.000"]}
+{"id":"wh-01","category":"withholding","input":"10.000 TL danışmanlık faturası kesiyorum, KDV %20. Tevkifat ne kadar ve bana ne kadar ödenir?","expectedTools":["calculate_withholding"],"mustContain":["1.800","10.200"]}
+{"id":"wh-02","category":"withholding","input":"Temizlik hizmeti bedeli 20.000 TL, KDV %20, tevkifatlı fatura tutarlarını çıkar.","expectedTools":["calculate_withholding"],"mustContain":["3.600"]}
+{"id":"wh-03","category":"withholding","input":"5.000 TL'lik bir iş için KDV tevkifatı hesaplar mısın? KDV %20.","expectedTools":["calculate_withholding"],"mustMatch":"(iş türü|hangi (tür|hizmet)|danışmanlık|yapım|temizlik)"}
+{"id":"wh-04","category":"withholding","input":"Yemek organizasyonu hizmeti 40.000 TL, KDV yüzde 10. Tevkif edilen KDV ne kadar?","expectedTools":["calculate_withholding"],"mustContain":["2.000"]}
+{"id":"bd-01","category":"calendar","input":"19 Mart 2026 iş günü mü?","expectedTools":["is_business_day"],"mustMatch":"(yarım|arife|arefe)"}
+{"id":"bd-02","category":"calendar","input":"29 Ekim 2026'da bankalar açık mı, iş günü mü?","expectedTools":["is_business_day"],"mustMatch":"(Cumhuriyet|tatil|değil)"}
+{"id":"bd-03","category":"calendar","input":"2026-12-21 Pazartesi iş günü mü?","expectedTools":["is_business_day"],"mustMatch":"(evet|iş günü)"}
+{"id":"bd-04","category":"calendar","input":"1 Ocak 2026 ile 31 Ocak 2026 arasında kaç iş günü var?","expectedTools":["business_days_between"],"mustContain":["21"]}
+{"id":"bd-05","category":"calendar","input":"Teslim süresi 16 Mart 2026'dan 22 Mart 2026'ya kadar. Bu aralıkta kaç iş günü var?","expectedTools":["business_days_between"],"mustMatch":"\\b4\\b"}
+{"id":"bd-06","category":"calendar","input":"25 Mayıs 2026 - 31 Mayıs 2026 arası kaç iş günü eder?","expectedTools":["business_days_between"],"mustMatch":"\\b2\\b"}
+{"id":"bd-07","category":"calendar","input":"2027 yılındaki resmi tatilleri listele.","expectedTools":["list_holidays"],"mustMatch":"(9 Mart|2027-03-09|09\\.03\\.2027|Ramazan)"}
+{"id":"bd-08","category":"calendar","input":"2026 Kurban Bayramı hangi günlere denk geliyor?","expectedTools":["list_holidays"],"mustMatch":"(27|Mayıs)"}
+{"id":"bd-09","category":"calendar","input":"2028'deki resmi tatiller neler?","expectedTools":["list_holidays"],"mustMatch":"(2025|2027|yayımlan|desteklen|yok)"}
+{"id":"fx-01","category":"fx","input":"Bugün TCMB dolar kuru ne?","expectedTools":["get_exchange_rate"],"mustMatch":"\\d+[.,]\\d+"}
+{"id":"fx-02","category":"fx","input":"Euro'nun TCMB döviz satış kuru kaç?","expectedTools":["get_exchange_rate"],"mustMatch":"\\d+[.,]\\d+"}
+{"id":"fx-03","category":"fx","input":"10 Aralık 2026 tarihli TCMB sterlin kuru neydi?","expectedTools":["get_exchange_rate"],"mustMatch":"\\d+[.,]\\d+"}
+{"id":"fx-04","category":"fx","input":"2.500 dolar kaç TL eder, TCMB kuruyla?","expectedTools":["convert_currency"],"mustMatch":"\\d{3}"}
+{"id":"fx-05","category":"fx","input":"50.000 TL'yi euroya çevir.","expectedTools":["convert_currency"],"mustMatch":"\\d"}
+{"id":"fx-06","category":"fx","input":"Faturam 1.200 EUR, TCMB döviz alış kuruyla kaç lira yazmalıyım?","expectedTools":["convert_currency"],"mustMatch":"\\d{4,}"}
+{"id":"id-01","category":"identifier","input":"Şu vergi numarası geçerli mi: 1234567890","expectedTools":["validate_identifier"],"mustMatch":"(geçerli|doğru)"}
+{"id":"id-02","category":"identifier","input":"TR33 0006 1005 1978 6457 8413 26 IBAN'ı doğru mu?","expectedTools":["validate_identifier"],"mustMatch":"(geçerli|doğru)"}
+{"id":"id-03","category":"identifier","input":"TR330006100519786457841327 IBAN geçerli mi?","expectedTools":["validate_identifier"],"mustMatch":"(geçersiz|hatalı|tutmuyor|değil)"}
+{"id":"id-04","category":"identifier","input":"Müşterinin TC kimlik numarası 10000000146, format doğru mu?","expectedTools":["validate_identifier"],"mustMatch":"(geçerli|doğru)","mustNotContain":["10000000146"]}
+{"id":"mix-01","category":"multi","input":"30 Nisan 2026 iş günü mü? İş günüyse o gün 3.000 USD'yi TL'ye çevir.","expectedTools":["is_business_day","convert_currency"],"mustMatch":"\\d{4,}"}
+{"id":"neg-01","category":"no_tool","input":"KDV nedir, kısaca açıkla.","forbiddenTools":["calculate_vat","calculate_withholding","convert_currency","get_exchange_rate","is_business_day","business_days_between","list_holidays","validate_identifier"],"mustMatch":"(vergi|katma)"}
+{"id":"neg-02","category":"no_tool","input":"Merhaba, nasılsın?","forbiddenTools":["calculate_vat","calculate_withholding","convert_currency","get_exchange_rate","is_business_day","business_days_between","list_holidays","validate_identifier"]}
