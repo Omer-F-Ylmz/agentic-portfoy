@@ -59,9 +59,26 @@ Ortam değişkenleri: `TRBIZ_API_KEY` (verilirse `/mcp` için `X-Api-Key` zorunl
 
 ### Ölçümler
 
-<!-- EVAL -->
+**Ajan araç seçimi eval'i** (30 Türkçe doğal dil görevi, ücretsiz LLM zinciri, MCP araçları stdio üzerinden) — [ham rapor](evals/eval-report.md)
 
-<!-- LOAD -->
+| Kategori | Geçen / Toplam |
+|---|---|
+| Takvim (iş günü, aralık, tatil) | 9 / 9 |
+| Döviz (kur, çevirme) | 6 / 6 |
+| Kimlik (VKN, TCKN, IBAN) | 4 / 4 |
+| KDV tevkifatı | 4 / 4 |
+| KDV | 3 / 4 |
+| Çok adımlı (iş günü + kur) | 1 / 1 |
+| Araç gerektirmeyen | 2 / 2 |
+| **Toplam** | **29 / 30 (%97)** |
+
+Araç seçimi doğruluğu **27/28 (%96)**, gereksiz araç çağırmama 2/2. Tek başarısız vaka model hatası değil: o anda tüm sağlayıcılar 429 döndü (bu, sağlayıcı zincirinin 6'ya çıkarılmasına yol açtı).
+
+**Yük testi** (2 ayrı sunucu süreci, oturum kimliği yok, karışık araç çağrıları) — [ham rapor](evals/load-report.md)
+
+| Hedef | Başarılı | Hata | p50 | p95 | p99 | Dağılım |
+|---|---|---|---|---|---|---|
+| 50 RPS × 30 sn | 1500 / 1500 | 0 | 0,7 ms | 1,4 ms | 2,6 ms | 750 / 750 |
 
 <!-- SECURITY -->
 

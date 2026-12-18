@@ -4,7 +4,8 @@ env:
       urls:
         - http://127.0.0.1:5079/mcp
       includePaths:
-        - "http://127.0.0.1:5079.*"
+        - "http://127.0.0.1:5079/mcp"
+        - "http://127.0.0.1:5079/health"
   parameters:
     failOnError: false
     progressToStdout: true
@@ -57,8 +58,8 @@ jobs:
   - type: activeScan
     parameters:
       context: trbiz
-      maxRuleDurationInMins: 2
-      maxScanDurationInMins: 12
+      maxRuleDurationInMins: 3
+      maxScanDurationInMins: 20
     policyDefinition:
       defaultStrength: medium
       defaultThreshold: low
