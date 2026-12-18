@@ -26,4 +26,7 @@
     <ProjectReference Include="..\..\src\Omer.AgentKit\Omer.AgentKit.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="tool-snapshot.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
