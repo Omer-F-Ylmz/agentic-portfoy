@@ -25,7 +25,7 @@ public static partial class TrNumber
     }
 
     public static decimal Parse(string text) =>
-        TryParse(text, out var v) ? v : throw new FormatException($"Sayı okunamadı: '{text}'");
+        TryParse(text, out var v) ? v : throw new FormatException("Sayı okunamadı. Örnek: 12.500 veya 12.500,75");
 
     public static string Format(decimal value) => value.ToString("N2", Tr);
 

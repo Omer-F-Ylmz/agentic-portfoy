@@ -80,7 +80,20 @@ Araç seçimi doğruluğu **27/28 (%96)**, gereksiz araç çağırmama 2/2. Tek 
 |---|---|---|---|---|---|---|
 | 50 RPS × 30 sn | 1500 / 1500 | 0 | 0,7 ms | 1,4 ms | 2,6 ms | 750 / 750 |
 
-<!-- SECURITY -->
+### Güvenlik
+
+Ayrıntı: [`docs/security-review-p2.md`](docs/security-review-p2.md) (tehdit modeli, güven yönü kontrolü, bulgular, kanıtlar).
+
+| Kontrol | Araç | Sonuç |
+|---|---|---|
+| Tehdit modeli + kod incelemesi | STRIDE + OWASP LLM/Agentic Top 10 | 8 bulgu (3 orta, 5 düşük), hepsi düzeltildi ve testli |
+| Dinamik tarama | OWASP ZAP 2.17.1 | 0 uyarı (enjeksiyon kurallarının SSE sınırı raporda) |
+| Fuzz | 392 saldırı yükü + 8 bozuk JSON-RPC | 0 çökme, 0 yansıma, 0 iç bilgi sızıntısı |
+| SAST | semgrep + .NET güvenlik analizörleri | 0 |
+| Bağımlılık | `dotnet list package --vulnerable` + NuGetAudit | 0 |
+| Sır taraması | gitleaks | 0 |
+
+KVKK: sunucu kişisel veri saklamaz, kalıcı depo yoktur; TCKN/VKN/IBAN yalnız bellekte doğrulanır, çıktıda maskelenir, günlüğe yazılmaz.
 
 ### Neler bozuldu, nasıl düzeltildi
 

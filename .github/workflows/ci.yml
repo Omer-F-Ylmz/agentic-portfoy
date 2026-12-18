@@ -20,3 +20,17 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release --filter "Category!=Eval"
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t trbiz-mcp:ci .
+      - name: Container smoke
+        run: |
+          docker run -d --name trbiz -p 8080:8080 trbiz-mcp:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/health && break; sleep 1; done
+          curl -fsS http://localhost:8080/health
+          test "$(docker inspect -f '{{.Config.User}}' trbiz-mcp:ci)" != ""
+          docker rm -f trbiz

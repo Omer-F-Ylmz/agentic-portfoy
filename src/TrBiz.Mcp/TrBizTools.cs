@@ -130,7 +130,7 @@ public sealed class TrBizTools(ITcmbClient tcmb)
         if (type is null)
         {
             var options = Withholding.Types.Select(t => new WithholdingOption(t.Code, t.Name, $"{t.Numerator}/10")).ToList();
-            var why = string.IsNullOrWhiteSpace(jobType) ? "İş türü belirtilmedi." : $"'{jobType}' tanınmadı.";
+            var why = string.IsNullOrWhiteSpace(jobType) ? "İş türü belirtilmedi." : "Verilen iş türü tanınmadı.";
             return new WithholdingOutput("needs_input", null, null, null, null, null, null, null, null, null, options, why + " Kullanıcıya listeden iş türünü sorun.");
         }
         var r = Withholding.Calculate(net, rate, type);
@@ -166,7 +166,7 @@ public sealed class TrBizTools(ITcmbClient tcmb)
     private static DateOnly? ParseOptionalDate(string? date) => string.IsNullOrWhiteSpace(date) ? null : TrDate.Parse(date);
 
     private static decimal ParseAmount(string text) =>
-        TrNumber.TryParse(text, out var v) ? v : throw new ArgumentException($"Sayı okunamadı: '{text}'.");
+        TrNumber.TryParse(text, out var v) ? v : throw new ArgumentException("Sayı okunamadı. Örnek: 12.500 veya 12.500,75");
 
     private static VatMode ParseMode(string mode) => mode.Trim().ToLowerInvariant() switch
     {

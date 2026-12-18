@@ -30,6 +30,7 @@ Dağıtım varsayımı: tek kiracılı, salt-okunur araç sunucusu; yerelde stdi
 | V-04 | Kullanıcı hatası eşlemesi genel `InvalidOperationException`'ı da kapsıyordu → kütüphane iç mesajları istemciye sızabilirdi | `src/TrBiz.Mcp/TrBizTools.cs` | DÜŞÜK | Düzeltildi: yalnız alana özgü istisna türleri |
 | V-05 | Ters vekil arkasında tüm istemciler tek IP'yi paylaşır; `X-Forwarded-For`'a koşulsuz güvenmek ise sahteciliğe açar | `src/TrBiz.Mcp/Program.cs` | ORTA (dağıtımda) | Düzeltildi: `TRBIZ_TRUSTED_PROXIES` ile yalnız bilinen vekil; varsayılan kapalı; test sahte XFF ile limitin aşılamadığını doğrular |
 | V-06 | `AllowedHosts=*` host başlığı zehirlenmesine açık | `appsettings.json` | DÜŞÜK | Düzeltildi: yerelde `localhost;127.0.0.1`, konteynerde ortamdan; test |
+| V-08 | Hata mesajları kullanıcı girdisini olduğu gibi geri yansıtıyordu (`Sayı okunamadı: '<script>…'`) → saldırgan metni araç çıktısı üzerinden LLM bağlamına taşınabilir (LLM01/LLM05) | `TrNumber.cs`, `Calendar.cs`, `Tcmb.cs`, `TrBizTools.cs` | DÜŞÜK | Düzeltildi: hiçbir hata mesajı girdi içermez; fuzz testi 14 argüman × 28 saldırı yükünde yansıma, işlenmemiş istisna ve iç bilgi sızıntısı arar |
 | V-07 | MCP SDK bilgi düzeyi günlükleri araç argümanlarını (TCKN/IBAN) içerebilir | `appsettings.json` | DÜŞÜK | Düzeltildi: `ModelContextProtocol` günlük düzeyi `Warning`; araç çıktısında kimlikler maskeli |
 
 ## 4. Doğrulanan güçlü yanlar [CONFIRMED]
@@ -45,7 +46,20 @@ Dağıtım varsayımı: tek kiracılı, salt-okunur araç sunucusu; yerelde stdi
 
 ## 5. Dinamik tarama (OWASP ZAP 2.17.1)
 
-<!-- ZAP -->
+Plan: `evals/security/zap-plan.yaml` (requestor ile `/health`, `tools/list` ve 8 aracın gerçek çağrıları tohumlanır; ardından active scan, güç MEDIUM, eşik LOW).
+
+Sonuç (iki koşu): **0 uyarı**, yanıtların %100'ü 2xx, sunucu hatası yok.
+
+| Kural | Gönderilen istek | Uyarı |
+|---|---|---|
+| Path Traversal | 759–762 | 0 |
+| Remote File Include | 445 | 0 |
+| HeartBleed | 3 | 0 |
+| Pasif kurallar (başlıklar, çerez, CSP, bilgi sızıntısı) | tüm trafik | 0 |
+
+**Kapsam sınırı (dürüst not):** MCP Streamable HTTP, POST yanıtlarını `text/event-stream` olarak döner ve SDK düz JSON yanıt seçeneği sunmaz. ZAP 2.17 bu akış yanıtlarını saldırı tabanı olarak saklayamadığından enjeksiyon kuralları (XSS, SQLi, SSI, ShellShock, RCE, dış yönlendirme) 0 istek gönderip 180 sn kural süresinde durdu. Aynı sırada sunucuya 11 bozuk JSON-RPC varyantı elle gönderildi; hepsi 1–60 ms'de 200/202/400/405/415 döndü, takılma sunucuda değil.
+
+Bu boşluğu kapatmak için ZAP'ın yükleri MCP işleyicisine doğrudan veren bir fuzz testi eklendi (`tests/TrBiz.Tests/FuzzTests.cs`): 14 araç argümanı × 28 yük (SQLi, XSS, yol geçişi, SSRF/metadata URL'si, JNDI, şablon, CRLF, ShellShock, SSI, NUL/RTL karakterleri, aşırı sayılar, geçersiz tarihler, prompt injection metni) = 392 çağrı, uç yıl değerleri ve 8 bozuk JSON-RPC gövdesi. İlk koşu V-08'i buldu; düzeltme sonrası 13/13 yeşil.
 
 ## 6. Kalan risk
 

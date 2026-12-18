@@ -42,7 +42,7 @@ public sealed record TcmbBulletin(DateOnly Date, string BulletinNo, IReadOnlyDic
     public TcmbRate Get(string code) =>
         Rates.TryGetValue(code.Trim().ToUpperInvariant(), out var r)
             ? r
-            : throw new KeyNotFoundException($"'{code}' TCMB bülteninde yok. Mevcut kodlar: {string.Join(", ", Rates.Keys.Order())}");
+            : throw new KeyNotFoundException($"Bu döviz kodu TCMB bülteninde yok. Mevcut kodlar: {string.Join(", ", Rates.Keys.Order())}");
 }
 
 public sealed record ConversionResult(decimal Amount, string From, string To, decimal Result, decimal EffectiveRate, RateKind RateKind, DateOnly BulletinDate);

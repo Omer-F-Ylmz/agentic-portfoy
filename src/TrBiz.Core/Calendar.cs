@@ -158,7 +158,7 @@ public static class TrDate
         DateOnly.TryParseExact(text?.Trim(), Formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
     public static DateOnly Parse(string text) =>
-        TryParse(text, out var d) ? d : throw new FormatException($"Tarih okunamadı: '{text}'. Biçim: yyyy-MM-dd veya dd.MM.yyyy");
+        TryParse(text, out var d) ? d : throw new FormatException("Tarih okunamadı. Biçim: yyyy-MM-dd veya dd.MM.yyyy");
 
     public static DateOnly TodayIstanbul(TimeProvider? time = null)
     {
