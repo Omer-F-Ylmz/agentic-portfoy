@@ -1,0 +1,196 @@
+using System.Net;
+using Microsoft.Extensions.Time.Testing;
+using TrBiz.Core;
+
+namespace TrBiz.Tests;
+
+public class TcmbTests
+{
+    internal static string Xml(string date = "18.12.2026", string usd = "51.2318") => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Tarih_Date Tarih="{date}" Date="12/18/2026" Bulten_No="2026/239">
+          <Currency CrossOrder="0" Kod="USD" CurrencyCode="USD">
+            <Unit>1</Unit><Isim>ABD DOLARI</Isim>
+            <ForexBuying>{usd}</ForexBuying><ForexSelling>51.3241</ForexSelling>
+            <BanknoteBuying>51.1959</BanknoteBuying><BanknoteSelling>51.4011</BanknoteSelling>
+          </Currency>
+          <Currency CrossOrder="1" Kod="EUR" CurrencyCode="EUR">
+            <Unit>1</Unit><Isim>EURO</Isim>
+            <ForexBuying>55.0000</ForexBuying><ForexSelling>55.1000</ForexSelling>
+            <BanknoteBuying>54.9000</BanknoteBuying><BanknoteSelling>55.2000</BanknoteSelling>
+          </Currency>
+          <Currency CrossOrder="2" Kod="JPY" CurrencyCode="JPY">
+            <Unit>100</Unit><Isim>JAPON YENİ</Isim>
+            <ForexBuying>33.0000</ForexBuying><ForexSelling>33.2000</ForexSelling>
+            <BanknoteBuying></BanknoteBuying><BanknoteSelling></BanknoteSelling>
+          </Currency>
+          <Currency CrossOrder="3" Kod="XDR" CurrencyCode="XDR">
+            <Unit>1</Unit><Isim>ÖZEL ÇEKME HAKKI (SDR)</Isim>
+            <ForexBuying>69.5000</ForexBuying><ForexSelling/>
+            <BanknoteBuying/><BanknoteSelling/>
+          </Currency>
+        </Tarih_Date>
+        """;
+
+    internal sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        public List<string> Paths { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Paths.Add(request.RequestUri!.AbsolutePath);
+            return Task.FromResult(respond(request));
+        }
+    }
+
+    private static HttpResponseMessage Ok(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body) };
+
+    private static (TcmbClient Client, FakeHandler Handler, FakeTimeProvider Time) Create(Func<HttpRequestMessage, HttpResponseMessage> respond)
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero));
+        var handler = new FakeHandler(respond);
+        return (new TcmbClient(new HttpClient(handler), time), handler, time);
+    }
+
+    [Fact]
+    public void Parses_bulletin_and_units()
+    {
+        var b = TcmbParser.Parse(Xml());
+        Assert.Equal(new DateOnly(2026, 12, 18), b.Date);
+        Assert.Equal("2026/239", b.BulletinNo);
+        Assert.Equal(51.2318m, b.Get("usd").ForexBuying);
+        Assert.Equal(0.33m, b.Get("JPY").PerUnit(RateKind.ForexBuying));
+        Assert.Null(b.Get("JPY").BanknoteBuying);
+        Assert.Null(b.Get("XDR").ForexSelling);
+    }
+
+    [Fact]
+    public void Unknown_currency_lists_available_codes()
+    {
+        var ex = Assert.Throws<KeyNotFoundException>(() => TcmbParser.Parse(Xml()).Get("ABC"));
+        Assert.Contains("USD", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("<not-xml")]
+    [InlineData("<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY a \"b\">]><Tarih_Date Tarih=\"18.12.2026\">&a;</Tarih_Date>")]
+    [InlineData("<?xml version=\"1.0\"?><Tarih_Date Tarih=\"18.12.2026\"></Tarih_Date>")]
+    public void Rejects_bad_or_hostile_xml(string xml) => Assert.Throws<TcmbUnavailableException>(() => TcmbParser.Parse(xml));
+
+    [Fact]
+    public async Task Today_is_cached_for_an_hour()
+    {
+        var (client, handler, time) = Create(_ => Ok(Xml()));
+        await client.GetBulletinAsync();
+        await client.GetBulletinAsync();
+        Assert.Equal(1, client.NetworkCalls);
+        time.Advance(TimeSpan.FromMinutes(61));
+        await client.GetBulletinAsync();
+        Assert.Equal(2, client.NetworkCalls);
+        Assert.All(handler.Paths, p => Assert.EndsWith("/kurlar/today.xml", p));
+    }
+
+    [Fact]
+    public async Task Archive_uses_dated_path()
+    {
+        var (client, handler, _) = Create(_ => Ok(Xml("10.12.2026")));
+        var b = await client.GetBulletinAsync(new DateOnly(2026, 12, 10));
+        Assert.Equal(new DateOnly(2026, 12, 10), b.Date);
+        Assert.Equal("/kurlar/202612/10122026.xml", handler.Paths.Single());
+    }
+
+    [Fact]
+    public async Task Weekend_and_missing_days_fall_back_to_previous_bulletin()
+    {
+        var (client, handler, _) = Create(r => r.RequestUri!.AbsolutePath.EndsWith("10122026.xml")
+            ? Ok(Xml("10.12.2026"))
+            : new HttpResponseMessage(HttpStatusCode.NotFound));
+        var b = await client.GetBulletinAsync(new DateOnly(2026, 12, 13));
+        Assert.Equal(new DateOnly(2026, 12, 10), b.Date);
+        Assert.Equal(["/kurlar/202612/11122026.xml", "/kurlar/202612/10122026.xml"], handler.Paths);
+    }
+
+    [Fact]
+    public async Task Archive_results_are_cached_forever()
+    {
+        var (client, _, time) = Create(_ => Ok(Xml("10.12.2026")));
+        await client.GetBulletinAsync(new DateOnly(2026, 12, 10));
+        time.Advance(TimeSpan.FromDays(30));
+        await client.GetBulletinAsync(new DateOnly(2026, 12, 10));
+        Assert.Equal(1, client.NetworkCalls);
+    }
+
+    [Fact]
+    public async Task Gives_up_after_lookback_window()
+    {
+        var (client, _, _) = Create(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
+        await Assert.ThrowsAsync<TcmbUnavailableException>(() => client.GetBulletinAsync(new DateOnly(2026, 12, 10)));
+        Assert.True(client.NetworkCalls <= TcmbClient.MaxLookbackDays + 1);
+    }
+
+    [Fact]
+    public async Task Retries_once_on_server_error()
+    {
+        var n = 0;
+        var (client, _, _) = Create(_ => ++n == 1 ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Ok(Xml()));
+        var b = await client.GetBulletinAsync();
+        Assert.Equal(2, client.NetworkCalls);
+        Assert.Equal("2026/239", b.BulletinNo);
+    }
+
+    [Fact]
+    public async Task Persistent_failure_is_wrapped()
+    {
+        var (client, _, _) = Create(_ => throw new HttpRequestException("dns"));
+        var ex = await Assert.ThrowsAsync<TcmbUnavailableException>(() => client.GetBulletinAsync());
+        Assert.DoesNotContain("dns", ex.Message);
+    }
+
+    [Fact]
+    public async Task Future_and_ancient_dates_are_rejected()
+    {
+        var (client, _, _) = Create(_ => Ok(Xml()));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.GetBulletinAsync(new DateOnly(2027, 1, 1)));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.GetBulletinAsync(new DateOnly(1990, 1, 1)));
+        Assert.Equal(0, client.NetworkCalls);
+    }
+
+    [Fact]
+    public void Converts_foreign_to_try_with_forex_buying_by_default()
+    {
+        var r = CurrencyConverter.Convert(TcmbParser.Parse(Xml()), 100m, "usd", "TL");
+        Assert.Equal(5123.18m, r.Result);
+        Assert.Equal(RateKind.ForexBuying, r.RateKind);
+        Assert.Equal("TL", r.To);
+    }
+
+    [Fact]
+    public void Converts_try_to_foreign_and_cross()
+    {
+        var b = TcmbParser.Parse(Xml());
+        Assert.Equal(100m, CurrencyConverter.Convert(b, 5500m, "TRY", "EUR").Result);
+        var cross = CurrencyConverter.Convert(b, 1000m, "JPY", "TRY");
+        Assert.Equal(330m, cross.Result);
+        var eurUsd = CurrencyConverter.Convert(b, 1m, "EUR", "USD");
+        Assert.Equal(Math.Round(55m / 51.2318m, 6), eurUsd.EffectiveRate);
+    }
+
+    [Fact]
+    public void Missing_rate_kind_falls_back_to_forex_buying()
+    {
+        var r = CurrencyConverter.Convert(TcmbParser.Parse(Xml()), 1m, "XDR", "TRY", RateKind.BanknoteSelling);
+        Assert.Equal(69.5m, r.Result);
+    }
+
+    [Fact]
+    public void Negative_amount_rejected() => Assert.Throws<ArgumentException>(() => CurrencyConverter.Convert(TcmbParser.Parse(Xml()), -1m, "USD", "TRY"));
+
+    [Fact]
+    [Trait("Category", "Live")]
+    public async Task Live_today_bulletin_has_usd()
+    {
+        if (Environment.GetEnvironmentVariable("TRBIZ_LIVE") != "1") return;
+        var b = await new TcmbClient(new HttpClient()).GetBulletinAsync();
+        Assert.True(b.Get("USD").ForexBuying > 0);
+    }
+}
