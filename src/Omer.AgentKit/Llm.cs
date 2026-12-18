@@ -45,7 +45,25 @@ public static class Providers
         "OPENROUTER_API_KEY",
         model ?? Env("AGENTKIT_OPENROUTER_MODEL", "~z-ai/glm-latest:free"));
 
-    public static IReadOnlyList<LlmProvider> DefaultChain() => [Groq(), Gemini(), OpenRouter()];
+    public static LlmProvider GroqSmall(string? model = null) => new(
+        "groq-small",
+        new Uri("https://api.groq.com/openai/v1"),
+        "GROQ_API_KEY",
+        model ?? Env("AGENTKIT_GROQ_SMALL_MODEL", "openai/gpt-oss-20b"));
+
+    public static LlmProvider Mistral(string? model = null) => new(
+        "mistral",
+        new Uri("https://api.mistral.ai/v1"),
+        "MISTRAL_API_KEY",
+        model ?? Env("AGENTKIT_MISTRAL_MODEL", "mistral-small-latest"));
+
+    public static LlmProvider Nvidia(string? model = null) => new(
+        "nvidia",
+        new Uri("https://integrate.api.nvidia.com/v1"),
+        "NVIDIA_API_KEY",
+        model ?? Env("AGENTKIT_NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b"));
+
+    public static IReadOnlyList<LlmProvider> DefaultChain() => [Groq(), Mistral(), Nvidia(), GroqSmall(), Gemini(), OpenRouter()];
 
     private static string Env(string name, string fallback) =>
         Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : fallback;

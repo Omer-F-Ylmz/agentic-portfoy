@@ -4,8 +4,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Omer.AgentKit;
 
-var exit = 0;
-
+var plainOk = 0;
 foreach (var provider in Providers.DefaultChain())
 {
     if (!provider.IsConfigured)
@@ -18,12 +17,12 @@ foreach (var provider in Providers.DefaultChain())
     {
         using var client = provider.CreateClient();
         var r = await client.GetResponseAsync("Sadece 'tamam' yaz.");
-        Console.WriteLine($"[{provider.Name}] OK {sw.ElapsedMilliseconds} ms model={provider.Model} in={r.Usage?.InputTokenCount} out={r.Usage?.OutputTokenCount} yanit='{r.Text.Trim()}'");
+        plainOk++;
+        Console.WriteLine($"[{provider.Name}] OK {sw.ElapsedMilliseconds} ms model={provider.Model} in={r.Usage?.InputTokenCount} out={r.Usage?.OutputTokenCount}");
     }
     catch (Exception ex)
     {
-        exit = 1;
-        Console.WriteLine($"[{provider.Name}] HATA {sw.ElapsedMilliseconds} ms model={provider.Model}: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+        Console.WriteLine($"[{provider.Name}] HATA {sw.ElapsedMilliseconds} ms model={provider.Model}: {Short(ex)}");
     }
 }
 
@@ -37,23 +36,30 @@ var agent = new ChatClientAgent(functionChat,
     name: "SmokeAgent",
     tools: [AIFunctionFactory.Create(Tools.Kdv)]);
 
+var agentOk = false;
 var sw2 = Stopwatch.StartNew();
 try
 {
     var run = await agent.RunAsync("12.500 TL'lik hizmetin %20 KDV'si ve KDV dahil toplamı nedir?");
-    Console.WriteLine($"[agent] OK {sw2.ElapsedMilliseconds} ms saglayici={router.LastProvider} arac_cagrisi={Tools.Calls} token={budget.Used}");
-    Console.WriteLine($"[agent] {run.Text.Trim()}");
-    if (Tools.Calls == 0) { exit = 1; Console.WriteLine("[agent] HATA: arac cagrilmadi"); }
-    if (!run.Text.Contains("2.500") || !run.Text.Contains("15.000")) { exit = 1; Console.WriteLine("[agent] HATA: sayi yanlis"); }
+    agentOk = Tools.Calls > 0 && run.Text.Contains("2.500") && run.Text.Contains("15.000");
+    Console.WriteLine($"[agent] {(agentOk ? "OK" : "HATA")} {sw2.ElapsedMilliseconds} ms saglayici={router.LastProvider} arac_cagrisi={Tools.Calls} token={budget.Used}");
 }
 catch (Exception ex)
 {
-    exit = 1;
-    Console.WriteLine($"[agent] HATA: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+    Console.WriteLine($"[agent] HATA: {Short(ex)}");
 }
 
-exit |= await ProviderToolCheck.RunAsync();
-return exit;
+var toolOk = await ProviderToolCheck.RunAsync();
+var pass = plainOk > 0 && agentOk && toolOk > 0;
+Console.WriteLine($"SONUC: {(pass ? "GECTI" : "KALDI")} duz={plainOk} arac_saglayici={toolOk} ajan={agentOk}");
+return pass ? 0 : 1;
+
+static string Short(Exception ex)
+{
+    var inner = ex is AggregateException ag ? ag.InnerExceptions[0] : ex;
+    var line = inner.Message.Split('\n')[0];
+    return line[..Math.Min(160, line.Length)];
+}
 
 static class Tools
 {

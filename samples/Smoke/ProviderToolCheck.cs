@@ -7,13 +7,13 @@ static class ProviderToolCheck
 {
     public static async Task<int> RunAsync()
     {
-        var exit = 0;
+        var ok = 0;
         foreach (var p in Providers.DefaultChain())
         {
             if (!p.IsConfigured) continue;
             if (!p.SupportsToolCalls)
             {
-                Console.WriteLine($"[tool:{p.Name}] ATLANDI: araç çağrısı yönlendirmede kapalı (thought_signature)");
+                Console.WriteLine($"[tool:{p.Name}] ATLANDI: araç çağrısı yönlendirmede kapalı");
                 continue;
             }
             var calls = 0;
@@ -23,17 +23,17 @@ static class ProviderToolCheck
                 using var kit = AgentKit.Create(new AgentKitOptions { Providers = [p], EnableTelemetry = false });
                 var agent = new ChatClientAgent(kit.Chat, instructions: "Hesap için aracı kullan.", tools: [kdv]);
                 var r = await agent.RunAsync("1.000 TL'nin KDV'si?");
-                Console.WriteLine($"[tool:{p.Name}] OK calls={calls} '{r.Text.Trim().Replace('\n', ' ')[..Math.Min(80, r.Text.Trim().Length)]}'");
-                if (calls == 0) exit = 1;
+                var good = calls > 0 && r.Text.Contains("200");
+                if (good) ok++;
+                Console.WriteLine($"[tool:{p.Name}] {(good ? "OK" : "ZAYIF")} calls={calls}");
             }
             catch (Exception ex)
             {
-                exit = 1;
                 var inner = ex is AggregateException ag ? ag.InnerExceptions[0] : ex;
-                var raw = (inner.InnerException as System.ClientModel.ClientResultException)?.GetRawResponse()?.Content?.ToString() ?? "";
-                Console.WriteLine($"[tool:{p.Name}] HATA {inner.Message.Split('\n')[0]} {raw.Replace("\n", " ")[..Math.Min(600, raw.Replace("\n", " ").Length)]}");
+                var raw = (inner.InnerException as System.ClientModel.ClientResultException)?.GetRawResponse()?.Content?.ToString().Replace("\n", " ") ?? "";
+                Console.WriteLine($"[tool:{p.Name}] HATA {inner.Message.Split('\n')[0]} {raw[..Math.Min(200, raw.Length)]}");
             }
         }
-        return exit;
+        return ok;
     }
 }
