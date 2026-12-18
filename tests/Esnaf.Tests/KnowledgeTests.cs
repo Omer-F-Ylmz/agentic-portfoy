@@ -153,6 +153,8 @@ public class LexicalTests
         Assert.Equal(["iptal", "rande", "istan"], TrText.Terms("İPTAL ve randevular İstanbul'da mı?").ToList());
         Assert.DoesNotContain("ve", TrText.Terms("saç ve sakal"));
         Assert.Equal(TrText.Stem("randevumu"), TrText.Stem("randevular"));
+        Assert.Contains("wifi", TrText.Terms("Ücretsiz Wi-Fi var"));
+        Assert.Contains("wifi", TrText.Terms("wifi var mı"));
     }
 
     [Fact]

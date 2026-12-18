@@ -36,7 +36,7 @@ public enum DayClosure
 
 public static class SlotEngine
 {
-    public const int MaxResults = 50;
+    public const int MaxResults = 120;
 
     public static DayClosure Closure(DateOnly date, SlotRules rules)
     {

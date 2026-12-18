@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/evals/">
+    <Project Path="evals/Esnaf.Eval/Esnaf.Eval.csproj" />
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
     <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
   </Folder>

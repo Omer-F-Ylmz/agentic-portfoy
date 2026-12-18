@@ -494,3 +494,5 @@ evals/security/zap-plan.runtime.yaml
 evals/security/zap-run.log
 
 .models/
+evals/esnaf-eval-run.log
+evals/esnaf-eval-partial.md

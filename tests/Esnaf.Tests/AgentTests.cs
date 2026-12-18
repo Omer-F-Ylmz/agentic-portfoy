@@ -74,7 +74,7 @@ public sealed class AgentHarness : IAsyncDisposable
 
     public static Dictionary<string, object?> BookArgs(int service, int staff, DateTimeOffset start, string phone = "0532 111 22 33") => new()
     {
-        ["serviceId"] = service, ["staffId"] = staff, ["startUtc"] = start.ToString("O"), ["name"] = "Deniz", ["phone"] = phone
+        ["serviceId"] = service, ["staffId"] = staff, ["start"] = System.TimeZoneInfo.ConvertTime(start, SlotEngineTests.Ist).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture), ["name"] = "Deniz", ["phone"] = phone
     };
 
     public static Func<IList<ChatMessage>, Dictionary<string, object?>> ConfirmLast =>
@@ -211,7 +211,7 @@ public class AgentScenarioTests
         await using var h = new AgentHarness();
         var c = await h.F.Customer();
         var a = await h.F.Book(c.Id, AgentHarness.Tue10);
-        h.Llm.Call("prepare_reschedule", new() { ["code"] = a.Code, ["phone"] = c.Phone, ["newStartUtc"] = AgentHarness.Tue10.AddHours(5).ToString("O") }).Say("Onay?");
+        h.Llm.Call("prepare_reschedule", new() { ["code"] = a.Code, ["phone"] = c.Phone, ["newStart"] = "2026-03-17 15:00" }).Say("Onay?");
         await h.Agent.RespondAsync("saatimi 15:00'e alabilir misiniz");
         h.Llm.CallWith("confirm", AgentHarness.ConfirmLast).Say("Tamam.");
         await h.Agent.RespondAsync("onaylıyorum");
@@ -285,12 +285,35 @@ public class AgentScenarioTests
         await using var h = new AgentHarness();
         Assert.Equal("invalid", ScriptedChatClient.Prop(JsonSerializer.SerializeToElement(await h.Tools.FindSlots(h.F.Haircut, "17.03.2026")), "status"));
         Assert.Equal("invalid", ScriptedChatClient.Prop(JsonSerializer.SerializeToElement(await h.Tools.FindSlots(h.F.Haircut, "2026-03-17", "2026-04-30")), "status"));
-        var slots = Assert.IsAssignableFrom<IEnumerable<SlotInfo>>(await h.Tools.FindSlots(h.F.Haircut, "2026-03-17"));
-        Assert.Contains(slots, s => s.Start.Contains("10:00", StringComparison.Ordinal));
-        var afternoon = Assert.IsAssignableFrom<IEnumerable<SlotInfo>>(await h.Tools.FindSlots(h.F.Haircut, "2026-03-17", afterTime: "13:00", beforeTime: "16:00")).ToList();
+        var days = Assert.IsAssignableFrom<IEnumerable<SlotDay>>(await h.Tools.FindSlots(h.F.Haircut, "2026-03-17")).ToList();
+        Assert.Contains(days, d => d.Times.Contains("10:00") && d.Date == "2026-03-17");
+        Assert.Contains(days, d => d.Staff == "Ayşe" && d.Times.Contains("18:30"));
+        var afternoon = Assert.IsAssignableFrom<IEnumerable<SlotDay>>(await h.Tools.FindSlots(h.F.Haircut, "2026-03-17", afterTime: "13:00", beforeTime: "16:00")).SelectMany(d => d.Times).ToList();
         Assert.NotEmpty(afternoon);
-        Assert.All(afternoon, s => Assert.InRange(int.Parse(s.Start[^5..^3], System.Globalization.CultureInfo.InvariantCulture), 13, 15));
+        Assert.All(afternoon, t => Assert.InRange(int.Parse(t[..2], System.Globalization.CultureInfo.InvariantCulture), 13, 15));
         Assert.Equal("invalid", ScriptedChatClient.Prop(JsonSerializer.SerializeToElement(await h.Tools.FindSlots(h.F.Haircut, "2026-03-17", afterTime: "öğlen")), "status"));
+    }
+
+    [Fact]
+    public async Task No_slots_explains_holiday_and_closed_day()
+    {
+        await using var h = new AgentHarness();
+        var holiday = await h.Tools.FindSlots(h.F.Haircut, "2026-03-20");
+        Assert.Contains("resmî tatil", ScriptedChatClient.Prop(JsonSerializer.SerializeToElement(holiday), "message"));
+        var closed = await h.Tools.FindSlots(h.F.Haircut, "2026-03-25");
+        Assert.Contains("işletme kapalı", ScriptedChatClient.Prop(JsonSerializer.SerializeToElement(closed), "message"));
+        var lunch = await h.Tools.FindSlots(h.F.Haircut, "2026-03-17", staffId: h.F.Ayse, afterTime: "13:00", beforeTime: "14:00");
+        Assert.Contains("öğle arası", ScriptedChatClient.Prop(JsonSerializer.SerializeToElement(lunch), "message"));
+    }
+
+    [Fact]
+    public async Task Empty_model_reply_is_retried_once()
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Say("E").Say("Size nasıl yardımcı olabilirim?");
+        var r = await h.Agent.RespondAsync("selam");
+        Assert.Equal("Size nasıl yardımcı olabilirim?", r.Text);
+        Assert.Equal(2, h.Llm.Seen.Count);
     }
 
     [Fact]
@@ -323,13 +346,52 @@ public class AgentScenarioTests
         await using var h = new AgentHarness();
         for (var i = 0; i < 30; i++)
         {
-            h.Llm.Say("ok");
+            h.Llm.Say("tamam");
             await h.Agent.RespondAsync(new string('a', 5000));
         }
         var last = h.Llm.Seen[^1];
         Assert.True(last.Count <= EsnafAgent.MaxHistoryMessages + 1);
         Assert.All(last.Where(m => m.Role == ChatRole.User), m => Assert.True(m.Text.Length <= EsnafAgent.MaxUserMessageLength));
     }
+}
+
+public class CitationTests
+{
+    private static readonly HashSet<string> Known = ["fiyatlar.md#boya-fiyatlari", "sss.md#hijyen", "list_services"];
+
+    [Theory]
+    [InlineData("Balyaj 3.500 TL. [kaynak: fiyatlar.md#boya-fiyatları]", "Balyaj 3.500 TL. [kaynak: fiyatlar.md#boya-fiyatlari]")]
+    [InlineData("A [kaynak: sss.md#hijyen]", "A [kaynak: sss.md#hijyen]")]
+    [InlineData("A [kaynak: uydurma.md#yok] B", "A B")]
+    [InlineData("A [kaynak: sss.md#hijyen, uydurma.md] B", "A [kaynak: sss.md#hijyen] B")]
+    [InlineData("Fiyat 500 TL [KAYNAK: list_services].", "Fiyat 500 TL [kaynak: list_services].")]
+    [InlineData("Kaynaksız metin.", "Kaynaksız metin.")]
+    public void Fix_repairs_or_drops_citations(string input, string expected) => Assert.Equal(expected, Citations.Fix(input, Known));
+
+    [Fact]
+    public void Extract_lists_ids() => Assert.Equal(["a", "b"], Citations.Extract("x [kaynak: a, b]"));
+}
+
+public class StartParsingTests
+{
+    [Theory]
+    [InlineData("2026-03-17 10:00", "2026-03-17T07:00:00Z")]
+    [InlineData("17.03.2026 10:00", "2026-03-17T07:00:00Z")]
+    [InlineData("2026-03-17T10:00", "2026-03-17T07:00:00Z")]
+    [InlineData("2026-03-17T07:00:00Z", "2026-03-17T07:00:00Z")]
+    [InlineData("2026-03-17T10:00:00+03:00", "2026-03-17T07:00:00Z")]
+    public void Parses_local_and_offset_times(string input, string expectedUtc)
+    {
+        Assert.True(EsnafTools.TryStart(input, out var utc));
+        Assert.Equal(DateTimeOffset.Parse(expectedUtc, System.Globalization.CultureInfo.InvariantCulture), utc);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("yarın 10")]
+    [InlineData("2026-03-17")]
+    [InlineData("2026-13-17 10:00")]
+    public void Rejects_unparseable(string input) => Assert.False(EsnafTools.TryStart(input, out _));
 }
 
 public class ConsentTests

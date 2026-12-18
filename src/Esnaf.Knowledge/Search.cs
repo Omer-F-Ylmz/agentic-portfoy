@@ -19,6 +19,8 @@ public static class TrText
     public static IEnumerable<string> Terms(string text)
     {
         var lower = text.ToLower(Tr);
+        if (lower.Contains('-'))
+            lower += " " + string.Join(' ', System.Text.RegularExpressions.Regex.Matches(lower, @"\w+(?:-\w+)+").Select(m => m.Value.Replace("-", "", StringComparison.Ordinal)));
         var sb = new StringBuilder();
         foreach (var c in lower.Append(' '))
         {
