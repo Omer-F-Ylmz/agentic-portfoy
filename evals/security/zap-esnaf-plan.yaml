@@ -1,0 +1,49 @@
+env:
+  contexts:
+    - name: esnaf
+      urls:
+        - http://127.0.0.1:5091/
+      includePaths:
+        - "http://127.0.0.1:5091.*"
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: spider
+    parameters:
+      context: esnaf
+      maxDuration: 2
+  - type: requestor
+    requests:
+      - url: http://127.0.0.1:5091/api/chat
+        method: POST
+        headers: ["Content-Type:application/json"]
+        data: '{"conversationId":null,"message":"Pazar günü açık mısınız?"}'
+      - url: http://127.0.0.1:5091/health
+        method: GET
+      - url: http://127.0.0.1:5091/admin/login
+        method: GET
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: activeScan
+    parameters:
+      context: esnaf
+      maxRuleDurationInMins: 3
+      maxScanDurationInMins: 25
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: low
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: REPORT_DIR
+      reportFile: zap-esnaf-report
+    risks:
+      - info
+      - low
+      - medium
+      - high

@@ -1,0 +1,21 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish src/Esnaf.Web/Esnaf.Web.csproj -c Release -o /out \
+    && mkdir -p /data/models
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
+WORKDIR /app
+COPY --from=build /out .
+COPY --from=build /src/samples/demo-kuafor /app/demo-docs
+COPY --from=build --chown=$APP_UID:$APP_UID /data /app/data
+ENV ASPNETCORE_URLS=http://+:8080 \
+    AllowedHosts=* \
+    ESNAF_DB=/app/data/esnaf.db \
+    ESNAF_KNOWLEDGE_DB=/app/data/knowledge.db \
+    ESNAF_SEED_DOCS=/app/demo-docs \
+    ESNAF_MODEL_DIR=/app/data/models
+USER $APP_UID
+EXPOSE 8080
+VOLUME ["/app/data"]
+ENTRYPOINT ["dotnet", "Esnaf.Web.dll"]

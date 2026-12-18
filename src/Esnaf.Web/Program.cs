@@ -48,7 +48,9 @@ builder.Services.AddSingleton(sp =>
     if (!path.StartsWith("file:", StringComparison.Ordinal)) Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     return new KnowledgeService(new KnowledgeBase(cs, sp.GetRequiredService<IEmbedder>()));
 });
-builder.Services.AddSingleton<IChatClient>(_ => Omer.AgentKit.AgentKit.CreateChatClient());
+builder.Services.AddSingleton<IChatClient>(_ => string.Equals(builder.Configuration["ESNAF_LLM"], "offline", StringComparison.OrdinalIgnoreCase)
+    ? new OfflineChatClient()
+    : Omer.AgentKit.AgentKit.CreateChatClient());
 builder.Services.AddSingleton<ConversationStore>();
 builder.Services.AddSingleton<PrivacyService>();
 builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);

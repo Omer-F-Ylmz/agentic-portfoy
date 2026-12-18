@@ -40,3 +40,14 @@ jobs:
           curl -fsS http://localhost:8080/health
           test "$(docker inspect -f '{{.Config.User}}' trbiz-mcp:ci)" != ""
           docker rm -f trbiz
+      - run: docker build -f Dockerfile.esnaf -t esnaf-web:ci .
+      - name: Esnaf container smoke
+        run: |
+          docker run -d --name esnaf -p 8081:8080 -e ESNAF_LLM=offline esnaf-web:ci
+          for i in $(seq 1 120); do curl -fsS http://localhost:8081/health && break; sleep 2; done
+          curl -fsS http://localhost:8081/health
+          curl -fsS http://localhost:8081/ | grep -q widget.js
+          curl -fsS -X POST http://localhost:8081/api/chat -H 'Content-Type: application/json' -d '{"message":"selam"}' | grep -q conversationId
+          test "$(docker inspect -f '{{.Config.User}}' esnaf-web:ci)" != ""
+          docker logs esnaf | tail -20
+          docker rm -f esnaf
