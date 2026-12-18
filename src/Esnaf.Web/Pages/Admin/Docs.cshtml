@@ -1,0 +1,38 @@
+@page "/admin/docs"
+@model DocsModel
+@{
+    ViewData["Title"] = "Belgeler";
+}
+<section class="card">
+    <h1>Bilgi belgeleri</h1>
+    <p>Asistan yalnız buradaki belgelere dayanarak cevap verir. Desteklenen: .md, .txt, .pdf (en fazla 5 MB).</p>
+    @if (Model.Message is not null)
+    {
+        <p class="@(Model.IsError ? "error" : "ok")" role="status">@Model.Message</p>
+    }
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
+        <label for="file">Belge seç</label>
+        <input id="file" name="file" type="file" accept=".md,.txt,.pdf" required />
+        <button type="submit">Yükle</button>
+    </form>
+</section>
+<section class="card">
+    <h2>Yüklü belgeler</h2>
+    <table>
+        <thead><tr><th scope="col">Belge</th><th scope="col">Parça</th><th scope="col">Şüpheli</th><th scope="col"><span class="sr">İşlem</span></th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Sources)
+            {
+                <tr>
+                    <td>@s.Source</td><td>@s.Chunks</td><td>@(s.Suspicious > 0 ? $"{s.Suspicious} parça" : "—")</td>
+                    <td>
+                        <form method="post" asp-page-handler="Delete">
+                            <input type="hidden" name="source" value="@s.Source" />
+                            <button type="submit" class="danger" aria-label="@s.Source belgesini sil">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

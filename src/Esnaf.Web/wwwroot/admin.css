@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #f6f7f9; color: #1a1a1a; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1.2rem; background: #1f3a5f; color: #fff; flex-wrap: wrap; }
+.top a, .top .link { color: #fff; text-decoration: none; margin-left: 1rem; }
+.brand { font-weight: 600; margin-left: 0 !important; }
+main { max-width: 1100px; margin: 1.2rem auto; padding: 0 1rem; }
+.card { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 1.2rem; margin-bottom: 1.2rem; overflow-x: auto; }
+.narrow { max-width: 380px; margin: 3rem auto; }
+h1 { font-size: 1.3rem; margin-top: 0; }
+h2 { font-size: 1.1rem; margin-top: 0; }
+label { display: block; margin-top: .7rem; font-weight: 600; }
+input[type=text], input:not([type]), input[type=password] { width: 100%; padding: .55rem; border: 1px solid #98a2b3; border-radius: 8px; font: inherit; }
+button { margin-top: .7rem; background: #1f3a5f; color: #fff; border: 0; border-radius: 8px; padding: .45rem .9rem; font: inherit; cursor: pointer; }
+button.danger { background: #b42318; margin-top: 0; }
+button.link { background: none; padding: 0; margin: 0 0 0 1rem; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #f2a541; outline-offset: 2px; }
+form.inline { display: inline; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid #eaecf0; vertical-align: top; }
+.error { color: #b42318; font-weight: 600; }
+.ok { color: #067647; font-weight: 600; }
+.handoffs { list-style: none; padding: 0; margin: 0; }
+.handoffs li { border-bottom: 1px solid #eaecf0; padding: .6rem 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.demo { max-width: 720px; margin: 2rem auto; padding: 0 1rem; }

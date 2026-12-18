@@ -1,0 +1,144 @@
+using System.Threading.RateLimiting;
+using Esnaf.Core;
+using Esnaf.Knowledge;
+using Esnaf.Web;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
+
+if (args is ["hash-password", var pw])
+{
+    Console.WriteLine(PasswordHash.Create(pw));
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(k =>
+{
+    k.AddServerHeader = false;
+    k.Limits.MaxRequestBodySize = 6 * 1024 * 1024;
+});
+
+builder.Services.Configure<EsnafWebOptions>(o =>
+{
+    var c = builder.Configuration;
+    o.DatabasePath = c["ESNAF_DB"] ?? o.DatabasePath;
+    o.KnowledgePath = c["ESNAF_KNOWLEDGE_DB"] ?? o.KnowledgePath;
+    o.SeedDocuments = c["ESNAF_SEED_DOCS"];
+    o.AdminUser = c["ESNAF_ADMIN_USER"] ?? o.AdminUser;
+    o.AdminPasswordHash = c["ESNAF_ADMIN_HASH"];
+    if (int.TryParse(c["ESNAF_CHAT_PER_MINUTE"], out var perMin) && perMin > 0) o.ChatPerMinute = perMin;
+});
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Func<EsnafDb>>(sp =>
+{
+    var path = sp.GetRequiredService<IOptions<EsnafWebOptions>>().Value.DatabasePath;
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+    var options = new DbContextOptionsBuilder<EsnafDb>().UseSqlite($"Data Source={path};Default Timeout=30").Options;
+    return () => new EsnafDb(options);
+});
+builder.Services.AddSingleton<IEmbedder>(_ => new OnnxEmbedder(ModelStore.EnsureAsync().GetAwaiter().GetResult()));
+builder.Services.AddSingleton(sp =>
+{
+    var path = sp.GetRequiredService<IOptions<EsnafWebOptions>>().Value.KnowledgePath;
+    var cs = path.StartsWith("file:", StringComparison.Ordinal) ? $"Data Source={path}" : $"Data Source={Path.GetFullPath(path)}";
+    if (!path.StartsWith("file:", StringComparison.Ordinal)) Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+    return new KnowledgeService(new KnowledgeBase(cs, sp.GetRequiredService<IEmbedder>()));
+});
+builder.Services.AddSingleton<IChatClient>(_ => Omer.AgentKit.AgentKit.CreateChatClient(maxTokensPerRun: 40_000));
+builder.Services.AddSingleton<ConversationStore>();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
+{
+    o.LoginPath = "/admin/login";
+    o.LogoutPath = "/admin/logout";
+    o.Cookie.Name = "esnaf_admin";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    o.SlidingExpiration = true;
+});
+builder.Services.AddAuthorization();
+builder.Services.AddRazorPages(o =>
+{
+    o.Conventions.AuthorizeFolder("/Admin");
+    o.Conventions.AllowAnonymousToPage("/Admin/Login");
+});
+builder.Services.AddAntiforgery(o =>
+{
+    o.Cookie.Name = "esnaf_af";
+    o.Cookie.SameSite = SameSiteMode.Strict;
+});
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
+        RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("chat", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions
+    {
+        PermitLimit = c.RequestServices.GetRequiredService<IOptions<EsnafWebOptions>>().Value.ChatPerMinute,
+        Window = TimeSpan.FromMinutes(1)
+    }));
+    o.AddPolicy("login", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
+});
+
+var app = builder.Build();
+
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h.XFrameOptions = "DENY";
+    h["Referrer-Policy"] = "no-referrer";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    h.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    await next();
+});
+app.UseRateLimiter();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+app.MapPost("/api/chat", async (ChatRequest req, ConversationStore store, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Message)) return Results.BadRequest(new { error = "Mesaj boş olamaz." });
+    if (req.Message.Length > Esnaf.Agent.EsnafAgent.MaxUserMessageLength) return Results.BadRequest(new { error = "Mesaj en fazla 1000 karakter olabilir." });
+    var (id, conversation) = await store.GetOrCreateAsync(req.ConversationId, ct);
+    if (!await conversation.Gate.WaitAsync(TimeSpan.FromSeconds(1), ct)) return Results.Conflict(new { error = "Önceki mesaj hâlâ işleniyor." });
+    try
+    {
+        var reply = await conversation.Agent.RespondAsync(req.Message.Trim(), ct);
+        return Results.Ok(new ChatResponseDto(id, reply.Text, conversation.Session.HandedOff));
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogWarning(ex, "Sohbet hatası");
+        return Results.Ok(new ChatResponseDto(id, "Şu an yanıt veremiyorum; lütfen biraz sonra tekrar deneyin ya da salonu arayın.", false));
+    }
+    finally
+    {
+        conversation.Gate.Release();
+    }
+}).RequireRateLimiting("chat").DisableAntiforgery();
+
+app.MapRazorPages();
+
+await Startup.SeedAsync(app.Services, app.Services.GetRequiredService<IOptions<EsnafWebOptions>>().Value, app.Logger);
+if (app.Services.GetRequiredService<IOptions<EsnafWebOptions>>().Value.AdminPasswordHash is null)
+    app.Logger.LogWarning("ESNAF_ADMIN_HASH tanımlı değil: yönetim paneline giriş kapalı. Üretmek için: dotnet run --project src/Esnaf.Web -- hash-password <parola>");
+app.Run();
+
+public sealed record ChatRequest(string? ConversationId, string Message);
+
+public sealed record ChatResponseDto(string ConversationId, string Reply, bool HandedOff);
+
+public partial class Program;

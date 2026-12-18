@@ -1,0 +1,53 @@
+@page "/admin"
+@model IndexModel
+@{
+    ViewData["Title"] = "Randevular";
+}
+<section class="card">
+    <h1>Yaklaşan randevular (14 gün)</h1>
+    @if (Model.Appointments.Count == 0)
+    {
+        <p>Yaklaşan randevu yok.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th scope="col">Zaman</th><th scope="col">Hizmet</th><th scope="col">Personel</th><th scope="col">Müşteri</th><th scope="col">Telefon</th><th scope="col">Kod</th><th scope="col"><span class="sr">İşlem</span></th></tr></thead>
+            <tbody>
+                @foreach (var a in Model.Appointments)
+                {
+                    <tr>
+                        <td>@a.When</td><td>@a.Service</td><td>@a.Staff</td><td>@a.Customer</td><td>@a.Phone</td><td>@a.Code</td>
+                        <td>
+                            <form method="post" asp-page-handler="Cancel" asp-route-id="@a.Id">
+                                <button type="submit" class="danger" aria-label="@a.Customer randevusunu iptal et">İptal</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+<section class="card">
+    <h2>İnsana devredilen talepler</h2>
+    @if (Model.Handoffs.Count == 0)
+    {
+        <p>Bekleyen talep yok.</p>
+    }
+    else
+    {
+        <ul class="handoffs">
+            @foreach (var h in Model.Handoffs)
+            {
+                <li>
+                    <p><strong>@h.Reason</strong> · @IndexModel.When(h.CreatedAtUtc) · @(h.CustomerName ?? "isimsiz") @(h.Phone ?? "")</p>
+                    <p>@h.Summary</p>
+                    <form method="post" asp-page-handler="Resolve" asp-route-id="@h.Id">
+                        <button type="submit">Çözüldü</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+</section>
