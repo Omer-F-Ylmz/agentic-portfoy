@@ -1,0 +1,13 @@
+{
+  "id": "B19",
+  "title": "Transfer: gereksiz kontrolü kaldır",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Account.cs",
+      "line": 36,
+      "category": "correctness",
+      "summary": "Para birimi farklıysa para çekilir, yatırma patlar: yarım transfer, para kaybı"
+    }
+  ]
+}

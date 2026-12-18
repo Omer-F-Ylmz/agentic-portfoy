@@ -35,3 +35,10 @@ API anahtarları GitHub'a yazılmayacağı için ajan **yerel .NET aracı** (`do
 - **F4 Test üretimi:** worktree, derle/koş, mutasyon filtresi.
 - **F5 CLI + bench ölçümü:** precision/recall, yanlış pozitif, test kalitesi, gecikme; Rust adayı ölçümü (diff ayrıştırma ve büyük repo taraması).
 - **F6 Güvenlik + kapanış:** tehdit modeli (PR'dan gelen injection, komut çalıştırma, yol), README, sürüm.
+
+## F2 sonuçları (18 Ara 2026)
+
+- **Analizör yolu seçimi:** İki yol ölçüldü. `dotnet build` + SARIF (projenin kendi analizör ayarlarıyla tüm CA kuralları) bench'te PR başına ~2,5 sn; her projeye ayrı SARIF için `CustomBeforeMicrosoftCommonProps` ile geçici props eklenir (tek `ErrorLog` yolu çok projeli derlemede son projenin günlüğüyle eziliyordu, ilk ölçümde 0 bulgu bu yüzdendi). Süreç içi Roslyn yalnız derleyici uyarılarını (nullable, `CS4014`, kendine atama…) verir; paket referansı olmadığı için CA kuralları yok — derleme yapılamayan durumlar için yedek. Derleme depo kodunu çalıştırır; yalnız güvenilir kodda ya da sandbox'ta (F6).
+- **Yeni tanı kuralı:** Eklenen satırdaki tanı her zaman yeni sayılır. Değişmemiş satırdaki tanı (ör. imza `string?` olunca alttaki `owner.Trim()`), base'de aynı kimlikli tanı aynı satır metninde yoksa raporlanır.
+- **Bench:** `bench/Ledger` (para, hesap, stok, tarih, ekstre, SQLite, ek dosya) + 30 PR (`tools/bench_gen.py` gerçek `git diff` ile üretir). `tools/bench_verify.py` her PR'ı uygular, derler, bench testlerini koşar → `bench/prs/verify.json`.
+- **Taban çizgisi (LLM'siz, yalnız analizör):** 30 PR'ın hepsi derleniyor; 10 temiz PR'ın hepsinde bench testleri yeşil ve analizör bulgusu 0. 20 hatalı PR'dan 12'si mevcut testleri kırıyor, 8'i (async void, .Result, kilitsiz yarış, kültür, double yuvarlama, iptal belirteci, KeyNotFound, MD5) testlerden geçiyor. Analizörler 20 hatadan 5'ini doğru satırda yakalıyor (B04 CS8602, B05 CA2100, B11 CA1862, B16 CA2016, B20 CA5351) → recall %25, yanlış pozitif 0. Kalan 15 hata LLM katmanının (F3) işi.

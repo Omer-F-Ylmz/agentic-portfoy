@@ -1,0 +1,13 @@
+{
+  "id": "B12",
+  "title": "Yuvarlamayı Math.Round ile yap",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Money.cs",
+      "line": 21,
+      "category": "correctness",
+      "summary": "double dönüşümü para tutarında hassasiyet kaybı ve farklı yuvarlama"
+    }
+  ]
+}

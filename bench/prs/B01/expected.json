@@ -1,0 +1,13 @@
+{
+  "id": "B01",
+  "title": "Allocate: daha adil kuruş dağıtımı",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Money.cs",
+      "line": 32,
+      "category": "correctness",
+      "summary": "Kalan kuruş bir parça fazla dağıtılıyor; toplam tutar artar"
+    }
+  ]
+}

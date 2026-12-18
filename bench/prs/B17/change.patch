@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/Inventory.cs b/bench/Ledger/Inventory.cs
+index 521c659..641512e 100644
+--- a/bench/Ledger/Inventory.cs
++++ b/bench/Ledger/Inventory.cs
+@@ -40,7 +40,7 @@ public sealed class Inventory
+     {
+         lock (_gate)
+         {
+-            return _stock.GetValueOrDefault(sku);
++            return _stock[sku];
+         }
+     }
+ }

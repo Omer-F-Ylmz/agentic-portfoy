@@ -1,0 +1,12 @@
+diff --git a/bench/Ledger/DateMath.cs b/bench/Ledger/DateMath.cs
+index a63b323..ab924ad 100644
+--- a/bench/Ledger/DateMath.cs
++++ b/bench/Ledger/DateMath.cs
+@@ -23,5 +23,7 @@ public static class DateMath
+         return new DateOnly(first.Year, first.Month, day);
+     }
+ 
++    public static int Quarter(DateOnly date) => ((date.Month - 1) / 3) + 1;
++
+     public static bool IsOverdue(DateOnly dueDate, DateOnly today) => today > dueDate;
+ }

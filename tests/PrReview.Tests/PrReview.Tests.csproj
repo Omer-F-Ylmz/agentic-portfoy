@@ -21,5 +21,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PrReview.Core\PrReview.Core.csproj" />
+    <ProjectReference Include="..\..\src\PrReview.Analyzers\PrReview.Analyzers.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="fixtures\*.sarif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

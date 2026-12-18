@@ -1,0 +1,13 @@
+{
+  "id": "B03",
+  "title": "Money.Add sadeleştirme",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Money.cs",
+      "line": 11,
+      "category": "correctness",
+      "summary": "Para birimi kontrolü kaldırıldı; TRY + USD toplanır"
+    }
+  ]
+}

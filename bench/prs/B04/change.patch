@@ -1,0 +1,16 @@
+diff --git a/bench/Ledger/Account.cs b/bench/Ledger/Account.cs
+index f585744..c192596 100644
+--- a/bench/Ledger/Account.cs
++++ b/bench/Ledger/Account.cs
+@@ -2,10 +2,9 @@ namespace Ledger;
+ 
+ public sealed class Account
+ {
+-    public Account(string id, string owner, string currency)
++    public Account(string id, string? owner, string currency)
+     {
+         ArgumentException.ThrowIfNullOrWhiteSpace(id);
+-        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+         Id = id;
+         Owner = owner.Trim();
+         Balance = Money.Zero(currency);

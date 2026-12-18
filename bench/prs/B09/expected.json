@@ -1,0 +1,13 @@
+{
+  "id": "B09",
+  "title": "Senkron okuma yardımcısı",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Statements.cs",
+      "line": 59,
+      "category": "async",
+      "summary": "Sync-over-async: .Result kilitlenme ve iş parçacığı açlığı riski"
+    }
+  ]
+}

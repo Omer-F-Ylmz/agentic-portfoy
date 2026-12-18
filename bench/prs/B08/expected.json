@@ -1,0 +1,13 @@
+{
+  "id": "B08",
+  "title": "Fire-and-forget kaydetme",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Statements.cs",
+      "line": 59,
+      "category": "async",
+      "summary": "async void: hatalar yakalanamaz, süreç çöker; tamamlanma beklenemez"
+    }
+  ]
+}

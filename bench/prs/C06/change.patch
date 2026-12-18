@@ -1,0 +1,14 @@
+diff --git a/bench/Ledger.Tests/LedgerTests.cs b/bench/Ledger.Tests/LedgerTests.cs
+index 5a3af85..91207d8 100644
+--- a/bench/Ledger.Tests/LedgerTests.cs
++++ b/bench/Ledger.Tests/LedgerTests.cs
+@@ -99,6 +99,9 @@ public class InventoryTests
+     [Fact]
+     public void Unknown_sku_cannot_be_reserved() => Assert.False(new Inventory().TryReserve("nope", 1));
+ 
++    [Fact]
++    public void Unknown_sku_has_zero_available() => Assert.Equal(0, new Inventory().Available("nope"));
++
+     [Fact]
+     public async Task Parallel_reservations_never_oversell()
+     {

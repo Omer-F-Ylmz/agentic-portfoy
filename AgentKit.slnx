@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/Ledger.Tests/Ledger.Tests.csproj" />
+    <Project Path="bench/Ledger/Ledger.csproj" />
+  </Folder>
   <Folder Name="/evals/">
     <Project Path="evals/Esnaf.Eval/Esnaf.Eval.csproj" />
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
@@ -17,6 +21,7 @@
     <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />
     <Project Path="src/Esnaf.Web/Esnaf.Web.csproj" />
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
+    <Project Path="src/PrReview.Analyzers/PrReview.Analyzers.csproj" />
     <Project Path="src/PrReview.Core/PrReview.Core.csproj" />
     <Project Path="src/TrBiz.Core/TrBiz.Core.csproj" />
     <Project Path="src/TrBiz.Mcp/TrBiz.Mcp.csproj" />

@@ -1,0 +1,13 @@
+{
+  "id": "B18",
+  "title": "Release tutarlılığı",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Inventory.cs",
+      "line": 35,
+      "category": "correctness",
+      "summary": "Release stoğu geri eklemek yerine azaltıyor"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "B20",
+  "title": "Ekstre sağlama toplamı",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Statements.cs",
+      "line": 60,
+      "category": "security",
+      "summary": "Bütünlük için kırık MD5 kullanılıyor"
+    }
+  ]
+}

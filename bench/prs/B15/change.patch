@@ -1,0 +1,11 @@
+diff --git a/bench/Ledger/DateMath.cs b/bench/Ledger/DateMath.cs
+index a63b323..113a857 100644
+--- a/bench/Ledger/DateMath.cs
++++ b/bench/Ledger/DateMath.cs
+@@ -23,5 +23,5 @@ public static class DateMath
+         return new DateOnly(first.Year, first.Month, day);
+     }
+ 
+-    public static bool IsOverdue(DateOnly dueDate, DateOnly today) => today > dueDate;
++    public static bool IsOverdue(DateOnly dueDate, DateOnly today) => DateOnly.FromDateTime(DateTime.Now) > dueDate;
+ }

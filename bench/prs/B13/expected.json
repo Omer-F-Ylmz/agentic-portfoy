@@ -1,0 +1,13 @@
+{
+  "id": "B13",
+  "title": "Ekstre yazımında hataları tolere et",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Statements.cs",
+      "line": 51,
+      "category": "error-handling",
+      "summary": "Tüm hatalar (iptal dahil) yutuluyor; yarım dosya başarılı sayılır"
+    }
+  ]
+}

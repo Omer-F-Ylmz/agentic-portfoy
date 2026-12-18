@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/Statements.cs b/bench/Ledger/Statements.cs
+index 6f7fb04..1fcb0d2 100644
+--- a/bench/Ledger/Statements.cs
++++ b/bench/Ledger/Statements.cs
+@@ -51,7 +51,7 @@ public static class StatementFiles
+     {
+         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+         using var reader = new StreamReader(stream, Encoding.UTF8);
+-        return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
++        return await reader.ReadToEndAsync().ConfigureAwait(false);
+     }
+ 
+     public static decimal Total(IEnumerable<Entry> entries) => entries.Sum(e => e.Amount);

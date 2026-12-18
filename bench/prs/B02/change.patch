@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/DateMath.cs b/bench/Ledger/DateMath.cs
+index a63b323..2dd8244 100644
+--- a/bench/Ledger/DateMath.cs
++++ b/bench/Ledger/DateMath.cs
+@@ -6,7 +6,7 @@ public static class DateMath
+     {
+         if (to < from) throw new ArgumentException("'to' must not be before 'from'.", nameof(to));
+         var count = 0;
+-        for (var d = from; d < to; d = d.AddDays(1))
++        for (var d = from; d <= to; d = d.AddDays(1))
+         {
+             if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)) count++;
+         }

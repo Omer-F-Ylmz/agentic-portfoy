@@ -1,0 +1,19 @@
+diff --git a/bench/Ledger/DateMath.cs b/bench/Ledger/DateMath.cs
+index a63b323..fe905ce 100644
+--- a/bench/Ledger/DateMath.cs
++++ b/bench/Ledger/DateMath.cs
+@@ -8,11 +8,13 @@ public static class DateMath
+         var count = 0;
+         for (var d = from; d < to; d = d.AddDays(1))
+         {
+-            if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)) count++;
++            if (!IsWeekend(d)) count++;
+         }
+         return count;
+     }
+ 
++    public static bool IsWeekend(DateOnly date) => date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
++
+     public static DateOnly MonthEnd(DateOnly date) =>
+         new(date.Year, date.Month, DateTime.DaysInMonth(date.Year, date.Month));
+ 

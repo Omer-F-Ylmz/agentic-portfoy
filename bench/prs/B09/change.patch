@@ -1,0 +1,11 @@
+diff --git a/bench/Ledger/Statements.cs b/bench/Ledger/Statements.cs
+index 6f7fb04..40274cc 100644
+--- a/bench/Ledger/Statements.cs
++++ b/bench/Ledger/Statements.cs
+@@ -55,4 +55,6 @@ public static class StatementFiles
+     }
+ 
+     public static decimal Total(IEnumerable<Entry> entries) => entries.Sum(e => e.Amount);
++
++    public static string ReadAll(string path) => ReadAllAsync(path).Result;
+ }

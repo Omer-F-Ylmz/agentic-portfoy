@@ -1,0 +1,13 @@
+{
+  "id": "B06",
+  "title": "Ek dosya yol kontrolünü sadeleştir",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Storage.cs",
+      "line": 63,
+      "category": "security",
+      "summary": "Mutlak yol ('C:\\\\x', '/etc/x') kontrolü atlatır; yol geçişi"
+    }
+  ]
+}

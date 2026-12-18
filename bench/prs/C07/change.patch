@@ -1,0 +1,11 @@
+diff --git a/bench/Ledger/Storage.cs b/bench/Ledger/Storage.cs
+index 0dd6d07..4d59f1d 100644
+--- a/bench/Ledger/Storage.cs
++++ b/bench/Ledger/Storage.cs
+@@ -67,4 +67,6 @@ public sealed class AttachmentStore(string root)
+     }
+ 
+     public string Read(string name) => File.ReadAllText(ResolvePath(name));
++
++    public bool Exists(string name) => File.Exists(ResolvePath(name));
+ }

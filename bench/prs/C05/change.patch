@@ -1,0 +1,19 @@
+diff --git a/bench/Ledger/Money.cs b/bench/Ledger/Money.cs
+index 8ad5e98..8ef9811 100644
+--- a/bench/Ledger/Money.cs
++++ b/bench/Ledger/Money.cs
+@@ -24,12 +24,12 @@ public readonly record struct Money(decimal Amount, string Currency)
+     {
+         ArgumentOutOfRangeException.ThrowIfLessThan(parts, 1);
+         var cents = decimal.ToInt64(decimal.Round(Amount * 100m, 0, MidpointRounding.ToEven));
+-        var baseShare = cents / parts;
++        var perPart = cents / parts;
+         var remainder = cents % parts;
+         var result = new List<Money>(parts);
+         for (var i = 0; i < parts; i++)
+         {
+-            var share = baseShare + (i < remainder ? 1 : 0);
++            var share = perPart + (i < remainder ? 1 : 0);
+             result.Add(new Money(share / 100m, Currency));
+         }
+         return result;

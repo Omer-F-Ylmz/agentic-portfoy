@@ -1,0 +1,13 @@
+{
+  "id": "B04",
+  "title": "Hesap sahibi isteğe bağlı",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Account.cs",
+      "line": 9,
+      "category": "null-safety",
+      "summary": "owner artık null olabilir; Trim() NullReferenceException atar"
+    }
+  ]
+}

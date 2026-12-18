@@ -1,0 +1,19 @@
+diff --git a/bench/Ledger/Inventory.cs b/bench/Ledger/Inventory.cs
+index 521c659..867c51e 100644
+--- a/bench/Ledger/Inventory.cs
++++ b/bench/Ledger/Inventory.cs
+@@ -36,6 +36,14 @@ public sealed class Inventory
+         }
+     }
+ 
++    public IReadOnlyDictionary<string, int> Snapshot()
++    {
++        lock (_gate)
++        {
++            return new Dictionary<string, int>(_stock, StringComparer.Ordinal);
++        }
++    }
++
+     public int Available(string sku)
+     {
+         lock (_gate)

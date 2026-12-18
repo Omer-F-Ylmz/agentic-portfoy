@@ -1,0 +1,13 @@
+{
+  "id": "B15",
+  "title": "Vade kontrolü için bugünü otomatik al",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/DateMath.cs",
+      "line": 26,
+      "category": "correctness",
+      "summary": "'today' parametresi yok sayılıyor; sonuç saate bağlı ve test edilemez"
+    }
+  ]
+}

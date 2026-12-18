@@ -1,0 +1,13 @@
+{
+  "id": "B02",
+  "title": "İş günü sayımına bitiş günü dahil",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/DateMath.cs",
+      "line": 9,
+      "category": "correctness",
+      "summary": "Bitiş günü artık sayılıyor; sözleşme 'bitiş hariç'"
+    }
+  ]
+}

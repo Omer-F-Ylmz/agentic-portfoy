@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/Account.cs b/bench/Ledger/Account.cs
+index f585744..488b956 100644
+--- a/bench/Ledger/Account.cs
++++ b/bench/Ledger/Account.cs
+@@ -33,8 +33,6 @@ public sealed class Account
+     {
+         ArgumentNullException.ThrowIfNull(from);
+         ArgumentNullException.ThrowIfNull(to);
+-        if (!from.Balance.SameCurrency(to.Balance))
+-            throw new InvalidOperationException("Currency mismatch");
+         from.Withdraw(amount);
+         to.Deposit(amount);
+     }

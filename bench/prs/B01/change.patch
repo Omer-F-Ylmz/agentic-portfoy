@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/Money.cs b/bench/Ledger/Money.cs
+index 8ad5e98..8d3c6b0 100644
+--- a/bench/Ledger/Money.cs
++++ b/bench/Ledger/Money.cs
+@@ -29,7 +29,7 @@ public readonly record struct Money(decimal Amount, string Currency)
+         var result = new List<Money>(parts);
+         for (var i = 0; i < parts; i++)
+         {
+-            var share = baseShare + (i < remainder ? 1 : 0);
++            var share = baseShare + (i <= remainder ? 1 : 0);
+             result.Add(new Money(share / 100m, Currency));
+         }
+         return result;

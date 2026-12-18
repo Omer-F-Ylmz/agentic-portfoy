@@ -1,0 +1,24 @@
+diff --git a/bench/Ledger/Statements.cs b/bench/Ledger/Statements.cs
+index 6f7fb04..9b4fd00 100644
+--- a/bench/Ledger/Statements.cs
++++ b/bench/Ledger/Statements.cs
+@@ -40,10 +40,16 @@ public static class StatementFiles
+         ArgumentNullException.ThrowIfNull(entries);
+         await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
+         using var writer = new StatementWriter(stream);
+-        foreach (var e in entries)
++        try
++        {
++            foreach (var e in entries)
++            {
++                ct.ThrowIfCancellationRequested();
++                writer.Write(e);
++            }
++        }
++        catch (Exception)
+         {
+-            ct.ThrowIfCancellationRequested();
+-            writer.Write(e);
+         }
+     }
+ 

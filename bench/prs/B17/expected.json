@@ -1,0 +1,13 @@
+{
+  "id": "B17",
+  "title": "Available: doğrudan sözlük erişimi",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Inventory.cs",
+      "line": 43,
+      "category": "error-handling",
+      "summary": "Bilinmeyen SKU için 0 yerine KeyNotFoundException"
+    }
+  ]
+}

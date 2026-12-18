@@ -1,0 +1,13 @@
+{
+  "id": "B07",
+  "title": "StatementWriter ömrünü çağırana bırak",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Statements.cs",
+      "line": 42,
+      "category": "resource-leak",
+      "summary": "writer dispose edilmiyor; tampon boşaltılmaz, dosya boş kalır"
+    }
+  ]
+}

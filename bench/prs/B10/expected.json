@@ -1,0 +1,13 @@
+{
+  "id": "B10",
+  "title": "TryReserve: kilidi kaldırarak hızlandır",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Inventory.cs",
+      "line": 23,
+      "category": "concurrency",
+      "summary": "Kilitsiz oku-yaz yarışı: eşzamanlı rezervasyonlar fazla satış yapar"
+    }
+  ]
+}

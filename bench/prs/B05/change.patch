@@ -1,0 +1,14 @@
+diff --git a/bench/Ledger/Storage.cs b/bench/Ledger/Storage.cs
+index 0dd6d07..b805cef 100644
+--- a/bench/Ledger/Storage.cs
++++ b/bench/Ledger/Storage.cs
+@@ -30,8 +30,7 @@ public sealed class LedgerRepository(string connectionString)
+     {
+         using var connection = Open();
+         using var cmd = connection.CreateCommand();
+-        cmd.CommandText = "SELECT day, description, amount FROM entries WHERE account = $a ORDER BY day";
+-        cmd.Parameters.AddWithValue("$a", account);
++        cmd.CommandText = "SELECT day, description, amount FROM entries WHERE account = '" + account + "' ORDER BY day";
+         using var reader = cmd.ExecuteReader();
+         var result = new List<Entry>();
+         while (reader.Read())

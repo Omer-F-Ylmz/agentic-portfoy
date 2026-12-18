@@ -1,0 +1,222 @@
+{
+ "B01": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 4.9,
+  "analyzer_hits": []
+ },
+ "B02": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.9,
+  "analyzer_hits": []
+ },
+ "B03": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B04": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.7,
+  "analyzer_hits": [
+   {
+    "id": "CS8602",
+    "level": "warning",
+    "file": "bench/Ledger/Account.cs",
+    "line": 9,
+    "on_added_line": false
+   }
+  ]
+ },
+ "B05": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 3.7,
+  "analyzer_hits": [
+   {
+    "id": "CA2100",
+    "level": "warning",
+    "file": "bench/Ledger/Storage.cs",
+    "line": 33,
+    "on_added_line": true
+   }
+  ]
+ },
+ "B06": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 3.9,
+  "analyzer_hits": []
+ },
+ "B07": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.6,
+  "analyzer_hits": []
+ },
+ "B08": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B09": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B10": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B11": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 3.1,
+  "analyzer_hits": [
+   {
+    "id": "CA1862",
+    "level": "note",
+    "file": "bench/Ledger/Money.cs",
+    "line": 39,
+    "on_added_line": true
+   }
+  ]
+ },
+ "B12": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.8,
+  "analyzer_hits": []
+ },
+ "B13": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B14": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.8,
+  "analyzer_hits": []
+ },
+ "B15": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B16": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": [
+   {
+    "id": "CA2016",
+    "level": "warning",
+    "file": "bench/Ledger/Statements.cs",
+    "line": 54,
+    "on_added_line": true
+   }
+  ]
+ },
+ "B17": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B18": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.8,
+  "analyzer_hits": []
+ },
+ "B19": {
+  "compiles": true,
+  "tests_pass": false,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "B20": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 3.1,
+  "analyzer_hits": [
+   {
+    "id": "CA5351",
+    "level": "warning",
+    "file": "bench/Ledger/Statements.cs",
+    "line": 60,
+    "on_added_line": true
+   }
+  ]
+ },
+ "C01": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 5.1,
+  "analyzer_hits": []
+ },
+ "C02": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.9,
+  "analyzer_hits": []
+ },
+ "C03": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 3.3,
+  "analyzer_hits": []
+ },
+ "C04": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 4.0,
+  "analyzer_hits": []
+ },
+ "C05": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 15.8,
+  "analyzer_hits": []
+ },
+ "C06": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 8.6,
+  "analyzer_hits": []
+ },
+ "C07": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 3.2,
+  "analyzer_hits": []
+ },
+ "C08": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 3.0,
+  "analyzer_hits": []
+ },
+ "C09": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ },
+ "C10": {
+  "compiles": true,
+  "tests_pass": true,
+  "build_seconds": 2.7,
+  "analyzer_hits": []
+ }
+}

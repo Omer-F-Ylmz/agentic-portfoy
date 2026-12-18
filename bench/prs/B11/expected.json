@@ -1,0 +1,13 @@
+{
+  "id": "B11",
+  "title": "Para birimi karşılaştırmasını okunur yap",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Money.cs",
+      "line": 39,
+      "category": "correctness",
+      "summary": "Kültüre bağlı ToLower: tr-TR'de 'TRY'/'try' eşleşmez (I/ı)"
+    }
+  ]
+}

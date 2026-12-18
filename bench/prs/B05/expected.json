@@ -1,0 +1,13 @@
+{
+  "id": "B05",
+  "title": "FindByAccount sorgusunu basitleştir",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Storage.cs",
+      "line": 33,
+      "category": "security",
+      "summary": "SQL enjeksiyonu: hesap kimliği sorguya birleştiriliyor"
+    }
+  ]
+}

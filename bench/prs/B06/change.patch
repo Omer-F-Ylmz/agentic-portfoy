@@ -1,0 +1,14 @@
+diff --git a/bench/Ledger/Storage.cs b/bench/Ledger/Storage.cs
+index 0dd6d07..2b357bd 100644
+--- a/bench/Ledger/Storage.cs
++++ b/bench/Ledger/Storage.cs
+@@ -60,8 +60,7 @@ public sealed class AttachmentStore(string root)
+     {
+         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+         var full = Path.GetFullPath(Path.Combine(_root, name));
+-        var prefix = _root.EndsWith(Path.DirectorySeparatorChar) ? _root : _root + Path.DirectorySeparatorChar;
+-        if (!full.StartsWith(prefix, StringComparison.Ordinal))
++        if (name.Contains("..", StringComparison.Ordinal))
+             throw new UnauthorizedAccessException("Attachment path escapes the store root.");
+         return full;
+     }

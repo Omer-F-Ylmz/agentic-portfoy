@@ -1,0 +1,13 @@
+{
+  "id": "B16",
+  "title": "ReadAllAsync çağrısını sadeleştir",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Statements.cs",
+      "line": 54,
+      "category": "async",
+      "summary": "CancellationToken iletilmiyor; okuma iptal edilemez"
+    }
+  ]
+}

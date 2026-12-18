@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/Inventory.cs b/bench/Ledger/Inventory.cs
+index 521c659..38bca69 100644
+--- a/bench/Ledger/Inventory.cs
++++ b/bench/Ledger/Inventory.cs
+@@ -32,7 +32,7 @@ public sealed class Inventory
+         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+         lock (_gate)
+         {
+-            _stock[sku] = _stock.GetValueOrDefault(sku) + quantity;
++            _stock[sku] = _stock.GetValueOrDefault(sku) - quantity;
+         }
+     }
+ 

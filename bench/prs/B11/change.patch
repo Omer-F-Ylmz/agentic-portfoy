@@ -1,0 +1,13 @@
+diff --git a/bench/Ledger/Money.cs b/bench/Ledger/Money.cs
+index 8ad5e98..10b39c1 100644
+--- a/bench/Ledger/Money.cs
++++ b/bench/Ledger/Money.cs
+@@ -36,7 +36,7 @@ public readonly record struct Money(decimal Amount, string Currency)
+     }
+ 
+     public bool SameCurrency(Money other) =>
+-        string.Equals(Currency, other.Currency, StringComparison.OrdinalIgnoreCase);
++        Currency.ToLower() == other.Currency.ToLower();
+ 
+     public override string ToString() => Amount.ToString("0.00", CultureInfo.InvariantCulture) + " " + Currency;
+ 

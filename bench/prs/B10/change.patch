@@ -1,0 +1,22 @@
+diff --git a/bench/Ledger/Inventory.cs b/bench/Ledger/Inventory.cs
+index 521c659..93b7834 100644
+--- a/bench/Ledger/Inventory.cs
++++ b/bench/Ledger/Inventory.cs
+@@ -18,13 +18,10 @@ public sealed class Inventory
+     public bool TryReserve(string sku, int quantity)
+     {
+         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+-        lock (_gate)
+-        {
+-            if (!_stock.TryGetValue(sku, out var available) || available < quantity)
+-                return false;
+-            _stock[sku] = available - quantity;
+-            return true;
+-        }
++        if (!_stock.TryGetValue(sku, out var available) || available < quantity)
++            return false;
++        _stock[sku] = available - quantity;
++        return true;
+     }
+ 
+     public void Release(string sku, int quantity)

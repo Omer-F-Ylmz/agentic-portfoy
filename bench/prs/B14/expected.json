@@ -1,0 +1,13 @@
+{
+  "id": "B14",
+  "title": "Withdraw doğrulamasını sadeleştir",
+  "seeded": true,
+  "bugs": [
+    {
+      "file": "bench/Ledger/Account.cs",
+      "line": 26,
+      "category": "correctness",
+      "summary": "Negatif tutar çekimi bakiyeyi artırır"
+    }
+  ]
+}

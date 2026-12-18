@@ -1,0 +1,20 @@
+diff --git a/bench/Ledger/Storage.cs b/bench/Ledger/Storage.cs
+index 0dd6d07..d25be32 100644
+--- a/bench/Ledger/Storage.cs
++++ b/bench/Ledger/Storage.cs
+@@ -44,6 +44,15 @@ public sealed class LedgerRepository(string connectionString)
+         return result;
+     }
+ 
++    public long Count(string account)
++    {
++        using var connection = Open();
++        using var cmd = connection.CreateCommand();
++        cmd.CommandText = "SELECT COUNT(*) FROM entries WHERE account = $a";
++        cmd.Parameters.AddWithValue("$a", account);
++        return (long)cmd.ExecuteScalar()!;
++    }
++
+     private SqliteConnection Open()
+     {
+         var connection = new SqliteConnection(connectionString);
