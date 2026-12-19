@@ -6,6 +6,8 @@ using PrReview.Analyzers;
 using PrReview.Core;
 
 var root = FindRoot();
+if (args.Length > 0 && args[0] == "--testgen")
+    return await TestGenSmoke.RunAsync(root, args.Length > 1 ? args[1..] : ["B17", "B16", "B12", "C01"]);
 var ids = args.Length > 0 ? args : ["B05", "B10", "C01"];
 var report = new StringBuilder();
 report.AppendLine("# PrReview canlı smoke").AppendLine();

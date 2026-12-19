@@ -122,7 +122,7 @@ public sealed class ReviewAgent(IChatClient model, ReviewOptions? options = null
         return sb.ToString();
     }
 
-    internal static string RenderDiff(IReadOnlyList<FileDiff> files, int maxChars)
+    public static string RenderDiff(IReadOnlyList<FileDiff> files, int maxChars)
     {
         var sb = new StringBuilder();
         foreach (var f in files)

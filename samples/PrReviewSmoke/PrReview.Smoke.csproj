@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PrReview.Agent\PrReview.Agent.csproj" />
+    <ProjectReference Include="..\..\src\PrReview.TestGen\PrReview.TestGen.csproj" />
   </ItemGroup>
 
 </Project>

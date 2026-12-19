@@ -26,6 +26,7 @@
     <Project Path="src/PrReview.Agent/PrReview.Agent.csproj" />
     <Project Path="src/PrReview.Analyzers/PrReview.Analyzers.csproj" />
     <Project Path="src/PrReview.Core/PrReview.Core.csproj" />
+    <Project Path="src/PrReview.TestGen/PrReview.TestGen.csproj" />
     <Project Path="src/TrBiz.Core/TrBiz.Core.csproj" />
     <Project Path="src/TrBiz.Mcp/TrBiz.Mcp.csproj" />
   </Folder>
