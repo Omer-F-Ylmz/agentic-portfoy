@@ -144,7 +144,7 @@ public class RenderTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixtu
         var (audit, server) = await RunAsync(html);
         await using var _ = server;
         Assert.True(audit.Rendered);
-        Assert.Empty(target.Hits.Where(h => h.Path.StartsWith("/sir", StringComparison.Ordinal)));
+        Assert.DoesNotContain(target.Hits, h => h.Path.StartsWith("/sir", StringComparison.Ordinal));
         Assert.True(audit.Render!.Aborted >= 5, "aborted " + audit.Render.Aborted);
         Assert.Contains(audit.Render.Requests, r => r.Host == "intranet.test");
     }

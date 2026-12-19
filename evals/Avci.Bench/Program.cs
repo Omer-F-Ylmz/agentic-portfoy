@@ -23,6 +23,7 @@ var truth = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "truth.json")
 var year = truth.GetProperty("year").GetInt32();
 var sites = truth.GetProperty("sites").EnumerateArray().ToList();
 var withRender = args.Contains("--render");
+if (args.Contains("--drafts")) return await DraftEval.RunAsync(repo, sites, year, (s) => Load(s));
 
 var auditor = new Auditor();
 var modes = new List<(string Name, string Key, List<Cell> Cells, TimeSpan Elapsed)>();
@@ -133,6 +134,86 @@ static string FindRoot()
     for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
         if (File.Exists(Path.Combine(d.FullName, "AgentKit.slnx"))) return d.FullName;
     throw new InvalidOperationException("Depo kökü bulunamadı");
+}
+
+/// <summary>
+/// Draft eval: one e-mail and one WhatsApp draft per bench site through the free model chain (keys only from the local
+/// environment), each re-checked by the rules. Without keys every draft comes from the template, which the report says.
+/// </summary>
+internal static class DraftEval
+{
+    private static readonly Avci.Agent.SenderProfile Sender = new("Deniz Örnekçi", "web tasarımcısı", "deniz@tasarim.example", "0555 000 00 00",
+        "https://tasarim.example/isler", "https://tasarim.example/paketler");
+
+    public static async Task<int> RunAsync(string repo, List<JsonElement> sites, int year, Func<JsonElement, (Business, List<HtmlPage>)> load)
+    {
+        var providers = Omer.AgentKit.Providers.DefaultChain().Where(p => p.IsConfigured).ToList();
+        Microsoft.Extensions.AI.IChatClient? chat = providers.Count > 0 ? new Omer.AgentKit.LlmRouter(providers) : null;
+        var agent = new Avci.Agent.OfferAgent(chat, Sender);
+        var rows = new List<(string Site, Avci.Agent.Channel Channel, Avci.Agent.DraftOutcome Outcome, IReadOnlyList<string> Violations, long Ms)>();
+        foreach (var site in sites)
+        {
+            var (business, pages) = load(site);
+            var audit = new RenderedAudit(new Auditor().Audit(business, pages, year, rendered: true), null, null);
+            foreach (var channel in new[] { Avci.Agent.Channel.Email, Avci.Agent.Channel.WhatsApp })
+            {
+                var sw = Stopwatch.StartNew();
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+                Avci.Agent.DraftOutcome o;
+                try
+                {
+                    o = await agent.ProposeAsync(business, audit, channel, cts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    o = await new Avci.Agent.OfferAgent(null, Sender).ProposeAsync(business, audit, channel);
+                    o = o with { RejectedAttempts = ["model 90 sn içinde cevap vermedi"] };
+                }
+                var v = o.Draft is null ? [] : Avci.Agent.DraftRules.Check(o.Draft, new Avci.Agent.DraftContext(business, audit.Report, Sender, []));
+                rows.Add((business.Id, channel, o, v, sw.ElapsedMilliseconds));
+                Console.Error.WriteLine($"{business.Id} {channel}: {o.Draft?.Source ?? o.Skipped} red={o.RejectedAttempts.Count} ihlal={v.Count} {sw.ElapsedMilliseconds} ms");
+            }
+        }
+        var drafts = rows.Where(r => r.Outcome.Draft is not null).ToList();
+        var llm = drafts.Count(r => r.Outcome.Draft!.Source == "llm");
+        var clean = drafts.Count(r => r.Violations.Count == 0);
+        var unbound = drafts.Sum(r => r.Violations.Count(x => x.Contains("bağsız", StringComparison.Ordinal)));
+        var sb = new StringBuilder();
+        sb.AppendLine("# AVCI.NET taslak değerlendirmesi").AppendLine();
+        sb.AppendLine(CultureInfo.InvariantCulture, $"{sites.Count} bench sitesi × 2 kanal. Model zinciri: {(providers.Count == 0 ? "yok (anahtar yok, hepsi şablon)" : string.Join(" → ", providers.Select(p => p.Name)))}. Bulgular statik denetimden, çizilmiş sayılarak (taslak katmanını sınamak için).").AppendLine();
+        sb.AppendLine("| Ölçüt | Sonuç | Hedef |");
+        sb.AppendLine("|---|---|---|");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| Taslak kural uyumu | **{(double)clean / Math.Max(1, drafts.Count):P1}** ({clean}/{drafts.Count}) | %100 |");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| Bağsız iddia | **{unbound}** | 0 |");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| Modelin yazdığı (ilk ya da düzeltilmiş) | {llm} | — |");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| Şablona düşen | {drafts.Count - llm} | — |");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| Reddedilip geri gönderilen model yanıtı | {rows.Sum(r => r.Outcome.RejectedAttempts.Count)} | — |");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| Taslak yazılmayan (bakım, kanıtlı eksik yok) | {rows.Count - drafts.Count} | — |");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"| p95 süre | {Percentile(rows.Select(r => r.Ms).ToList(), 0.95)} ms | — |").AppendLine();
+        var reasons = rows.SelectMany(r => r.Outcome.RejectedAttempts).SelectMany(a => a.Split("; ")).Select(x => System.Text.RegularExpressions.Regex.Replace(x, @"^deneme \d+: ", "")).Select(x => x.Split(':')[0]).GroupBy(x => x).OrderByDescending(g => g.Count()).Take(10).ToList();
+        if (reasons.Count > 0)
+        {
+            sb.AppendLine("Filtrenin en sık reddettiği şeyler:").AppendLine();
+            foreach (var g in reasons) sb.AppendLine(CultureInfo.InvariantCulture, $"- {g.Key}: {g.Count()}");
+            sb.AppendLine();
+        }
+        var sample = drafts.FirstOrDefault(r => r.Outcome.Draft!.Source == "llm" && r.Channel == Avci.Agent.Channel.Email);
+        if (sample.Outcome is not null)
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture, $"Örnek model taslağı ({sample.Site}, {sample.Outcome.Draft!.Provider}):").AppendLine();
+            sb.AppendLine("```").AppendLine("Konu: " + sample.Outcome.Draft.Subject).AppendLine().AppendLine(sample.Outcome.Draft.Body).AppendLine("```");
+        }
+        Console.WriteLine(sb.ToString());
+        File.WriteAllText(Path.Combine(repo, "evals", "avci-draft-eval.md"), sb.ToString());
+        return clean == drafts.Count && unbound == 0 ? 0 : 1;
+    }
+
+    private static long Percentile(List<long> xs, double p)
+    {
+        if (xs.Count == 0) return 0;
+        xs.Sort();
+        return xs[Math.Min(xs.Count - 1, (int)Math.Ceiling(p * xs.Count) - 1)];
+    }
 }
 
 internal sealed record Cell(string Site, string Detector, string Expected, string Truth, string Actual, string? Note);

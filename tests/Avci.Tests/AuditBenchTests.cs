@@ -10,6 +10,8 @@ internal static class Fixtures
 {
     public static string Root { get; } = FindRoot();
 
+    public static string RepoRoot => Path.GetFullPath(Path.Combine(Root, "..", ".."));
+
     private static string FindRoot()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)

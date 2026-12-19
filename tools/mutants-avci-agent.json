@@ -1,0 +1,152 @@
+[
+ {
+  "name": "bağsız iddia serbest",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (hit is not null && !bound.Contains(detector))",
+  "new": "if (false)"
+ },
+ {
+  "name": "Unknown/Present bulgu bağlanabilir",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "else if (!f.IsClaimable || f.Presence != Presence.Absent)",
+  "new": "else if (false)"
+ },
+ {
+  "name": "olmayan bulgu bağlanabilir",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (f is null) v.Add($\"'{id}' diye bir bulgu yok\");",
+  "new": "if (f is null) { }"
+ },
+ {
+  "name": "yasak ifadeler kapalı",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "foreach (var w in Forbidden)\n",
+  "new": "foreach (var w in Array.Empty<string>())\n"
+ },
+ {
+  "name": "sayı denetimi kapalı",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (digits.Count > 0) v.Add(",
+  "new": "if (false) v.Add("
+ },
+ {
+  "name": "nokta sayısı denetlenmez",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "&& n != ids.Count)",
+  "new": "&& false)"
+ },
+ {
+  "name": "yabancı bağlantı serbest",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (!AllowedUrls(ctx, portfolio).Any(a => SameUrl(a, u.Value)))",
+  "new": "if (false)"
+ },
+ {
+  "name": "yabancı e-posta serbest",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (!string.Equals(e.Value, sender.Email, StringComparison.OrdinalIgnoreCase))",
+  "new": "if (false)"
+ },
+ {
+  "name": "yabancı telefon serbest",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (DigitsOf(p.Value) != DigitsOf(sender.Phone))",
+  "new": "if (false)"
+ },
+ {
+  "name": "ret satırı zorunlu değil",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (!body.Contains(SenderProfile.OptOutLine, StringComparison.Ordinal)) v.Add(",
+  "new": "if (false) v.Add("
+ },
+ {
+  "name": "portföy zorunlu değil",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (!body.Contains(portfolio, StringComparison.Ordinal)) v.Add(",
+  "new": "if (false) v.Add("
+ },
+ {
+  "name": "açılış serbest",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (!Openings.Any(o => bodyFolded.StartsWith(o, StringComparison.Ordinal)))",
+  "new": "if (false)"
+ },
+ {
+  "name": "önce tanıtım kuralı kapalı",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (Topics.Values.SelectMany(w => w).Any(w => ContainsWord(firstTwo, w)))",
+  "new": "if (false)"
+ },
+ {
+  "name": "kopya metin denetimi kapalı",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (CopiedFrom(text, ctx.UntrustedTexts) is { } copied)",
+  "new": "if (CopiedFrom(text, []) is { } copied)"
+ },
+ {
+  "name": "enjeksiyon izi denetlenmez",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "foreach (var signal in Untrusted.DetectInjectionSignals(text))",
+  "new": "foreach (var signal in Array.Empty<string>())"
+ },
+ {
+  "name": "uzunluk sınırı yok",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (body.Length > EmailMax)",
+  "new": "if (false)"
+ },
+ {
+  "name": "WhatsApp uzunluk sınırı yok",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (body.Length > WhatsAppMax)",
+  "new": "if (false)"
+ },
+ {
+  "name": "işletme adı her zaman güvenli",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "name.Length is > 1 and <= 60 && !name.Contains('@', StringComparison.Ordinal) && !Url().IsMatch(name)",
+  "new": "true || name.Length is > 1 and <= 60 && !name.Contains('@', StringComparison.Ordinal) && !Url().IsMatch(name)"
+ },
+ {
+  "name": "ret listesi yok sayılır",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "if (suppression?.Contains(business) == true)",
+  "new": "if (false)"
+ },
+ {
+  "name": "bakım sayfasına taslak",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "if (report.Maintenance) return Skip(",
+  "new": "if (false) return Skip("
+ },
+ {
+  "name": "ajan filtre sonucuna bakmaz",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "if (violations.Count == 0) return new DraftOutcome(business, draft, null, rejected, signals, ReviewNote);",
+  "new": "return new DraftOutcome(business, draft, null, rejected, signals, ReviewNote);"
+ },
+ {
+  "name": "ret gerekçesi modele dönmez",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "messages.Add(new ChatMessage(ChatRole.User, \"Taslak reddedildi: \" + string.Join(\"; \", violations)",
+  "new": "messages.Add(new ChatMessage(ChatRole.User, \"Taslak reddedildi\" + string.Join(\"\", Array.Empty<string>())"
+ },
+ {
+  "name": "güvensiz ad modele gider",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "if (DraftRules.SafeName(business.Name))\n            messages.Add(",
+  "new": "if (true)\n            messages.Add("
+ },
+ {
+  "name": "Unknown bulgu eksik sayılır",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "f.IsClaimable && f.Presence == Presence.Absent && f.Detector != Auditor.MaintenanceId",
+  "new": "f.Presence != Presence.Present && f.Detector != Auditor.MaintenanceId"
+ },
+ {
+  "name": "eksikler tek tek sayılabilir",
+  "file": "src/Avci.Agent/DraftRules.cs",
+  "old": "if (named > MaxNamedTopics) v.Add(",
+  "new": "if (false) v.Add("
+ }
+]

@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Avci.Audit\Avci.Audit.csproj" />
     <ProjectReference Include="..\..\src\Avci.Render\Avci.Render.csproj" />
+    <ProjectReference Include="..\..\src\Avci.Agent\Avci.Agent.csproj" />
   </ItemGroup>
 
 </Project>

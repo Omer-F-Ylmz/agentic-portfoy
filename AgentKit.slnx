@@ -21,6 +21,7 @@
     <Project Path="samples/Smoke/Omer.AgentKit.Smoke.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Avci.Agent/Avci.Agent.csproj" />
     <Project Path="src/Avci.Audit/Avci.Audit.csproj" />
     <Project Path="src/Avci.Core/Avci.Core.csproj" />
     <Project Path="src/Avci.Fetch/Avci.Fetch.csproj" />
