@@ -27,7 +27,7 @@ internal static class TestGenSmoke
             var headProject = ProjectSnapshot.FromDirectory(root, "bench/Ledger/Ledger.csproj", heads);
             var baseProject = ProjectSnapshot.FromDirectory(root, "bench/Ledger/Ledger.csproj");
             using var ctx = CodeContext.FromSources(headProject.Files.Where(kv => kv.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(kv => (kv.Key, kv.Value)));
-            var gen = new TestGenerator(ReviewModels.Create(), new TestGenOptions(MaxMutants: 6));
+            using var gen = new TestGenerator(ReviewModels.Create(), new TestGenOptions(MaxMutants: 6));
             var result = await gen.RunAsync(new TestGenInput(files, ctx, headProject, baseProject));
             var accepted = result.Suggestions.Where(s => s.Accepted).ToList();
             var verdicts = result.Suggestions.Count == 0 ? "—" : string.Join(", ", result.Suggestions.Select(s => s.Verdict));

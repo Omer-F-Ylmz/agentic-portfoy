@@ -74,20 +74,34 @@ public sealed class CodeContext : IDisposable
         return new CodeContext(workspace, workspace.CurrentSolution.GetProject(project.Id)!, docs, 0);
     }
 
-    public static CodeContext FromDirectory(string root, SourceLoadOptions? options = null)
+    public static CodeContext FromDirectory(string root, SourceLoadOptions? options = null,
+        IReadOnlyDictionary<string, string>? overrides = null, IEnumerable<string>? removed = null, string? prefix = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(root);
         options ??= SourceLoadOptions.Default;
         var full = System.IO.Path.GetFullPath(root);
+        var scan = prefix is null ? full : System.IO.Path.GetFullPath(System.IO.Path.Combine(full, prefix));
         var files = new List<(string, string)>();
         var skipped = 0;
-        foreach (var file in EnumerateSources(full))
+        var gone = new HashSet<string>(removed ?? [], StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (Directory.Exists(scan))
         {
-            var fi = new FileInfo(file);
-            if (fi.Length > options.MaxFileBytes || files.Count >= options.MaxFiles) { skipped++; continue; }
-            var rel = System.IO.Path.GetRelativePath(full, file).Replace('\\', '/');
-            files.Add((rel, File.ReadAllText(file)));
+            foreach (var file in EnumerateSources(scan))
+            {
+                var fi = new FileInfo(file);
+                if (fi.Length > options.MaxFileBytes || files.Count >= options.MaxFiles) { skipped++; continue; }
+                var rel = System.IO.Path.GetRelativePath(full, file).Replace('\\', '/');
+                if (gone.Contains(rel)) continue;
+                seen.Add(rel);
+                files.Add((rel, overrides is not null && overrides.TryGetValue(rel, out var o) ? o : File.ReadAllText(file)));
+            }
         }
+        if (overrides is not null)
+            foreach (var (rel, text) in overrides)
+                if (!seen.Contains(rel) && rel.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !gone.Contains(rel)
+                    && (prefix is null || rel.StartsWith(prefix.TrimEnd('/') + "/", StringComparison.Ordinal)))
+                    files.Add((rel, text));
         var ctx = FromSources(files);
         return skipped == 0 ? ctx : new CodeContext(ctx._workspace, ctx.Project, ctx._docs, skipped);
     }

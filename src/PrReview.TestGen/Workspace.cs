@@ -10,14 +10,62 @@ public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<str
 {
     private static readonly string[] Skipped = ["bin", "obj", ".git", ".vs", "node_modules", "TestResults"];
 
-    public static ProjectSnapshot FromDirectory(string repoRoot, string projectPath, IReadOnlyDictionary<string, string>? overrides = null, long maxFileBytes = 1_000_000)
+    private static readonly string[] BuildConfigFiles = ["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", ".editorconfig"];
+
+    /// <summary>
+    /// Collects the project, every project it references (transitively) and the build configuration files of the
+    /// folders above them up to the repository root. Overrides replace or add files; removed paths are dropped.
+    /// </summary>
+    public static ProjectSnapshot FromDirectory(string repoRoot, string projectPath, IReadOnlyDictionary<string, string>? overrides = null,
+        long maxFileBytes = 1_000_000, IEnumerable<string>? removed = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(repoRoot);
         ArgumentException.ThrowIfNullOrEmpty(projectPath);
         var root = Path.GetFullPath(repoRoot);
-        var projectDir = Path.GetDirectoryName(Path.Combine(root, projectPath))!;
+        string Rel(string full) => Path.GetRelativePath(root, full).Replace('\\', '/');
+        bool Inside(string full) => full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        string Read(string full) => overrides is not null && overrides.TryGetValue(Rel(full), out var o) ? o : File.ReadAllText(full);
+
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
-        var stack = new Stack<string>([projectDir]);
+        var projects = new Queue<string>([Path.GetFullPath(Path.Combine(root, projectPath))]);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (projects.Count > 0)
+        {
+            var project = projects.Dequeue();
+            if (!seen.Add(project) || !Inside(project)) continue;
+            var projectDir = Path.GetDirectoryName(project)!;
+            if (Directory.Exists(projectDir)) CollectDirectory(projectDir, files, Rel, maxFileBytes);
+            for (var d = Path.GetDirectoryName(projectDir); d is not null && (Inside(d) || string.Equals(d, root, StringComparison.OrdinalIgnoreCase)); d = Path.GetDirectoryName(d))
+            {
+                foreach (var name in BuildConfigFiles)
+                {
+                    var f = Path.Combine(d, name);
+                    if (File.Exists(f)) files[Rel(f)] = File.ReadAllText(f).Replace("\r\n", "\n", StringComparison.Ordinal);
+                }
+                if (string.Equals(d, root, StringComparison.OrdinalIgnoreCase)) break;
+            }
+            if (!File.Exists(project) && overrides?.ContainsKey(Rel(project)) != true) continue;
+            try
+            {
+                foreach (var reference in XDocument.Parse(Read(project)).Descendants().Where(e => e.Name.LocalName == "ProjectReference"))
+                {
+                    var include = reference.Attribute("Include")?.Value;
+                    if (string.IsNullOrWhiteSpace(include)) continue;
+                    projects.Enqueue(Path.GetFullPath(Path.Combine(projectDir, include.Replace('\\', Path.DirectorySeparatorChar))));
+                }
+            }
+            catch (System.Xml.XmlException) { }
+        }
+        if (overrides is not null)
+            foreach (var (k, v) in overrides) files[k] = v;
+        if (removed is not null)
+            foreach (var r in removed) files.Remove(r);
+        return new ProjectSnapshot(projectPath.Replace('\\', '/'), files);
+    }
+
+    private static void CollectDirectory(string dir, Dictionary<string, string> files, Func<string, string> rel, long maxFileBytes)
+    {
+        var stack = new Stack<string>([dir]);
         while (stack.Count > 0)
         {
             var d = stack.Pop();
@@ -25,16 +73,13 @@ public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<str
             {
                 var info = new FileInfo(f);
                 if (info.Length > maxFileBytes || f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
-                files[Path.GetRelativePath(root, f).Replace('\\', '/')] = File.ReadAllText(f).Replace("\r\n", "\n", StringComparison.Ordinal);
+                files[rel(f)] = File.ReadAllText(f).Replace("\r\n", "\n", StringComparison.Ordinal);
             }
             foreach (var sub in Directory.EnumerateDirectories(d))
                 if (!Skipped.Contains(Path.GetFileName(sub), StringComparer.OrdinalIgnoreCase)
                     && !File.GetAttributes(sub).HasFlag(FileAttributes.ReparsePoint))
                     stack.Push(sub);
         }
-        if (overrides is not null)
-            foreach (var (k, v) in overrides) files[k] = v;
-        return new ProjectSnapshot(projectPath.Replace('\\', '/'), files);
     }
 
     public string TargetFramework()
@@ -53,6 +98,44 @@ public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<str
 }
 
 public sealed record ProcessResult(int ExitCode, bool TimedOut, string Output, TimeSpan Elapsed);
+
+/// <summary>A temp copy of a project closure for an analyzer build; restore uses only the local NuGet cache.</summary>
+public sealed class AnalysisWorkspace : IDisposable
+{
+    private AnalysisWorkspace(string root) => Root = root;
+
+    public string Root { get; }
+
+    public static AnalysisWorkspace Create(ProjectSnapshot project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        var root = Path.Combine(Path.GetTempPath(), "prr-an-" + Guid.NewGuid().ToString("N")[..12]);
+        Directory.CreateDirectory(root);
+        foreach (var (rel, content) in project.Files)
+        {
+            var full = Path.GetFullPath(Path.Combine(root, rel));
+            if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllText(full, content);
+        }
+        File.WriteAllText(Path.Combine(root, "nuget.config"), TestWorkspace.OfflineNuGetConfig());
+        return new AnalysisWorkspace(root);
+    }
+
+    public void Dispose()
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                if (Directory.Exists(Root)) Directory.Delete(Root, true);
+                return;
+            }
+            catch (IOException) { Thread.Sleep(300); }
+            catch (UnauthorizedAccessException) { Thread.Sleep(300); }
+        }
+    }
+}
 
 public static partial class ProcessRunner
 {
@@ -166,17 +249,7 @@ public sealed partial class TestWorkspace : IDisposable
             """);
         ws.WriteFile("Directory.Build.targets", "<Project />");
         ws.WriteFile("Directory.Packages.props", "<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>");
-        var cache = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
-                    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-        ws.WriteFile("nuget.config", $"""
-            <?xml version="1.0" encoding="utf-8"?>
-            <configuration>
-              <packageSources>
-                <clear />
-                <add key="local-cache" value="{System.Security.SecurityElement.Escape(cache)}" />
-              </packageSources>
-            </configuration>
-            """);
+        ws.WriteFile("nuget.config", OfflineNuGetConfig());
         var projectRef = Path.GetRelativePath(Path.Combine(root, TestProjectDir), Path.Combine(root, project.ProjectPath)).Replace('/', '\\');
         ws.WriteFile($"{TestProjectDir}/PrrTests.csproj", $"""
             <Project Sdk="Microsoft.NET.Sdk">
@@ -201,6 +274,21 @@ public sealed partial class TestWorkspace : IDisposable
             """);
         ws.WriteFile($"{TestProjectDir}/GeneratedTests.cs", testCode);
         return ws;
+    }
+
+    public static string OfflineNuGetConfig()
+    {
+        var cache = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
+                    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+        return $"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <configuration>
+              <packageSources>
+                <clear />
+                <add key="local-cache" value="{System.Security.SecurityElement.Escape(cache)}" />
+              </packageSources>
+            </configuration>
+            """;
     }
 
     public void WriteFile(string relativePath, string content)

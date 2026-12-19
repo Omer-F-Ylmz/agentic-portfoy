@@ -150,7 +150,8 @@ public class TestGeneratorTests
             .Call("propose_test", Propose(Test("[Fact] public void Spawn() => System.Diagnostics.Process.Start(\"cmd\");")))
             .Call("propose_test", Propose(Test("[Fact] public void Fourth() { }")))
             .Say("done");
-        var result = await new TestGenerator(review.Llm, new TestGenOptions(MaxAttempts: 3, MaxMutants: 2)).RunAsync(input);
+        using var gen = new TestGenerator(review.Llm, new TestGenOptions(MaxAttempts: 3, MaxMutants: 2));
+        var result = await gen.RunAsync(input);
         Assert.Null(result.Error);
         Assert.StartsWith("accepted: passes on the base version", ScriptedChatClient.LastResult(review.Llm.Seen[2]), StringComparison.Ordinal);
         Assert.Contains("does not compile", ScriptedChatClient.LastResult(review.Llm.Seen[3]), StringComparison.Ordinal);
@@ -182,7 +183,7 @@ public class TestGeneratorTests
         var weak = Test("[Fact] public void Exists() => Assert.True(DateMath.Quarter(new DateOnly(2026, 1, 1)) > -100);");
         var wrong = Test("[Fact] public void Wrong() => Assert.Equal(3, DateMath.Quarter(new DateOnly(2026, 5, 1)));");
         var options = new TestGenOptions(MaxMutants: 3);
-        var gen = new TestGenerator(review.Llm, options);
+        using var gen = new TestGenerator(review.Llm, options);
         var mutants = gen.BuildMutants(input, new DiffIndex(input.Files));
         Assert.Equal(3, mutants.Count);
         Assert.All(mutants, m => Assert.Equal("bench/Ledger/DateMath.cs", m.Path));
@@ -206,7 +207,7 @@ public class TestGeneratorTests
     {
         var (input, review) = Input("B17");
         using var _ = review;
-        var gen = new TestGenerator(review.Llm);
+        using var gen = new TestGenerator(review.Llm);
         var pinsBug = Test("[Fact] public void Unknown_sku_throws() => Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => new Inventory().Available(\"nope\"));");
         var s = await gen.VerifyAsync(new TestProposal("P", pinsBug), input.HeadProject, input.BaseProject, []);
         Assert.Equal((TestVerdict.BehaviorChange, true, (bool?)false), (s.Verdict, s.PassesOnHead, s.PassesOnBase));
@@ -218,7 +219,7 @@ public class TestGeneratorTests
     {
         var (input, review) = Input("C09");
         using var _ = review;
-        var gen = new TestGenerator(review.Llm, new TestGenOptions(TestTimeout: TimeSpan.FromSeconds(25)));
+        using var gen = new TestGenerator(review.Llm, new TestGenOptions(TestTimeout: TimeSpan.FromSeconds(25)));
         var hang = Test("[Fact] public void Hang() { var i = 0; while (DateMath.Quarter(new DateOnly(2026, 1, 1)) > 0) { i++; } }");
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var s = await gen.VerifyAsync(new TestProposal("H", hang), input.HeadProject, input.BaseProject, []);
@@ -232,7 +233,8 @@ public class TestGeneratorTests
         var (input, review) = Input("C09");
         using var _ = review;
         review.Llm.Throw(new InvalidOperationException("down"));
-        var result = await new TestGenerator(review.Llm, new TestGenOptions(MaxMutants: 2)).RunAsync(input);
+        using var gen = new TestGenerator(review.Llm, new TestGenOptions(MaxMutants: 2));
+        var result = await gen.RunAsync(input);
         Assert.StartsWith("InvalidOperationException", result.Error, StringComparison.Ordinal);
         Assert.Empty(result.Suggestions);
         Assert.Equal(2, result.Mutants);

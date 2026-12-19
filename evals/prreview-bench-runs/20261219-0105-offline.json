@@ -1,0 +1,642 @@
+[
+  {
+    "Id": "B01",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 32,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 15.4484468,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 14.3729076,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B02",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/DateMath.cs",
+        "Line": 9,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 18.7643188,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 18.632166,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B03",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 11,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 24.8518641,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 24.617204,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B04",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Account.cs",
+        "Line": 9,
+        "Category": "null-safety"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Account.cs",
+        "Line": 9,
+        "Category": "null-safety",
+        "Source": "analyzer",
+        "Severity": "Medium"
+      }
+    ],
+    "Tokens": 0,
+    "Seconds": 13.6746738,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 13.5668253,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B05",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Storage.cs",
+        "Line": 33,
+        "Category": "security"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Storage.cs",
+        "Line": 33,
+        "Category": "security",
+        "Source": "analyzer",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 0,
+    "Seconds": 9.3905601,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 9.333276,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B06",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Storage.cs",
+        "Line": 63,
+        "Category": "security"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.3447608,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.3022507,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B07",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 42,
+        "Category": "resource-leak"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 6.7242921,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 6.6927546,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B08",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 6.7529294,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 6.7210676,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B09",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.0916178,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.0610902,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B10",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Inventory.cs",
+        "Line": 23,
+        "Category": "concurrency"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.3780584,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.329529,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B11",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 39,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Money.cs",
+        "Line": 39,
+        "Category": "correctness",
+        "Source": "analyzer",
+        "Severity": "Low"
+      }
+    ],
+    "Tokens": 0,
+    "Seconds": 7.8730019,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.8229786,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B12",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 21,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 7.6513935,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.6008849,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B13",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 51,
+        "Category": "error-handling"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 7.6976652,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.6507354,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B14",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Account.cs",
+        "Line": 26,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 9.0098749,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.951968,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B15",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/DateMath.cs",
+        "Line": 26,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 9.301474,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 9.2555866,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B16",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 54,
+        "Category": "async"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 54,
+        "Category": "async",
+        "Source": "analyzer",
+        "Severity": "Low"
+      }
+    ],
+    "Tokens": 0,
+    "Seconds": 8.5838453,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.5241725,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B17",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Inventory.cs",
+        "Line": 43,
+        "Category": "error-handling"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.2545256,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.1964791,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B18",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Inventory.cs",
+        "Line": 35,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 11.1147471,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 11.0616197,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B19",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Account.cs",
+        "Line": 36,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 10.5827832,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 10.4832689,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B20",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 60,
+        "Category": "security"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 60,
+        "Category": "security",
+        "Source": "analyzer",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 0,
+    "Seconds": 8.8960052,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.8334476,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "C01",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.4535932,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.3905575,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C02",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.9497612,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.8866763,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C03",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.5280099,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.465578,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C04",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.6740531,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.6075502,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C05",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 8.2204404,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.1635684,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C06",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 17.6542259,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 17.6037565,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C07",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 11.3311825,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 11.2594049,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C08",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 14.0872352,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 14.0315262,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C09",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 14.6041284,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 14.4664374,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C10",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 0,
+    "Seconds": 15.1003487,
+    "Provider": "offline",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 15.0304577,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  }
+]

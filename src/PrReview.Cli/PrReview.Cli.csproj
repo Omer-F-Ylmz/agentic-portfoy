@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>prr</ToolCommandName>
+    <PackageId>PrReview.Cli</PackageId>
+    <Version>0.3.0</Version>
+    <Description>Evidence-checked .NET pull request review and verified test generation with free LLMs.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PrReview.TestGen\PrReview.TestGen.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrReview.Tests" />
+    <InternalsVisibleTo Include="PrReview.Bench" />
+  </ItemGroup>
+
+</Project>

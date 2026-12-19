@@ -58,9 +58,28 @@ public static partial class TestSafety
     private static partial Regex Forbidden();
 }
 
-public sealed class TestGenerator(IChatClient model, TestGenOptions? options = null)
+public sealed class TestGenerator(IChatClient model, TestGenOptions? options = null) : IDisposable
 {
     private readonly TestGenOptions _o = options ?? new TestGenOptions();
+    private readonly Dictionary<ProjectSnapshot, TestWorkspace> _workspaces = new(ReferenceEqualityComparer.Instance);
+
+    private TestWorkspace Workspace(ProjectSnapshot project, string code)
+    {
+        if (_workspaces.TryGetValue(project, out var ws))
+        {
+            ws.WriteFile($"{TestWorkspace.TestProjectDir}/GeneratedTests.cs", code);
+            return ws;
+        }
+        ws = TestWorkspace.Create(project, code);
+        _workspaces[project] = ws;
+        return ws;
+    }
+
+    public void Dispose()
+    {
+        foreach (var ws in _workspaces.Values) ws.Dispose();
+        _workspaces.Clear();
+    }
 
     public const string SystemPrompt = """
         You write xUnit (2.x) tests for the C# code changed by a pull request.
@@ -176,7 +195,7 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
         if (TestSafety.Violation(p.Code) is { } bad)
             return new TestSuggestion(p.ClassName, p.Code, TestVerdict.Unsafe, false, false, null, 0, 0, "forbidden API: " + bad);
 
-        using var ws = TestWorkspace.Create(head, p.Code);
+        var ws = Workspace(head, p.Code);
         var onHead = await ws.BuildAndTestAsync(_o.Build, _o.Test, ct).ConfigureAwait(false);
         if (onHead.TimedOut) return new TestSuggestion(p.ClassName, p.Code, TestVerdict.TimedOut, onHead.Built, false, null, 0, 0, onHead.Log);
         if (!onHead.Built) return new TestSuggestion(p.ClassName, p.Code, TestVerdict.CompileError, false, false, null, 0, 0, onHead.Log);
@@ -185,7 +204,7 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
         TestRunResult? onBase = null;
         if (baseline is not null)
         {
-            using var bws = TestWorkspace.Create(baseline, p.Code);
+            var bws = Workspace(baseline, p.Code);
             onBase = await bws.BuildAndTestAsync(_o.Build, _o.Test, ct).ConfigureAwait(false);
         }
         if (!onHead.AllPassed)

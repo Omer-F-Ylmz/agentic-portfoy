@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\PrReview.Analyzers\PrReview.Analyzers.csproj" />
     <ProjectReference Include="..\..\src\PrReview.Agent\PrReview.Agent.csproj" />
     <ProjectReference Include="..\..\src\PrReview.TestGen\PrReview.TestGen.csproj" />
+    <ProjectReference Include="..\..\src\PrReview.Cli\PrReview.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>

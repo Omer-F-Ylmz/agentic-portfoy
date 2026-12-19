@@ -105,6 +105,9 @@ public sealed record BuildResult(bool Succeeded, bool TimedOut, TimeSpan Elapsed
 /// </summary>
 public static class BuildRunner
 {
+    private static readonly System.Text.RegularExpressions.Regex SecretName = new("(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|_PAT$|CONNECTIONSTRING)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     internal const string SarifProps = """
         <Project>
           <PropertyGroup Condition="'$(PrrSarifDir)' != ''">
@@ -129,10 +132,12 @@ public static class BuildRunner
             RedirectStandardInput = true,
             UseShellExecute = false,
         };
-        foreach (var a in new[] { "build", projectOrSolution, "--no-incremental", "-nologo", "-v", "q", "-p:PrrSarifDir=" + work, "-p:CustomBeforeMicrosoftCommonProps=" + props })
+        foreach (var a in new[] { "build", projectOrSolution, "--no-incremental", "-nologo", "-v", "q", "--disable-build-servers", "-p:PrrSarifDir=" + work, "-p:CustomBeforeMicrosoftCommonProps=" + props })
             psi.ArgumentList.Add(a);
+        foreach (var key in psi.Environment.Keys.Where(k => SecretName.IsMatch(k)).ToList()) psi.Environment.Remove(key);
         psi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         psi.Environment["DOTNET_NOLOGO"] = "1";
+        psi.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         var sw = Stopwatch.StartNew();
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("dotnet başlatılamadı");
         p.StandardInput.Close();

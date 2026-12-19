@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/evals/">
     <Project Path="evals/Esnaf.Eval/Esnaf.Eval.csproj" />
+    <Project Path="evals/PrReview.Bench/PrReview.Bench.csproj" />
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
     <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
   </Folder>
@@ -25,6 +26,7 @@
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
     <Project Path="src/PrReview.Agent/PrReview.Agent.csproj" />
     <Project Path="src/PrReview.Analyzers/PrReview.Analyzers.csproj" />
+    <Project Path="src/PrReview.Cli/PrReview.Cli.csproj" />
     <Project Path="src/PrReview.Core/PrReview.Core.csproj" />
     <Project Path="src/PrReview.TestGen/PrReview.TestGen.csproj" />
     <Project Path="src/TrBiz.Core/TrBiz.Core.csproj" />
