@@ -24,6 +24,40 @@ var year = truth.GetProperty("year").GetInt32();
 var sites = truth.GetProperty("sites").EnumerateArray().ToList();
 var withRender = args.Contains("--render");
 if (args.Contains("--drafts")) return await DraftEval.RunAsync(repo, sites, year, (s) => Load(s));
+if (args.Contains("--perf"))
+{
+    var raw = sites.Select(s => (Site: s, Html: File.ReadAllText(Path.Combine(root, s.GetProperty("id").GetString()!, "index.html")))).ToList();
+    if (args.Contains("--heavy"))
+    {
+        var block = "<div class=\"urun\"><a href=\"/urun/{0}\"><img src=\"/img/{0}.jpg\" alt=\"Ürün {0}\"></a><h3>Ürün adı {0}</h3><p>Açıklama metni, malzeme ve ölçü bilgisi, kargo ve iade koşulları burada yazıyor.</p><button data-id=\"{0}\">Sepete Ekle</button></div>";
+        var heavy = "<!doctype html><html lang=\"tr\"><head><title>Ağır</title><script>" + new string('x', 80_000) + "</script></head><body>" + string.Concat(Enumerable.Range(0, 800).Select(i => string.Format(CultureInfo.InvariantCulture, block, i))) + "</body></html>";
+        raw = [.. raw.Select(r => (r.Site, heavy))];
+    }
+    var perfAuditor = new Auditor();
+    for (var w = 0; w < 3; w++)
+        foreach (var (s, h) in raw) perfAuditor.Audit(new Business("w", "w", s.GetProperty("sector").GetString()!), [Page(new Uri(s.GetProperty("url").GetString()!), h, 200, false)], year);
+    const int rounds = 30;
+    var before = GC.GetTotalAllocatedBytes(true);
+    var parseSw = new Stopwatch();
+    var auditSw = new Stopwatch();
+    for (var r = 0; r < rounds; r++)
+        foreach (var (s, h) in raw)
+        {
+            parseSw.Start();
+            var p = Page(new Uri(s.GetProperty("url").GetString()!), h, 200, false);
+            parseSw.Stop();
+            auditSw.Start();
+            perfAuditor.Audit(new Business("p", "p", s.GetProperty("sector").GetString()!), [p], year);
+            auditSw.Stop();
+        }
+    var n = rounds * raw.Count;
+    var kb = raw.Average(x => Encoding.UTF8.GetByteCount(x.Html)) / 1024;
+    var report = string.Create(CultureInfo.InvariantCulture,
+        $"# AVCI.NET CPU ölçümü{(args.Contains("--heavy") ? " (ağır sayfa)" : "")}\n\n{raw.Count} bench sayfası × {rounds} tur (ortalama {kb:0.0} KB). Sayfa başına ayrıştırma {parseSw.Elapsed.TotalMilliseconds / n:0.00} ms, 14 dedektör {auditSw.Elapsed.TotalMilliseconds / n:0.00} ms, ayrılan bellek {(GC.GetTotalAllocatedBytes(true) - before) / n / 1024.0:0} KB/sayfa.\n");
+    Console.WriteLine(report);
+    File.AppendAllText(Path.Combine(repo, "evals", "avci-perf.md"), report + "\n");
+    return 0;
+}
 
 var auditor = new Auditor();
 var modes = new List<(string Name, string Key, List<Cell> Cells, TimeSpan Elapsed)>();

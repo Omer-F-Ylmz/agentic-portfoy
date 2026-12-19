@@ -498,3 +498,7 @@ evals/esnaf-eval-run.log
 evals/esnaf-eval-partial.md
 evals/security/zap-esnaf-run.log
 evals/security/zap-esnaf-plan.runtime.yaml
+
+# AVCI: gerçek işletme verisi ve canlı örneklem çıktısı yalnız yerelde (KVKK)
+avci-local/
+*.avci-out/

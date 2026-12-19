@@ -139,6 +139,41 @@ public class CriticTests
         Assert.Equal(Presence.Absent, F(Html(article), Auditor.MaintenanceId).Presence);
     }
 
+    [Theory]
+    [InlineData("https://ornek.com.tr/", "https://www.ornek.com.tr/tr", false)]
+    [InlineData("http://ornek.com/", "https://ornek.com/", false)]
+    [InlineData("https://ornek.com/en", "https://ornek.com/en", false)]
+    [InlineData("https://ornek.com/", "https://magaza.ornek.com/", false)]
+    [InlineData("http://avukat.com/", "https://services.baska-ajans.com/", true)]
+    [InlineData("https://ornek.com.tr/", "https://baska.com.tr/", true)]
+    [InlineData("https://www.platform.com/en/venues/ceres", "https://www.platform.com/en/istanbul/venues/ceres", true)]
+    [InlineData("https://www.pazar.com.tr/magaza-adi.html", "https://www.pazar.com.tr/magaza-adi.html", true)]
+    [InlineData("https://zincir.com.tr/ofisler/istanbul/acibadem", "https://zincir.com.tr/ofisler/istanbul/acibadem", true)]
+    public void Absences_are_only_claimed_on_the_business_own_home_page(string requested, string final, bool blocked)
+    {
+        var html = Html("");
+        var snap = new PageSnapshot(new Uri(requested), new Uri(final), 200, "text/html", new Dictionary<string, string>(), html, [], TimeSpan.Zero, html.Length, false);
+        var report = new Auditor().Audit(new Business("t", "Örnek", "Kuaför"), [HtmlPage.Parse(snap)], Year);
+        Assert.Equal(blocked, report.Blocker is not null);
+        if (blocked) Assert.DoesNotContain(report.Findings, f => f.Presence == Presence.Absent && f.Detector != Auditor.MaintenanceId);
+        else Assert.Contains(report.Findings, f => f.Presence == Presence.Absent && f.Detector == "whatsapp");
+    }
+
+    [Theory]
+    [InlineData("<div class=\"bar\">2000 TL Üzeri Kargo Bedava! WHATSAPP +905334159738</div>", Presence.Present)]
+    [InlineData("<p>Sipariş için WhatsApp hattımız: 0532 111 22 33</p>", Presence.Present)]
+    [InlineData("<style>.whatsappOrder { display:flex }</style>", Presence.Unknown)]
+    [InlineData("<p>WhatsApp üzerinden de ulaşabilirsiniz.</p>", Presence.Unknown)]
+    public void Whatsapp_mentioned_without_a_link_is_never_claimed_absent(string body, Presence expected) =>
+        Assert.Equal(expected, F(Html(body), "whatsapp").Presence);
+
+    [Theory]
+    [InlineData("<p>Bizi Instagram'da takip edin!</p>", Presence.Unknown)]
+    [InlineData("<a href=\"https://www.facebook.com/sharer/sharer.php?u=x\">Facebook'ta paylaş</a>", Presence.Absent)]
+    [InlineData("<script src=\"https://connect.facebook.net/en_US/fbevents.js\"></script>", Presence.Absent)]
+    public void Social_mentioned_in_text_without_any_link_is_unknown(string body, Presence expected) =>
+        Assert.Equal(expected, F(Html(body), "social").Presence);
+
     [Fact]
     public void Comment_form_is_not_a_contact_form() =>
         Assert.Equal(Presence.Absent, F(Html("<form id=\"commentform\" action=\"/wp-comments-post.php\"><input type=\"email\" name=\"email\"><textarea name=\"comment\"></textarea></form>"), "contact").Presence);

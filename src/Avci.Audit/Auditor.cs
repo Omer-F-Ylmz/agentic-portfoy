@@ -55,6 +55,7 @@ public sealed class Auditor
         string? blocker = null;
         if (!home.Snapshot.Complete) blocker = home.Snapshot.Truncated ? "ana sayfa kesildi" : $"ana sayfa HTTP {home.Snapshot.Status}";
         else if (pages.Any(p => !p.Snapshot.Complete)) blocker = "bir iç sayfa eksik yüklendi";
+        else if (NotOwnHome(home.Snapshot) is { } why) blocker = why;
 
         var raw = _detectors.Where(d => d.AppliesTo(sector)).Select(d => (Detector: d, Finding: d.Detect(input))).ToList();
         var maintenance = raw.Any(r => r.Detector.Id == MaintenanceId && r.Finding.Presence == Presence.Present);
@@ -66,6 +67,34 @@ public sealed class Auditor
             : r.Finding with { Presence = Presence.Unknown, Note = blocker }).ToList();
         if (!homeOk) maintenance = false;
         return new AuditReport(business, sector, findings, maintenance, clientRendered, blocker);
+    }
+
+    /// <summary>
+    /// The audited page must be the business's own home page. A redirect to another registrable domain (sold, parked or
+    /// moved site) or a deep page on a platform (a venue listing, a branch page of a chain) says nothing about a site the
+    /// business controls, so no absence may be claimed from it.
+    /// </summary>
+    public static string? NotOwnHome(PageSnapshot s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        var from = Registrable(s.RequestedUrl.IdnHost);
+        var to = Registrable(s.FinalUrl.IdnHost);
+        if (from.Length > 0 && to.Length > 0 && from != to) return $"başka alan adına yönlendiriyor ({to})";
+        var segments = s.RequestedUrl.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var languageOnly = segments.Length == 1 && segments[0].Length <= 5 && !segments[0].Contains('.', StringComparison.Ordinal);
+        if (segments.Length >= 2 || (segments.Length == 1 && !languageOnly))
+            return "işletmenin kendi ana sayfası değil (alt sayfa ya da platform sayfası)";
+        return null;
+    }
+
+    private static readonly string[] SecondLevel = ["com", "net", "org", "gen", "web", "biz", "info", "av", "bel", "k12", "edu", "gov", "tv", "co"];
+
+    private static string Registrable(string host)
+    {
+        var labels = host.ToLowerInvariant().TrimEnd('.').Split('.');
+        if (labels.Length <= 2) return string.Join('.', labels);
+        var take = labels.Length >= 3 && labels[^1].Length == 2 && SecondLevel.Contains(labels[^2]) ? 3 : 2;
+        return string.Join('.', labels[^take..]);
     }
 
     private static Finding Gate(IDetector d, Finding f, bool maintenance, bool clientRendered, string? blocker)

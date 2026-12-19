@@ -19,6 +19,19 @@ public static class Detectors
 
 internal abstract class DetectorBase : IDetector
 {
+    protected static readonly Regex WhatsAppNumber = Rx(@"whatsapp\W{0,20}(?:hatt\w*\W{0,5})?(?:\+?90\W?)?0?\W?5\d{2}\W?\d{3}\W?\d{2}\W?\d{2}|(?:\+?90\W?)?0?\W?5\d{2}\W?\d{3}\W?\d{2}\W?\d{2}\W{0,20}whatsapp");
+
+    /// <summary>Where a word appears in a page's text, attributes, styles or scripts; a mention is not proof but forbids claiming absence.</summary>
+    protected static string? Mentioned(IEnumerable<HtmlPage> pages, string word)
+    {
+        foreach (var page in pages)
+        {
+            if (Fold(page.VisibleText).Contains(word, StringComparison.Ordinal)) return "metin";
+            if (page.Snapshot.Html.Contains(word, StringComparison.OrdinalIgnoreCase)) return "kod";
+        }
+        return null;
+    }
+
     public abstract string Id { get; }
 
     public virtual bool ScriptSensitive => false;
@@ -321,6 +334,13 @@ internal sealed class WhatsAppDetector : DetectorBase
                                        || (HostIs(l.Url, "whatsapp.com") && l.Url.AbsolutePath.StartsWith("/send", StringComparison.OrdinalIgnoreCase))) is { } link)
             return Present(LinkEvidence(link.Page, link.Link, "WhatsApp bağlantısı"));
         if (FindInCode(input, Widgets) is { } hit) return Present(hit.Ev);
+        foreach (var page in input.Pages)
+        {
+            var text = Fold(page.VisibleText);
+            if (WhatsAppNumber.Match(text) is { Success: true } m)
+                return Present(new Evidence(EvidenceKind.Text, page.Snapshot.FinalUrl.ToString(), "WhatsApp numarası metinde: " + Excerpt(page.VisibleText, m.Index, m.Length)));
+        }
+        if (Mentioned(input.Pages, "whatsapp") is { } where) return Unknown("WhatsApp sayfada geçiyor ama bağlantı bulunamadı (" + where + ")");
         return Absent(input.Home, "WhatsApp bağlantısı ya da düğmesi yok");
     }
 }
@@ -342,6 +362,12 @@ internal sealed class SocialDetector : DetectorBase
                                        && !l.Url.AbsolutePath.Equals("/tr", StringComparison.OrdinalIgnoreCase)) is { } link)
             return Present(LinkEvidence(link.Page, link.Link, "sosyal medya"));
         if (FindInCode(input, Widgets) is { } hit) return Present(hit.Ev);
+        foreach (var name in new[] { "instagram", "facebook", "tiktok", "linkedin", "youtube" })
+        {
+            var linked = input.Pages.Any(p => p.Links.Concat(p.Embeds).Any(l => l.Url.Host.Contains(name, StringComparison.OrdinalIgnoreCase)));
+            if (!linked && input.Pages.Any(p => Fold(p.VisibleText).Contains(name, StringComparison.Ordinal)))
+                return Unknown($"{name} metinde geçiyor ama hesap bağlantısı bulunamadı");
+        }
         return Absent(input.Home, "sosyal medya hesabı bağlantısı yok");
     }
 }

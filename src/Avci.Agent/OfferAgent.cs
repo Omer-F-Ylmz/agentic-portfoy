@@ -56,6 +56,7 @@ public sealed class OfferAgent(IChatClient? chat, SenderProfile sender, Suppress
         var signals = untrusted.SelectMany(global::Omer.AgentKit.Untrusted.DetectInjectionSignals).Distinct(StringComparer.Ordinal).ToList();
         if (suppression?.Contains(business) == true) return Skip(business, "ret listesinde", signals);
         if (report.Maintenance) return Skip(business, "site bakım/park sayfası; insan baksın", signals);
+        if (report.Blocker is { } blocker) return Skip(business, "denetim tamamlanamadı: " + blocker, signals);
         var gaps = report.Findings.Where(f => f.IsClaimable && f.Presence == Presence.Absent && f.Detector != Auditor.MaintenanceId && Labels.ContainsKey(f.Detector)).ToList();
         if (gaps.Count == 0) return Skip(business, "kanıtlı eksik yok", signals);
 

@@ -1,0 +1,86 @@
+[
+ {
+  "name": "başka alan adına yönlendirme serbest",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "if (from.Length > 0 && to.Length > 0 && from != to)",
+  "new": "if (false)"
+ },
+ {
+  "name": "alt sayfa/platform serbest",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "if (segments.Length >= 2 || (segments.Length == 1 && !languageOnly))",
+  "new": "if (false)"
+ },
+ {
+  "name": "com.tr ikinci seviye sayılmaz",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "var take = labels.Length >= 3 && labels[^1].Length == 2 && SecondLevel.Contains(labels[^2]) ? 3 : 2;",
+  "new": "var take = 2;"
+ },
+ {
+  "name": "ana sayfa kontrolü çalışmaz",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "else if (NotOwnHome(home.Snapshot) is { } why) blocker = why;",
+  "new": ""
+ },
+ {
+  "name": "metindeki WhatsApp numarası sayılmaz",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "if (WhatsAppNumber.Match(text) is { Success: true } m)",
+  "new": "if (WhatsAppNumber.Match(\"\") is { Success: true } m)"
+ },
+ {
+  "name": "WhatsApp anılması yokluğa döner",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "if (Mentioned(input.Pages, \"whatsapp\") is { } where) return Unknown(",
+  "new": "if (false && Mentioned(input.Pages, \"whatsapp\") is { } where) return Unknown("
+ },
+ {
+  "name": "sosyal medya anılması yokluğa döner",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "if (!linked && input.Pages.Any(p => Fold(p.VisibleText).Contains(name, StringComparison.Ordinal)))",
+  "new": "if (false)"
+ },
+ {
+  "name": "ajan engelli denetime taslak yazar",
+  "file": "src/Avci.Agent/OfferAgent.cs",
+  "old": "if (report.Blocker is { } blocker) return Skip(",
+  "new": "if (false && report.Blocker is { } blocker) return Skip("
+ },
+ {
+  "name": "biten işletme yeniden denetlenir",
+  "file": "src/Avci.Cli/BatchRunner.cs",
+  "old": "var todo = items.Where(b => !done.Contains(b.Id)).ToList();",
+  "new": "var todo = items.ToList();"
+ },
+ {
+  "name": "CLI ret listesine bakmaz",
+  "file": "src/Avci.Cli/BatchRunner.cs",
+  "old": "if (suppression.Contains(business)) return ResultRecord.Empty(business, \"ret listesinde\");",
+  "new": ""
+ },
+ {
+  "name": "iç sayfa başka siteye gider",
+  "file": "src/Avci.Cli/BatchRunner.cs",
+  "old": "&& SuppressionList.NormalizeHost(u.ToString()) == host)",
+  "new": ")"
+ },
+ {
+  "name": "aynı kimlik iki kez denetlenir",
+  "file": "src/Avci.Cli/BatchRunner.cs",
+  "old": "|| !seen.Add(id))",
+  "new": ")"
+ },
+ {
+  "name": "HTTP hata sayfası denetlenir",
+  "file": "src/Avci.Cli/BatchRunner.cs",
+  "old": "if (!home.Ok) return ResultRecord.Empty(",
+  "new": "if (home.Page is null) return ResultRecord.Empty("
+ },
+ {
+  "name": "kuyrukta Markdown kaçışı yok",
+  "file": "src/Avci.Cli/BatchRunner.cs",
+  "old": "private static string Md(string s) => Regex.Replace(",
+  "new": "private static string Md(string s) => s; private static string Md0(string s) => Regex.Replace("
+ }
+]

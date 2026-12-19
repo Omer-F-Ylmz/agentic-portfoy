@@ -173,6 +173,12 @@ public class AgentTests
         var mr = new Auditor().Audit(maint, [Fixtures.Page(new Uri("https://m.example/"), "<html><head><title>Sitemiz bakım modunda</title></head><body><h1>Bakımdayız</h1></body></html>")], 2026);
         Assert.Contains("bakım", (await new OfferAgent(null, Sender).ProposeAsync(maint, new RenderedAudit(mr, null, null), Channel.Email)).Skipped, StringComparison.Ordinal);
 
+        var moved = new Business("x", "Örnek", "Kuaför", Website: "https://eski.example/");
+        var html = "<html><head><title>Başka firma</title></head><body><h1>Ajans</h1>" + Filler + "</body></html>";
+        var snap = new PageSnapshot(new Uri("https://eski.example/"), new Uri("https://yeni-ajans.example/"), 200, "text/html", new Dictionary<string, string>(), html, [], TimeSpan.Zero, html.Length, false);
+        var movedReport = new Auditor().Audit(moved, [HtmlPage.Parse(snap)], 2026, rendered: true);
+        Assert.StartsWith("denetim tamamlanamadı", (await new OfferAgent(null, Sender).ProposeAsync(moved, new RenderedAudit(movedReport, null, null), Channel.Email)).Skipped, StringComparison.Ordinal);
+
         var unknownOnly = new RenderedAudit(a.Report with { Findings = [.. a.Report.Findings.Select(f => f with { Presence = Presence.Unknown })] }, null, null);
         Assert.Equal("kanıtlı eksik yok", (await new OfferAgent(null, Sender).ProposeAsync(b, unknownOnly, Channel.Email)).Skipped);
     }
