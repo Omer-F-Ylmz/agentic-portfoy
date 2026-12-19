@@ -86,10 +86,38 @@ public class AuditBenchTests
         var cells = Run();
         foreach (var d in Detectors.All.Select(d => d.Id))
             Assert.Contains(cells, c => c.Detector == d && c.Expected is "Present" or "Absent");
-        Assert.Equal(40, cells.Select(c => c.Site).Distinct().Count());
+        Assert.Equal(48, cells.Select(c => c.Site).Distinct().Count());
         Assert.True(cells.Count(c => c.Expected == "Absent") >= 60);
         Assert.True(cells.Count(c => c.Expected == "Present") >= 150);
         Assert.True(cells.Count(c => c.Expected == "Unknown") >= 40);
+    }
+
+    [Fact]
+    public async Task Offer_pipeline_without_a_browser_never_claims_an_absence_that_is_not_real()
+    {
+        var pipeline = new Avci.Render.RenderingAuditor(new Auditor(), null);
+        var bad = new List<string>();
+        foreach (var site in Fixtures.Sites)
+        {
+            var (b, pages) = Fixtures.Load(site);
+            var report = (await pipeline.AuditAsync(b, pages, Fixtures.Year)).Report;
+            var real = site.GetProperty("expected_render");
+            var expected = site.GetProperty("expected_norender");
+            foreach (var f in report.Findings)
+            {
+                if (f.Presence == Presence.Absent && real.GetProperty(f.Detector).GetString() != "Absent") bad.Add($"{b.Id} {f.Detector}: yanlış yokluk");
+                if (f.Presence.ToString() != expected.GetProperty(f.Detector).GetString()) bad.Add($"{b.Id} {f.Detector}: beklenen {expected.GetProperty(f.Detector)}, çıkan {f.Presence}");
+            }
+        }
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
+    }
+
+    [Fact]
+    public void Bare_static_auditor_misses_script_only_features_which_is_why_offers_need_the_pipeline()
+    {
+        var cells = Run();
+        var jsOnly = Fixtures.Sites.Where(s => s.GetProperty("js_only").GetArrayLength() > 0).Select(s => s.GetProperty("id").GetString()).ToHashSet();
+        Assert.Contains(cells, c => jsOnly.Contains(c.Site) && c.Actual == "Absent" && c.Detector == "whatsapp");
     }
 
     [Fact]

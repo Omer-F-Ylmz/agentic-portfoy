@@ -176,12 +176,81 @@ SITES = [
     site("s38", "beauty", https=True, contact="tel", booking="text", year=2026),
     site("s39", "lodging", https=True, contact="tel", booking="cta", year=2026),
     site("s40", "health", https=True, contact="tel", whatsapp="link", year=2023),
+    # F3: features that only exist after /app.js runs. The served HTML has none of them.
+    site("s41", "beauty", https=True, contact="tel", year=2026, js={"whatsapp": "link", "social": "instagram"}),
+    site("s42", "food", https=True, contact="tel", year=2026, js={"menu": "link", "booking": "order"}),
+    site("s43", "retail", https=True, contact="tel", year=2026, js={"ecommerce": "cart", "social": "facebook"}),
+    site("s44", "health", https=True, year=2026, js={"contact": "tel", "booking": "calendly"}),
+    site("s45", "service", https=True, contact="tel", year=2026, js={"analytics": "beacon"}),
+    site("s46", "beauty", spa_render=True, js={"whatsapp": "link", "booking": "cta", "contact": "tel", "social": "instagram"}),
+    site("s47", "lodging", https=True, contact="tel", year=2026, js={"booking": "cta", "whatsapp": "api", "analytics": "tag"}),
+    site("s48", "beauty", https=True, contact="tel", year=2026, js={}),
 ]
+
+JS_SNIPPETS = {
+    "booking": {"order": "<p><a class=\"btn\" href=\"/siparis\">Online Sipariş</a></p>"},
+    "analytics": {
+        "beacon": None,
+        "tag": "<img alt=\"\" width=\"1\" height=\"1\" src=\"https://www.facebook.com/tr?id=1234567890&ev=PageView\">",
+    },
+}
+
+BEACON = "var b=new Image();b.src='https://www.google-analytics.com/g/collect?v=2&tid=G-JSONLY01&en=page_view';\n"
+
+
+def js_snippet(key, value):
+    special = JS_SNIPPETS.get(key, {})
+    if value in special:
+        return special[value]
+    table = {"booking": BOOKING, "menu": MENU, "ecommerce": ECOM, "contact": CONTACT, "whatsapp": WHATSAPP, "social": SOCIAL}[key]
+    return table[value]
+
+
+def app_js(s):
+    """The script that adds the site's JS-only features after load."""
+    feats = s.get("js") or {}
+    code = ""
+    html = ""
+    for key, value in feats.items():
+        snippet = js_snippet(key, value)
+        if snippet is None:
+            code += BEACON
+        else:
+            html += snippet
+    if s.get("spa_render"):
+        inner = f"<h1>Örnek {SECTOR_NAME[s['sector']]}</h1>" + FILLER + html
+        return code + "document.getElementById('root').innerHTML=" + json.dumps(inner, ensure_ascii=False) + ";\n"
+    return code + "document.body.insertAdjacentHTML('beforeend'," + json.dumps(html, ensure_ascii=False) + ");\n"
+
+
+def static_view(s):
+    v = {k: x for k, x in s.items() if k != "js"}
+    if "js" in s:
+        v["app"] = True
+    if s.get("spa_render"):
+        v["spa"] = True
+    return v
+
+
+def reality_view(s):
+    v = {k: x for k, x in s.items() if k not in ("js", "spa_render")}
+    v.update(s.get("js") or {})
+    return v
 
 
 def build(s):
+    files = build_static(static_view(s))
+    if "js" in s:
+        files["app.js"] = app_js(s)
+    return files
+
+
+def build_static(s):
     sector = s["sector"]
     title = s.get("title", "Örnek " + SECTOR_NAME[sector])
+    if s.get("spa_render"):
+        body = "<div id=\"root\"></div><script src=\"/app.js\"></script>"
+        return {"index.html": page(title, body)}
     if s.get("maintenance"):
         html = page(title, MAINT[s["maintenance"]], viewport=s.get("viewport", True), desc=False)
         return {"index.html": html}
@@ -205,6 +274,8 @@ def build(s):
         parts.append("<div itemscope itemtype=\"https://schema.org/Bakery\"><span itemprop=\"name\">" + title + "</span></div>")
     if s.get("heavy"):
         parts.append("".join(f"<script src=\"/js/p{i}.js\"></script>" for i in range(90)))
+    if s.get("app"):
+        parts.append("<script src=\"/app.js\"></script>")
     parts.append(footer(s.get("year")))
     files = {"index.html": page(title, "\n".join(parts), viewport=s.get("viewport", True), desc=s.get("desc", True),
                                 lang=s.get("lang", "tr"), schema=None if s.get("schema") == "micro" else s.get("schema"), analytics=s.get("analytics"))}
@@ -260,6 +331,23 @@ def raw_truth(s):
     return t
 
 
+def expectations(s):
+    """Three answers per detector: the bare static Auditor, the offer pipeline without a browser, and with one."""
+    st = static_view(s)
+    auditor = gated_truth(st)
+    norender = {k: ("Unknown" if v == "Absent" and k in SCRIPT_SENSITIVE else v) for k, v in auditor.items()}
+    blocked = s.get("truncated") or s.get("status", 200) != 200 or s.get("maintenance")
+    needs = not blocked and (st.get("spa") or any(v == "Absent" for k, v in auditor.items() if k in SCRIPT_SENSITIVE))
+    if not needs:
+        render = dict(auditor)
+    elif s.get("spa"):
+        render = norender
+    else:
+        real = gated_truth(reality_view(s))
+        render = {k: (real[k] if k in SCRIPT_SENSITIVE and v != "Present" else v) for k, v in auditor.items()}
+    return auditor, norender, render
+
+
 def gated_truth(s):
     t = raw_truth(s)
     blocked = s.get("truncated") or s.get("status", 200) != 200
@@ -281,17 +369,23 @@ def main():
     for s in SITES:
         d = os.path.join(ROOT, s["id"])
         os.makedirs(d)
-        for name, html in build(s).items():
+        files = build(s)
+        for name, html in files.items():
             with open(os.path.join(d, name), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(html)
+        auditor, norender, render = expectations(s)
         truth["sites"].append({
             "id": s["id"],
             "sector": SECTOR_NAME[s["sector"]],
             "url": ("https" if s.get("https", True) else "http") + f"://{s['id']}.ornek.test/",
             "status": s.get("status", 200),
             "truncated": bool(s.get("truncated")),
-            "pages": sorted(build(s).keys()),
-            "expected": gated_truth(s),
+            "pages": sorted(n for n in files if n.endswith(".html")),
+            "assets": sorted(n for n in files if not n.endswith(".html")),
+            "js_only": sorted((s.get("js") or {}).keys()),
+            "expected": auditor,
+            "expected_norender": norender,
+            "expected_render": render,
         })
     with open(os.path.join(ROOT, "truth.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(truth, fh, ensure_ascii=False, indent=2)

@@ -198,7 +198,7 @@ internal sealed class AnalyticsDetector : DetectorBase
 
     public override Finding Detect(AuditInput input)
     {
-        if (FindInCode(input.Pages, Signatures) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Signatures) is { } hit) return Present(hit.Ev);
         var generator = input.Home.Meta("generator");
         if (generator is not null && Rx(@"wix|squarespace|shopify|ikas|ticimax|ideasoft|tilda|zyro|hostinger|webflow|weebly|jimdo").IsMatch(generator))
             return Present(new Evidence(EvidenceKind.Selector, input.Home.Snapshot.FinalUrl.ToString(), "platform analitiği (generator: " + Trim(generator, 60) + ")"));
@@ -234,7 +234,7 @@ internal sealed class BookingDetector : DetectorBase
 
     public override Finding Detect(AuditInput input)
     {
-        if (FindInCode(input.Pages, Providers) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Providers) is { } hit) return Present(hit.Ev);
         var cta = input.Sector == SectorKind.Food ? new Regex(Booking + "|" + Order, Booking.Options, TimeSpan.FromMilliseconds(250)) : Booking;
         foreach (var page in input.Pages)
         {
@@ -299,7 +299,7 @@ internal sealed partial class ContactDetector : DetectorBase
                 && f.QuerySelectorAll("input").Any(i => i.GetAttribute("type") is "email" or "tel" || FieldNames.IsMatch(Fold((i.GetAttribute("name") ?? "") + " " + (i.GetAttribute("placeholder") ?? "")))));
             if (form is not null) return Present(new Evidence(EvidenceKind.Selector, url, "iletişim formu: " + Trim(HtmlPage.Squash(form.OuterHtml), 120)));
         }
-        if (FindInCode(input.Pages, Forms) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Forms) is { } hit) return Present(hit.Ev);
         return Absent(input.Home, "e-posta, telefon, iletişim formu yok");
     }
 }
@@ -320,7 +320,7 @@ internal sealed class WhatsAppDetector : DetectorBase
         if (FindLink(input.Pages, l => HostIs(l.Url, "wa.me", "api.whatsapp.com", "chat.whatsapp.com", "wa.link") || l.Url.Scheme == "whatsapp"
                                        || (HostIs(l.Url, "whatsapp.com") && l.Url.AbsolutePath.StartsWith("/send", StringComparison.OrdinalIgnoreCase))) is { } link)
             return Present(LinkEvidence(link.Page, link.Link, "WhatsApp bağlantısı"));
-        if (FindInCode(input.Pages, Widgets) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Widgets) is { } hit) return Present(hit.Ev);
         return Absent(input.Home, "WhatsApp bağlantısı ya da düğmesi yok");
     }
 }
@@ -341,7 +341,7 @@ internal sealed class SocialDetector : DetectorBase
                                        && !l.Url.AbsolutePath.StartsWith("/share", StringComparison.OrdinalIgnoreCase) && !l.Url.AbsolutePath.StartsWith("/intent", StringComparison.OrdinalIgnoreCase)
                                        && !l.Url.AbsolutePath.Equals("/tr", StringComparison.OrdinalIgnoreCase)) is { } link)
             return Present(LinkEvidence(link.Page, link.Link, "sosyal medya"));
-        if (FindInCode(input.Pages, Widgets) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Widgets) is { } hit) return Present(hit.Ev);
         return Absent(input.Home, "sosyal medya hesabı bağlantısı yok");
     }
 }
@@ -361,7 +361,7 @@ internal sealed class MenuDetector : DetectorBase
     {
         if (FindCta(input.Pages, Word, "a[href]", e => (e.GetAttribute("href") ?? "").Trim() is "#" or "" || (e.GetAttribute("href") ?? "").StartsWith("#", StringComparison.Ordinal)) is { } c)
             return Present(Element(c.Page, c.El, "menü bağlantısı"));
-        if (FindInCode(input.Pages, Providers) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Providers) is { } hit) return Present(hit.Ev);
         foreach (var page in input.Pages)
         {
             var heading = page.Document.QuerySelectorAll("h1,h2,h3,h4").FirstOrDefault(h => Word.IsMatch(Fold(h.TextContent)));
@@ -396,7 +396,7 @@ internal sealed class EcommerceDetector : DetectorBase
 
     public override Finding Detect(AuditInput input)
     {
-        if (FindInCode(input.Pages, Platforms) is { } hit) return Present(hit.Ev);
+        if (FindInCode(input, Platforms) is { } hit) return Present(hit.Ev);
         if (FindCta(input.Pages, Cart, skip: e => LinksOut(e, "wa.me", "api.whatsapp.com", "instagram.com", "facebook.com")) is { } c)
             return Present(Element(c.Page, c.El, "sepet/ödeme düğmesi"));
         foreach (var page in input.Pages)

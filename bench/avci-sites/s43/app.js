@@ -1,0 +1,1 @@
+document.body.insertAdjacentHTML('beforeend',"<div class=\"urun\"><h3>Elbise</h3><span>899 TL</span><button class=\"btn\">Sepete Ekle</button></div><a href=\"https://facebook.com/ornekisletme\">Facebook</a>");

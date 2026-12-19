@@ -24,6 +24,7 @@
     <Project Path="src/Avci.Audit/Avci.Audit.csproj" />
     <Project Path="src/Avci.Core/Avci.Core.csproj" />
     <Project Path="src/Avci.Fetch/Avci.Fetch.csproj" />
+    <Project Path="src/Avci.Render/Avci.Render.csproj" />
     <Project Path="src/Esnaf.Agent/Esnaf.Agent.csproj" />
     <Project Path="src/Esnaf.Core/Esnaf.Core.csproj" />
     <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />

@@ -4,7 +4,7 @@ using Avci.Fetch;
 namespace Avci.Audit;
 
 /// <summary>Everything a detector may look at. Pages[0] is the home page.</summary>
-public sealed record AuditInput(Business Business, SectorKind Sector, IReadOnlyList<HtmlPage> Pages, int CurrentYear, bool Rendered = false)
+public sealed record AuditInput(Business Business, SectorKind Sector, IReadOnlyList<HtmlPage> Pages, int CurrentYear, bool Rendered = false, IReadOnlyList<Uri>? Requests = null)
 {
     public HtmlPage Home => Pages[0];
 }
@@ -37,17 +37,20 @@ public sealed class Auditor
 {
     public const string MaintenanceId = "maintenance";
 
+    /// <summary>True when the page looks like an empty shell that JavaScript fills in.</summary>
+    public static bool LooksClientRendered(HtmlPage page) => Signals.LooksClientRendered(page);
+
     private readonly IReadOnlyList<IDetector> _detectors;
 
     public Auditor(IReadOnlyList<IDetector>? detectors = null) => _detectors = detectors ?? Detectors.All;
 
-    public AuditReport Audit(Business business, IReadOnlyList<HtmlPage> pages, int? currentYear = null, bool rendered = false)
+    public AuditReport Audit(Business business, IReadOnlyList<HtmlPage> pages, int? currentYear = null, bool rendered = false, IReadOnlyList<Uri>? requests = null)
     {
         ArgumentNullException.ThrowIfNull(business);
         ArgumentNullException.ThrowIfNull(pages);
         var sector = Sectors.Classify(business.Sector);
         if (pages.Count == 0) return new AuditReport(business, sector, [], false, false, "sayfa yok");
-        var input = new AuditInput(business, sector, pages, currentYear ?? DateTime.UtcNow.Year, rendered);
+        var input = new AuditInput(business, sector, pages, currentYear ?? DateTime.UtcNow.Year, rendered, requests);
         var home = input.Home;
         string? blocker = null;
         if (!home.Snapshot.Complete) blocker = home.Snapshot.Truncated ? "ana sayfa kesildi" : $"ana sayfa HTTP {home.Snapshot.Status}";

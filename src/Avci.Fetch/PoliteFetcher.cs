@@ -29,6 +29,12 @@ public sealed record FetchResult(Uri RequestedUrl, PageSnapshot? Page, FetchFail
     public bool Ok => Page is not null && Failure == FetchFailure.None;
 }
 
+/// <summary>One sub-resource fetched for a rendering browser. Redirects are returned, not followed, so the browser asks again and the new address is checked again.</summary>
+public sealed record ResourceResult(Uri Url, int Status, string ContentType, IReadOnlyDictionary<string, string> Headers, byte[] Body, bool Truncated, FetchFailure Failure, string? Detail = null)
+{
+    public bool Ok => Failure == FetchFailure.None;
+}
+
 public sealed record FetchOptions
 {
     public string ProductToken { get; init; } = "AvciBot";
@@ -141,6 +147,48 @@ public sealed class PoliteFetcher : IDisposable
         }
     }
 
+    /// <summary>
+    /// Fetches one resource on behalf of a rendering browser: same address checks, connect-time IP validation and body cap as
+    /// <see cref="FetchAsync(Uri, CancellationToken)"/>, but no robots lookup and no per-host delay (a browser loading an
+    /// allowed page loads its scripts too), any content type, and redirects handed back to the caller.
+    /// </summary>
+    public async Task<ResourceResult> FetchResourceAsync(Uri url, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        var empty = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (CheckUrl(url) is { } bad) return new ResourceResult(url, 0, "", empty, [], false, bad, url.ToString());
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(_o.Timeout);
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            using var response = await SendAsync(request, timeout.Token).ConfigureAwait(false);
+            var status = (int)response.StatusCode;
+            var headers = response.Headers.Concat(response.Content.Headers)
+                .GroupBy(h => h.Key.ToLowerInvariant(), StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => string.Join(", ", g.SelectMany(h => h.Value)), StringComparer.Ordinal);
+            var type = response.Content.Headers.ContentType?.ToString() ?? "";
+            var (bytes, truncated) = await ReadBytesAsync(response, timeout.Token).ConfigureAwait(false);
+            return new ResourceResult(url, status, type, headers, bytes, truncated, FetchFailure.None);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new ResourceResult(url, 0, "", empty, [], false, FetchFailure.Timeout, url.ToString());
+        }
+        catch (HttpRequestException ex)
+        {
+            return new ResourceResult(url, 0, "", empty, [], false, Classify(ex), ex.Message);
+        }
+    }
+
+    /// <summary>True when robots.txt lets this product fetch the URL (always true when robots are not respected).</summary>
+    public async Task<bool> RobotsAllowAsync(Uri url, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (!_o.RespectRobots) return true;
+        return (await RobotsForAsync(url, ct).ConfigureAwait(false)).IsAllowed(url);
+    }
+
     public Task<FetchResult> FetchAsync(string url, CancellationToken ct = default)
     {
         var s = url.Trim();
@@ -228,6 +276,12 @@ public sealed class PoliteFetcher : IDisposable
 
     private async Task<(string Body, long Bytes, bool Truncated)> ReadLimitedAsync(HttpResponseMessage response, CancellationToken ct)
     {
+        var (bytes, truncated) = await ReadBytesAsync(response, ct).ConfigureAwait(false);
+        return (Decode(bytes, response.Content.Headers.ContentType?.CharSet), bytes.LongLength, truncated);
+    }
+
+    private async Task<(byte[] Bytes, bool Truncated)> ReadBytesAsync(HttpResponseMessage response, CancellationToken ct)
+    {
         await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var buffer = new MemoryStream();
         var chunk = new byte[16 * 1024];
@@ -245,8 +299,7 @@ public sealed class PoliteFetcher : IDisposable
             }
             buffer.Write(chunk, 0, n);
         }
-        var bytes = buffer.ToArray();
-        return (Decode(bytes, response.Content.Headers.ContentType?.CharSet), bytes.LongLength, truncated);
+        return (buffer.ToArray(), truncated);
     }
 
     internal static string Decode(byte[] bytes, string? charset)

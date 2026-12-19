@@ -1,0 +1,1 @@
+document.body.insertAdjacentHTML('beforeend',"<a class=\"wa\" href=\"https://wa.me/905321112233?text=Merhaba\">WhatsApp</a><a href=\"https://www.instagram.com/ornekisletme/?utm_source=site\">Instagram</a>");

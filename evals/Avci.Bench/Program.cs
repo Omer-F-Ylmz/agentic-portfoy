@@ -1,70 +1,192 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Avci.Audit;
 using Avci.Core;
 using Avci.Fetch;
+using Avci.Render;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 var repo = FindRoot();
 var root = Path.Combine(repo, "bench", "avci-sites");
 var truth = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "truth.json"))).RootElement;
 var year = truth.GetProperty("year").GetInt32();
+var sites = truth.GetProperty("sites").EnumerateArray().ToList();
+var withRender = args.Contains("--render");
+
 var auditor = new Auditor();
-var rows = new List<(string Site, string Detector, string Expected, string Actual, string? Note)>();
+var modes = new List<(string Name, string Key, List<Cell> Cells, TimeSpan Elapsed)>();
+
 var sw = Stopwatch.StartNew();
-foreach (var site in truth.GetProperty("sites").EnumerateArray())
+var cells = new List<Cell>();
+foreach (var site in sites)
+{
+    var (business, pages) = Load(site);
+    Collect(cells, site, "expected", auditor.Audit(business, pages, year));
+}
+modes.Add(("Statik Auditor (ham katman, teklife gitmez)", "expected", cells, sw.Elapsed));
+
+sw.Restart();
+cells = [];
+var noRender = new RenderingAuditor(auditor, null);
+foreach (var site in sites)
+{
+    var (business, pages) = Load(site);
+    Collect(cells, site, "expected_norender", (await noRender.AuditAsync(business, pages, year)).Report);
+}
+modes.Add(("Teklif hattı, tarayıcı yok", "expected_norender", cells, sw.Elapsed));
+
+var exit = 0;
+if (withRender)
+{
+    await using var server = await SiteServer.StartAsync(root);
+    var options = new FetchOptions { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, AllowedPorts = new HashSet<int> { 80, 443, server.Port }, Timeout = TimeSpan.FromSeconds(10) };
+    using var fetcher = new PoliteFetcher(options, OfflineResolve);
+    var (renderer, error) = await PlaywrightRenderer.TryCreateAsync(fetcher, new RenderOptions { Settle = TimeSpan.FromMilliseconds(500) });
+    if (renderer is null)
+    {
+        Console.Error.WriteLine("Chromium başlatılamadı: " + error);
+        return 2;
+    }
+    await using (renderer)
+    {
+        var rendering = new RenderingAuditor(auditor, new LocalRenderer(renderer, server.Port));
+        sw.Restart();
+        cells = [];
+        foreach (var site in sites)
+        {
+            var (business, pages) = Load(site);
+            Collect(cells, site, "expected_render", (await rendering.AuditAsync(business, pages, year)).Report);
+        }
+        modes.Add(("Teklif hattı, Chromium ile çizilmiş", "expected_render", cells, sw.Elapsed));
+    }
+}
+
+var sb = new StringBuilder();
+sb.AppendLine("# AVCI.NET dedektör bench'i").AppendLine();
+sb.AppendLine(CultureInfo.InvariantCulture, $"{sites.Count} sentetik site (`bench/avci-sites`, üretici `tools/avci_fixtures.py`), {Detectors.All.Count} dedektör, site başına {Detectors.All.Count} hücre. {sites.Count(s => s.GetProperty("js_only").GetArrayLength() > 0 || s.GetProperty("assets").GetArrayLength() > 0)} site özelliklerini yalnız JavaScript ile ekliyor (s41–s48).").AppendLine();
+sb.AppendLine("\"Gerçeğe göre yanlış yokluk\": sitede gerçekte (çizilmiş sayfada) olan ya da kanıtla karar verilemeyen bir şeye \"yok\" demek. Teklif hattında bu sayı 0 olmak zorunda; ham statik katmanda JavaScript ile eklenen özellikler yüzünden 0 değil, bu yüzden teklif hattı onu tek başına kullanmıyor.").AppendLine();
+sb.AppendLine("| Mod | Gerçeğe göre yanlış yokluk | Doğruluk (kendi beklentisine göre) | Yokluk recall (gerçeğe göre) | Süre |");
+sb.AppendLine("|---|---|---|---|---|");
+foreach (var m in modes)
+{
+    var scored = m.Cells.Where(c => c.Truth != "n/a").ToList();
+    var falseAbsent = m.Cells.Count(c => c.Actual == "Absent" && c.Truth != "Absent");
+    var wrong = m.Cells.Count(c => c.Expected != c.Actual);
+    var realAbsent = scored.Count(c => c.Truth == "Absent");
+    var caught = scored.Count(c => c.Truth == "Absent" && c.Actual == "Absent");
+    sb.AppendLine(CultureInfo.InvariantCulture, $"| {m.Name} | **{falseAbsent}** | {1.0 - (double)wrong / m.Cells.Count:P1} ({m.Cells.Count - wrong}/{m.Cells.Count}) | {(double)caught / Math.Max(1, realAbsent):P1} ({caught}/{realAbsent}) | {m.Elapsed.TotalMilliseconds:0} ms |");
+    if (m.Key != "expected" && (falseAbsent > 0 || wrong > m.Cells.Count * 0.02)) exit = 1;
+}
+if (!withRender) sb.AppendLine().AppendLine("Çizilmiş mod için: `dotnet run --project evals/Avci.Bench -- --render` (Chromium gerekir).");
+foreach (var m in modes)
+{
+    var wrong = m.Cells.Where(c => c.Expected != c.Actual).ToList();
+    if (wrong.Count == 0) continue;
+    sb.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"{m.Name}, beklentiden sapan hücreler:").AppendLine();
+    foreach (var w in wrong) sb.AppendLine(CultureInfo.InvariantCulture, $"- {w.Site} `{w.Detector}`: beklenen {w.Expected}, çıkan {w.Actual} ({w.Note})");
+}
+Console.WriteLine(sb.ToString());
+if (withRender) File.WriteAllText(Path.Combine(repo, "evals", "avci-audit-bench.md"), sb.ToString());
+return exit;
+
+void Collect(List<Cell> into, JsonElement site, string key, AuditReport report)
+{
+    var real = site.GetProperty("expected_render");
+    foreach (var exp in site.GetProperty(key).EnumerateObject())
+    {
+        var f = report.Get(exp.Name);
+        into.Add(new Cell(site.GetProperty("id").GetString()!, exp.Name, exp.Value.GetString()!, real.GetProperty(exp.Name).GetString()!, f?.Presence.ToString() ?? "n/a", f?.Note));
+    }
+}
+
+(Business, List<HtmlPage>) Load(JsonElement site)
 {
     var id = site.GetProperty("id").GetString()!;
     var url = new Uri(site.GetProperty("url").GetString()!);
     var pages = new List<HtmlPage> { Page(url, File.ReadAllText(Path.Combine(root, id, "index.html")), site.GetProperty("status").GetInt32(), site.GetProperty("truncated").GetBoolean()) };
     foreach (var name in site.GetProperty("pages").EnumerateArray().Select(p => p.GetString()!).Where(p => p != "index.html"))
         pages.Add(Page(new Uri(url, name.Replace(".html", "", StringComparison.Ordinal)), File.ReadAllText(Path.Combine(root, id, name)), 200, false));
-    var report = auditor.Audit(new Business(id, id, site.GetProperty("sector").GetString()!, Website: url.ToString()), pages, year);
-    foreach (var exp in site.GetProperty("expected").EnumerateObject())
-    {
-        var f = report.Get(exp.Name);
-        rows.Add((id, exp.Name, exp.Value.GetString()!, f?.Presence.ToString() ?? "n/a", f?.Note));
-    }
+    return (new Business(id, id, site.GetProperty("sector").GetString()!, Website: url.ToString()), pages);
 }
-var elapsed = sw.Elapsed;
-var scored = rows.Where(r => r.Expected != "n/a").ToList();
-var wrong = rows.Where(r => r.Expected != r.Actual).ToList();
-var falseAbsent = wrong.Count(r => r.Actual == "Absent");
-var falsePresent = wrong.Count(r => r.Actual == "Present");
-var expAbsent = scored.Count(r => r.Expected == "Absent");
-var absentRecall = expAbsent == 0 ? 1 : (double)scored.Count(r => r.Expected == "Absent" && r.Actual == "Absent") / expAbsent;
-var sb = new StringBuilder();
-sb.AppendLine("# AVCI.NET dedektör bench'i").AppendLine();
-sb.AppendLine(CultureInfo.InvariantCulture, $"{truth.GetProperty("sites").GetArrayLength()} sentetik site (`bench/avci-sites`, üretici `tools/avci_fixtures.py`), {Detectors.All.Count} dedektör, {rows.Count} hücre ({scored.Count} puanlanan, {rows.Count - scored.Count} sektöre uymayan). Süre {elapsed.TotalMilliseconds:0} ms.").AppendLine();
-sb.AppendLine("| Ölçüt | Sonuç | Hedef |");
-sb.AppendLine("|---|---|---|");
-sb.AppendLine(CultureInfo.InvariantCulture, $"| Yanlış yokluk iddiası | **{falseAbsent}** | 0 |");
-sb.AppendLine(CultureInfo.InvariantCulture, $"| Doğruluk | **{1.0 - (double)wrong.Count / rows.Count:P1}** ({rows.Count - wrong.Count}/{rows.Count}) | ≥ %98 |");
-sb.AppendLine(CultureInfo.InvariantCulture, $"| Yokluk recall | {absentRecall:P1} ({scored.Count(r => r.Expected == "Absent" && r.Actual == "Absent")}/{expAbsent}) | ≥ %95 |");
-sb.AppendLine(CultureInfo.InvariantCulture, $"| Yanlış var iddiası | {falsePresent} | — |");
-sb.AppendLine(CultureInfo.InvariantCulture, $"| Beklenen Unknown (kanıtla karar verilemez) | {scored.Count(r => r.Expected == "Unknown")} | — |").AppendLine();
-sb.AppendLine("| Dedektör | Var | Yok | Bilinmiyor | Hata |");
-sb.AppendLine("|---|---|---|---|---|");
-foreach (var g in rows.GroupBy(r => r.Detector))
-    sb.AppendLine(CultureInfo.InvariantCulture, $"| {g.Key} | {g.Count(r => r.Actual == "Present")} | {g.Count(r => r.Actual == "Absent")} | {g.Count(r => r.Actual == "Unknown")} | {g.Count(r => r.Expected != r.Actual)} |");
-sb.AppendLine();
-if (wrong.Count > 0)
-{
-    sb.AppendLine("Hatalı hücreler:").AppendLine();
-    foreach (var w in wrong) sb.AppendLine(CultureInfo.InvariantCulture, $"- {w.Site} `{w.Detector}`: beklenen {w.Expected}, çıkan {w.Actual} ({w.Note})");
-}
-Console.WriteLine(sb.ToString());
-File.WriteAllText(Path.Combine(repo, "evals", "avci-audit-bench.md"), sb.ToString());
-return falseAbsent == 0 ? 0 : 1;
 
 static HtmlPage Page(Uri url, string html, int status, bool truncated) =>
     HtmlPage.Parse(new PageSnapshot(url, url, status, "text/html", new Dictionary<string, string>(), html, [], TimeSpan.FromMilliseconds(120), Encoding.UTF8.GetByteCount(html), truncated));
+
+static Task<IPAddress[]> OfflineResolve(string host, CancellationToken ct) =>
+    host.EndsWith(".ornek.test", StringComparison.OrdinalIgnoreCase)
+        ? Task.FromResult(new[] { IPAddress.Loopback })
+        : throw new SocketException((int)SocketError.HostNotFound);
 
 static string FindRoot()
 {
     for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
         if (File.Exists(Path.Combine(d.FullName, "AgentKit.slnx"))) return d.FullName;
     throw new InvalidOperationException("Depo kökü bulunamadı");
+}
+
+internal sealed record Cell(string Site, string Detector, string Expected, string Truth, string Actual, string? Note);
+
+/// <summary>Serves bench/avci-sites by Host header: sNN.ornek.test:port/ is the folder sNN. Only bench files, nothing else.</summary>
+internal sealed class SiteServer : IAsyncDisposable
+{
+    private readonly WebApplication _app;
+
+    private SiteServer(WebApplication app) => _app = app;
+
+    public int Port { get; private set; }
+
+    public static async Task<SiteServer> StartAsync(string root)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var app = builder.Build();
+        var full = Path.GetFullPath(root);
+        app.Run(async ctx =>
+        {
+            var host = ctx.Request.Host.Host;
+            var id = host.EndsWith(".ornek.test", StringComparison.OrdinalIgnoreCase) ? host[..host.IndexOf('.', StringComparison.Ordinal)] : "";
+            var rel = ctx.Request.Path.Value?.TrimStart('/') ?? "";
+            if (rel.Length == 0) rel = "index.html";
+            var path = Path.GetFullPath(Path.Combine(full, id, rel));
+            if (id.Length == 0 || !path.StartsWith(Path.Combine(full, id) + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(path))
+            {
+                ctx.Response.StatusCode = 404;
+                return;
+            }
+            ctx.Response.ContentType = path.EndsWith(".js", StringComparison.Ordinal) ? "application/javascript; charset=utf-8" : "text/html; charset=utf-8";
+            await ctx.Response.SendFileAsync(path);
+        });
+        await app.StartAsync();
+        var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        return new SiteServer(app) { Port = new Uri(address).Port };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.StopAsync();
+        await _app.DisposeAsync();
+    }
+}
+
+/// <summary>Points https://sNN.ornek.test/ at the local server's port; everything else goes through the real renderer unchanged.</summary>
+internal sealed class LocalRenderer(PlaywrightRenderer inner, int port) : IPageRenderer
+{
+    public async Task<RenderResult> RenderAsync(Uri url, CancellationToken ct = default)
+    {
+        var local = new UriBuilder(url) { Scheme = Uri.UriSchemeHttp, Port = port }.Uri;
+        var r = await inner.RenderAsync(local, ct);
+        return r with { Url = url };
+    }
 }

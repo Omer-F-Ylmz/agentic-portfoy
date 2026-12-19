@@ -1,29 +1,11 @@
 # AVCI.NET dedektör bench'i
 
-40 sentetik site (`bench/avci-sites`, üretici `tools/avci_fixtures.py`), 14 dedektör, 560 hücre (484 puanlanan, 76 sektöre uymayan). Süre 439 ms.
+48 sentetik site (`bench/avci-sites`, üretici `tools/avci_fixtures.py`), 14 dedektör, site başına 14 hücre. 8 site özelliklerini yalnız JavaScript ile ekliyor (s41–s48).
 
-| Ölçüt | Sonuç | Hedef |
-|---|---|---|
-| Yanlış yokluk iddiası | **0** | 0 |
-| Doğruluk | **100.0 %** (560/560) | ≥ %98 |
-| Yokluk recall | 100.0 % (167/167) | ≥ %95 |
-| Yanlış var iddiası | 0 | — |
-| Beklenen Unknown (kanıtla karar verilemez) | 69 | — |
+"Gerçeğe göre yanlış yokluk": sitede gerçekte (çizilmiş sayfada) olan ya da kanıtla karar verilemeyen bir şeye "yok" demek. Teklif hattında bu sayı 0 olmak zorunda; ham statik katmanda JavaScript ile eklenen özellikler yüzünden 0 değil, bu yüzden teklif hattı onu tek başına kullanmıyor.
 
-| Dedektör | Var | Yok | Bilinmiyor | Hata |
+| Mod | Gerçeğe göre yanlış yokluk | Doğruluk (kendi beklentisine göre) | Yokluk recall (gerçeğe göre) | Süre |
 |---|---|---|---|---|
-| maintenance | 4 | 35 | 1 | 0 |
-| https | 37 | 2 | 1 | 0 |
-| mobile | 38 | 1 | 1 | 0 |
-| seo-basics | 34 | 1 | 5 | 0 |
-| local-schema | 3 | 31 | 6 | 0 |
-| analytics | 14 | 19 | 7 | 0 |
-| booking | 6 | 11 | 9 | 0 |
-| contact | 32 | 1 | 7 | 0 |
-| whatsapp | 5 | 27 | 8 | 0 |
-| social | 3 | 29 | 8 | 0 |
-| menu-catalog | 5 | 2 | 3 | 0 |
-| ecommerce | 5 | 2 | 1 | 0 |
-| performance | 38 | 1 | 1 | 0 |
-| freshness | 24 | 5 | 11 | 0 |
-
+| Statik Auditor (ham katman, teklife gitmez) | **12** | 100.0 % (672/672) | 99.5 % (200/201) | 441 ms |
+| Teklif hattı, tarayıcı yok | **0** | 100.0 % (672/672) | 45.8 % (92/201) | 73 ms |
+| Teklif hattı, Chromium ile çizilmiş | **0** | 100.0 % (672/672) | 100.0 % (201/201) | 26484 ms |

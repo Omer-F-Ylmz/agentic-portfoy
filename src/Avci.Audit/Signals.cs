@@ -47,6 +47,18 @@ internal static partial class Signals
         return null;
     }
 
+    /// <summary>Code search over the pages, then over the requests a rendering browser made (an analytics beacon is proof even when no tag is left in the DOM).</summary>
+    public static (Signature Sig, Evidence Ev)? FindInCode(AuditInput input, IReadOnlyList<Signature> signatures)
+    {
+        if (FindInCode(input.Pages, signatures) is { } hit) return hit;
+        if (input.Requests is not { Count: > 0 } requests) return null;
+        var url = input.Home.Snapshot.FinalUrl.ToString();
+        foreach (var sig in signatures)
+            foreach (var r in requests)
+                if (sig.Pattern.IsMatch(r.ToString())) return (sig, new Evidence(EvidenceKind.Request, url, sig.Name + " (çizilmiş sayfa isteği): " + Trim(r.ToString())));
+        return null;
+    }
+
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HtmlPage, string> Haystacks = [];
 
     private static string CodeHaystack(HtmlPage page) => Haystacks.GetValue(page, p =>

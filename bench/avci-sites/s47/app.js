@@ -1,0 +1,1 @@
+document.body.insertAdjacentHTML('beforeend',"<p><a class=\"btn\" href=\"/iletisim\">Hemen Rezervasyon Yap</a></p><a href=\"https://api.whatsapp.com/send?phone=905321112233\">Bize yazın</a><img alt=\"\" width=\"1\" height=\"1\" src=\"https://www.facebook.com/tr?id=1234567890&ev=PageView\">");

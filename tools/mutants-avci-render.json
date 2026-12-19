@@ -1,0 +1,62 @@
+[
+ {
+  "name": "görsel/POST/beacon da indirilir",
+  "file": "src/Avci.Render/PlaywrightRenderer.cs",
+  "old": "if (request.Method != \"GET\" || !_o.Downloaded.Contains(request.ResourceType) || timeout.IsCancellationRequested)",
+  "new": "if (timeout.IsCancellationRequested)"
+ },
+ {
+  "name": "çizimde robots yok sayılır",
+  "file": "src/Avci.Render/PlaywrightRenderer.cs",
+  "old": "if (!await _fetcher.RobotsAllowAsync(url, ct).ConfigureAwait(false)) return new RenderResult(url, null, [], 0, false, \"robots.txt izin vermiyor\");",
+  "new": ""
+ },
+ {
+  "name": "istek bütçesi yok",
+  "file": "src/Avci.Render/PlaywrightRenderer.cs",
+  "old": "if (Interlocked.Increment(ref count) > _o.MaxRequests ||",
+  "new": "if (false ||"
+ },
+ {
+  "name": "engellenen istek tarayıcıya bırakılır",
+  "file": "src/Avci.Render/PlaywrightRenderer.cs",
+  "old": "            if (!r.Ok)\n            {\n                Interlocked.Increment(ref aborted);",
+  "new": "            if (!r.Ok)\n            {\n                await route.ContinueAsync().ConfigureAwait(false);\n                return;\n                Interlocked.Increment(ref aborted);"
+ },
+ {
+  "name": "çizici yokken yokluk korunur",
+  "file": "src/Avci.Render/RenderingAuditor.cs",
+  "old": "return new RenderedAudit(Downgrade(staticReport, sensitive, failure ?? \"çizilemedi\"), render, failure);",
+  "new": "return new RenderedAudit(staticReport, render, failure);"
+ },
+ {
+  "name": "bütçe dolunca yokluk korunur",
+  "file": "src/Avci.Render/RenderingAuditor.cs",
+  "old": "if (r.Presence == Presence.Absent && render.BudgetExhausted)",
+  "new": "if (false)"
+ },
+ {
+  "name": "boş çizilmiş sayfa kabul edilir",
+  "file": "src/Avci.Render/RenderingAuditor.cs",
+  "old": "if (Auditor.LooksClientRendered(drawn))",
+  "new": "if (false)"
+ },
+ {
+  "name": "JS ile çizilen sayfa çizilmez",
+  "file": "src/Avci.Render/RenderingAuditor.cs",
+  "old": "(f.Presence == Presence.Absent || staticReport.ClientRendered)",
+  "new": "(f.Presence == Presence.Absent)"
+ },
+ {
+  "name": "statik var çizimle ezilir",
+  "file": "src/Avci.Render/RenderingAuditor.cs",
+  "old": "if (!sensitive.Contains(s.Detector) || s.Presence == Presence.Present) return s;",
+  "new": "if (!sensitive.Contains(s.Detector)) return s;"
+ },
+ {
+  "name": "ağ istekleri kanıt sayılmaz",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "if (input.Requests is not { Count: > 0 } requests) return null;",
+  "new": "if (true) return null;\n        var requests = input.Requests!;"
+ }
+]
