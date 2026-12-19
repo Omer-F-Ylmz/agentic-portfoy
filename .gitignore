@@ -502,3 +502,4 @@ evals/security/zap-esnaf-plan.runtime.yaml
 # AVCI: gerçek işletme verisi ve canlı örneklem çıktısı yalnız yerelde (KVKK)
 avci-local/
 *.avci-out/
+.swarm/

@@ -5,7 +5,7 @@ using OpenAI;
 
 namespace Omer.AgentKit;
 
-public sealed record LlmProvider(string Name, Uri Endpoint, string ApiKeyEnv, string Model, bool SupportsToolCalls = true)
+public sealed record LlmProvider(string Name, Uri Endpoint, string ApiKeyEnv, string Model, bool SupportsToolCalls = true, bool SupportsSampling = true)
 {
     public string? ApiKey => Environment.GetEnvironmentVariable(ApiKeyEnv)
         ?? Environment.GetEnvironmentVariable(ApiKeyEnv, EnvironmentVariableTarget.User);
@@ -63,7 +63,28 @@ public static class Providers
         "NVIDIA_API_KEY",
         model ?? Env("AGENTKIT_NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b"));
 
-    public static IReadOnlyList<LlmProvider> DefaultChain() => [Groq(), Mistral(), Nvidia(), GroqSmall(), Gemini(), OpenRouter()];
+    /// <summary>
+    /// Claude through Anthropic's OpenAI-compatible endpoint. Paid (or promotional) API credit, so it is never in the default
+    /// chain: it is used only when AGENTKIT_CHAIN names it.
+    /// </summary>
+    public static LlmProvider Claude(string? model = null) => new(
+        "claude",
+        new Uri("https://api.anthropic.com/v1/"),
+        "ANTHROPIC_API_KEY",
+        model ?? Env("AGENTKIT_CLAUDE_MODEL", "claude-sonnet-5-5"),
+        SupportsSampling: false);
+
+    public static IReadOnlyList<LlmProvider> Free() => [Groq(), Mistral(), Nvidia(), GroqSmall(), Gemini(), OpenRouter()];
+
+    /// <summary>The free chain, or the comma-separated provider names in AGENTKIT_CHAIN (for example "claude,groq").</summary>
+    public static IReadOnlyList<LlmProvider> DefaultChain() => Chain(Environment.GetEnvironmentVariable("AGENTKIT_CHAIN"));
+
+    public static IReadOnlyList<LlmProvider> Chain(string? names)
+    {
+        if (string.IsNullOrWhiteSpace(names)) return Free();
+        var all = Free().Append(Claude()).ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        return [.. names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(n => all.TryGetValue(n, out var p) ? p : null).OfType<LlmProvider>()];
+    }
 
     private static string Env(string name, string fallback) =>
         Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : fallback;
@@ -92,6 +113,17 @@ public sealed class LlmRouter : IChatClient
 
     public string? LastProvider { get; private set; }
 
+    /// <summary>Newer Claude models reject sampling parameters; they are dropped for providers that do not take them.</summary>
+    public static ChatOptions? For(LlmProvider provider, ChatOptions? options)
+    {
+        if (options is null || provider.SupportsSampling) return options;
+        var copy = options.Clone();
+        copy.Temperature = null;
+        copy.TopP = null;
+        copy.TopK = null;
+        return copy;
+    }
+
     public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         var list = messages as IList<ChatMessage> ?? messages.ToList();
@@ -100,7 +132,7 @@ public sealed class LlmRouter : IChatClient
         {
             try
             {
-                var response = await client.GetResponseAsync(list, options, cancellationToken).ConfigureAwait(false);
+                var response = await client.GetResponseAsync(list, For(provider, options), cancellationToken).ConfigureAwait(false);
                 LastProvider = provider.Name;
                 response.AdditionalProperties ??= new();
                 response.AdditionalProperties["agentkit.provider"] = provider.Name;
@@ -121,7 +153,7 @@ public sealed class LlmRouter : IChatClient
         var errors = new List<Exception>();
         foreach (var (provider, client) in Candidates(options))
         {
-            var enumerator = client.GetStreamingResponseAsync(list, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
+            var enumerator = client.GetStreamingResponseAsync(list, For(provider, options), cancellationToken).GetAsyncEnumerator(cancellationToken);
             bool hasFirst;
             try
             {
