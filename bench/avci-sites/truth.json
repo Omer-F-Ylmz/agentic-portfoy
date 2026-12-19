@@ -1,0 +1,1046 @@
+{
+  "year": 2026,
+  "sites": [
+    {
+      "id": "s01",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s01.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Present",
+        "analytics": "Present",
+        "booking": "Present",
+        "contact": "Present",
+        "whatsapp": "Present",
+        "social": "Present",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s02",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s02.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Absent"
+      }
+    },
+    {
+      "id": "s03",
+      "sector": "Bayan Kuaförü",
+      "url": "http://s03.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Absent",
+        "mobile": "Absent",
+        "seo-basics": "Absent",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Unknown",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Absent"
+      }
+    },
+    {
+      "id": "s04",
+      "sector": "Diş Kliniği",
+      "url": "https://s04.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "Present",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Present",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s05",
+      "sector": "Diş Kliniği",
+      "url": "https://s05.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "Present",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s06",
+      "sector": "Pastane",
+      "url": "https://s06.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Present",
+        "analytics": "Present",
+        "booking": "Present",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "Present",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s07",
+      "sector": "Pastane",
+      "url": "https://s07.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "Absent",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Absent"
+      }
+    },
+    {
+      "id": "s08",
+      "sector": "Pastane",
+      "url": "https://s08.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "Present",
+        "contact": "Present",
+        "whatsapp": "Present",
+        "social": "Absent",
+        "menu-catalog": "Present",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s09",
+      "sector": "Pastane",
+      "url": "https://s09.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "Present",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s10",
+      "sector": "Pastane",
+      "url": "https://s10.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Unknown",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "Present",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s11",
+      "sector": "Butik Giyim",
+      "url": "https://s11.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Present",
+        "menu-catalog": "n/a",
+        "ecommerce": "Present",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s12",
+      "sector": "Butik Giyim",
+      "url": "https://s12.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "Present",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s13",
+      "sector": "Butik Giyim",
+      "url": "https://s13.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "Present",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s14",
+      "sector": "Butik Giyim",
+      "url": "https://s14.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "Present",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s15",
+      "sector": "Butik Giyim",
+      "url": "https://s15.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "Absent",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s16",
+      "sector": "Butik Giyim",
+      "url": "https://s16.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "Present",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s17",
+      "sector": "Muhasebe Bürosu",
+      "url": "https://s17.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s18",
+      "sector": "Muhasebe Bürosu",
+      "url": "https://s18.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "n/a",
+        "contact": "Absent",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Absent"
+      }
+    },
+    {
+      "id": "s19",
+      "sector": "Muhasebe Bürosu",
+      "url": "http://s19.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Absent",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s20",
+      "sector": "Butik Otel",
+      "url": "https://s20.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Present",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s21",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s21.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Present",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Unknown",
+        "local-schema": "Unknown",
+        "analytics": "Unknown",
+        "booking": "Unknown",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s22",
+      "sector": "Pastane",
+      "url": "https://s22.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Present",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Unknown",
+        "local-schema": "Unknown",
+        "analytics": "Unknown",
+        "booking": "Unknown",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "Unknown",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s23",
+      "sector": "Pastane",
+      "url": "https://s23.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Present",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Unknown",
+        "local-schema": "Unknown",
+        "analytics": "Unknown",
+        "booking": "Unknown",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "Unknown",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s24",
+      "sector": "Muhasebe Bürosu",
+      "url": "https://s24.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Present",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Unknown",
+        "local-schema": "Unknown",
+        "analytics": "Unknown",
+        "booking": "n/a",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s25",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s25.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Unknown",
+        "booking": "Unknown",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s26",
+      "sector": "Butik Giyim",
+      "url": "https://s26.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "n/a",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "n/a",
+        "ecommerce": "Unknown",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s27",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s27.ornek.test/",
+      "status": 200,
+      "truncated": true,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Unknown",
+        "analytics": "Unknown",
+        "booking": "Unknown",
+        "contact": "Present",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s28",
+      "sector": "Pastane",
+      "url": "https://s28.ornek.test/",
+      "status": 404,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Unknown",
+        "https": "Unknown",
+        "mobile": "Unknown",
+        "seo-basics": "Unknown",
+        "local-schema": "Unknown",
+        "analytics": "Unknown",
+        "booking": "Unknown",
+        "contact": "Unknown",
+        "whatsapp": "Unknown",
+        "social": "Unknown",
+        "menu-catalog": "Unknown",
+        "ecommerce": "n/a",
+        "performance": "Unknown",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s29",
+      "sector": "Oto Lastik",
+      "url": "https://s29.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s30",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s30.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s31",
+      "sector": "Diş Kliniği",
+      "url": "https://s31.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s32",
+      "sector": "Pastane",
+      "url": "https://s32.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Present",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "Absent",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Unknown"
+      }
+    },
+    {
+      "id": "s33",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s33.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "iletisim.html",
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Present",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s34",
+      "sector": "Muhasebe Bürosu",
+      "url": "https://s34.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Absent",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s35",
+      "sector": "Butik Giyim",
+      "url": "https://s35.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "n/a",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "Absent",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s36",
+      "sector": "Pastane",
+      "url": "https://s36.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Present",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "Present",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s37",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s37.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s38",
+      "sector": "Bayan Kuaförü",
+      "url": "https://s38.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Unknown",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s39",
+      "sector": "Butik Otel",
+      "url": "https://s39.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Present",
+        "contact": "Present",
+        "whatsapp": "Absent",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Present"
+      }
+    },
+    {
+      "id": "s40",
+      "sector": "Diş Kliniği",
+      "url": "https://s40.ornek.test/",
+      "status": 200,
+      "truncated": false,
+      "pages": [
+        "index.html"
+      ],
+      "expected": {
+        "maintenance": "Absent",
+        "https": "Present",
+        "mobile": "Present",
+        "seo-basics": "Present",
+        "local-schema": "Absent",
+        "analytics": "Absent",
+        "booking": "Absent",
+        "contact": "Present",
+        "whatsapp": "Present",
+        "social": "Absent",
+        "menu-catalog": "n/a",
+        "ecommerce": "n/a",
+        "performance": "Present",
+        "freshness": "Absent"
+      }
+    }
+  ]
+}

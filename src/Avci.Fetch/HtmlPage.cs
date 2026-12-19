@@ -27,6 +27,7 @@ public sealed class HtmlPage
             .Select(x => Resolve(x.Href) is { } u ? new PageLink(u, x.Text, x.Rel) : null)
             .OfType<PageLink>()
             .Take(2000)];
+        Embeds = [.. EmbeddedUrls(document).Take(1000)];
         ScriptSources = [.. document.QuerySelectorAll("script[src]").Select(s => Resolve(s.GetAttribute("src")!)).OfType<Uri>().Take(500)];
         InlineScripts = [.. document.QuerySelectorAll("script:not([src])")
             .Where(s => s.GetAttribute("type") is null or "" or "text/javascript" or "module" or "application/javascript")
@@ -35,9 +36,9 @@ public sealed class HtmlPage
             .Select(t => t.Length > 100_000 ? t[..100_000] : t)
             .Take(200)];
         JsonLd = [.. ParseJsonLd(document)];
-        VisibleText = Squash(string.Join(' ', document.Body?.QuerySelectorAll("*")
-            .Where(e => e.LocalName is not ("script" or "style" or "noscript" or "template" or "svg"))
-            .SelectMany(e => e.ChildNodes.OfType<IText>().Select(t => t.Data)) ?? []));
+        VisibleText = Squash(string.Join(' ', document.Body?.Descendants<IText>()
+            .Where(t => t.ParentElement?.Closest("script, style, noscript, template, svg") is null)
+            .Select(t => t.Data) ?? []));
         if (VisibleText.Length > 200_000) VisibleText = VisibleText[..200_000];
     }
 
@@ -52,6 +53,9 @@ public sealed class HtmlPage
     public string Lang { get; }
 
     public IReadOnlyList<PageLink> Links { get; }
+
+    /// <summary>URLs that are not anchors but still point somewhere: iframes, embeds, form actions, data-href and onclick targets.</summary>
+    public IReadOnlyList<PageLink> Embeds { get; }
 
     public IReadOnlyList<Uri> ScriptSources { get; }
 
@@ -69,8 +73,24 @@ public sealed class HtmlPage
 
     public string? Meta(string name) =>
         Document.QuerySelectorAll("meta")
-            .FirstOrDefault(m => string.Equals(m.GetAttribute("name") ?? m.GetAttribute("property"), name, StringComparison.OrdinalIgnoreCase))
-            ?.GetAttribute("content")?.Trim();
+            .Where(m => string.Equals(m.GetAttribute("name") ?? m.GetAttribute("property"), name, StringComparison.OrdinalIgnoreCase))
+            .Select(m => m.GetAttribute("content")?.Trim())
+            .FirstOrDefault(c => !string.IsNullOrEmpty(c));
+
+    private IEnumerable<PageLink> EmbeddedUrls(IHtmlDocument doc)
+    {
+        foreach (var e in doc.QuerySelectorAll("iframe[src], iframe[data-src], embed[src], object[data], form[action], [data-href], [onclick]"))
+        {
+            var label = Squash((e.GetAttribute("title") ?? "") + " " + (e.GetAttribute("aria-label") ?? "") + " " + e.TextContent);
+            foreach (var raw in new[] { e.GetAttribute("src"), e.GetAttribute("data-src"), e.GetAttribute("data"), e.GetAttribute("action"), e.GetAttribute("data-href") })
+                if (!string.IsNullOrWhiteSpace(raw) && Resolve(raw) is { } u) yield return new PageLink(u, label.Length > 200 ? label[..200] : label, e.LocalName);
+            if (e.GetAttribute("onclick") is { } click)
+                foreach (System.Text.RegularExpressions.Match m in OnclickUrl.Matches(click))
+                    if (Resolve(m.Value) is { } u) yield return new PageLink(u, label.Length > 200 ? label[..200] : label, "onclick");
+        }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex OnclickUrl = new(@"(?:https?:)?//[^\s'""\\)]+|(?:tel|mailto|whatsapp):[^\s'""\\)]+", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
 
     public Uri? Resolve(string href)
     {
@@ -115,7 +135,7 @@ public sealed class HtmlPage
         }
     }
 
-    internal static string Squash(string s)
+    public static string Squash(string s)
     {
         var sb = new System.Text.StringBuilder(Math.Min(s.Length, 4096));
         var space = false;

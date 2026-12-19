@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Avci.Core\Avci.Core.csproj" />
     <ProjectReference Include="..\..\src\Avci.Fetch\Avci.Fetch.csproj" />
+    <ProjectReference Include="..\..\src\Avci.Audit\Avci.Audit.csproj" />
   </ItemGroup>
 
 </Project>

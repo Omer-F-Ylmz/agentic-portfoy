@@ -1,0 +1,176 @@
+[
+ {
+  "name": "bakım kapısı kapalı",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "        if (maintenance) return f with",
+  "new": "        if (false) return f with"
+ },
+ {
+  "name": "JS kapısı kapalı",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "if (clientRendered && d.ScriptSensitive)",
+  "new": "if (false)"
+ },
+ {
+  "name": "eksik sayfa kapısı kapalı",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "if (blocker is not null) return f with",
+  "new": "if (false) return f with"
+ },
+ {
+  "name": "kanıtsız yokluk serbest",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "if (f.Evidence.Count == 0) return f with { Presence = Presence.Unknown, Note = \"kanıtsız yok iddiası\" };",
+  "new": ""
+ },
+ {
+  "name": "HTTP hata sayfası iddia üretir",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "var homeOk = home.Snapshot.Status is >= 200 and < 300;",
+  "new": "var homeOk = true;"
+ },
+ {
+  "name": "sektör filtresi kapalı",
+  "file": "src/Avci.Audit/Auditor.cs",
+  "old": "_detectors.Where(d => d.AppliesTo(sector))",
+  "new": "_detectors"
+ },
+ {
+  "name": "randevu ibaresi yokluğa döner",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "Mention.Match(folded) is { Success: true } m",
+  "new": "Mention.Match(\"\") is { Success: true } m"
+ },
+ {
+  "name": "telif yeni içerik kontrolü kapalı",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "if (newer > 0) return Unknown(",
+  "new": "if (false) return Unknown("
+ },
+ {
+  "name": "Cloudflare e-posta tanınmaz",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "[data-cfemail], a[href*='/cdn-cgi/l/email-protection']",
+  "new": "[data-yok]"
+ },
+ {
+  "name": "Cloudflare beacon tanınmaz",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "Rx(@\"static\\.cloudflareinsights\\.com/beacon|data-cf-beacon\")",
+  "new": "Rx(@\"(?!)\")"
+ },
+ {
+  "name": "GTM tanınmaz",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "Rx(@\"googletagmanager\\.com/(?:gtm\\.js|ns\\.html)|/gtm\\.js\\?id=GTM-|\\bGTM-[A-Z0-9]{4,10}\\b\")",
+  "new": "Rx(@\"(?!)\")"
+ },
+ {
+  "name": "iç sayfalar taranmaz",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "        foreach (var page in pages)\n            foreach (var link in page.Links.Concat(page.Embeds))\n                if (predicate(link))",
+  "new": "        foreach (var page in pages.Take(1))\n            foreach (var link in page.Links.Concat(page.Embeds))\n                if (predicate(link))"
+ },
+ {
+  "name": "bakım sayfası uzunluk sınırı yok",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "b && home.VisibleText.Length < 2500)",
+  "new": "b && true)"
+ },
+ {
+  "name": "paylaş bağlantısı hesap sayılır",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "&& !l.Url.AbsolutePath.StartsWith(\"/share\", StringComparison.OrdinalIgnoreCase)",
+  "new": ""
+ },
+ {
+  "name": "tel: düğmesi randevu sayılır",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "skip: e => (e.GetAttribute(\"href\") ?? \"\").StartsWith(\"tel:\", StringComparison.OrdinalIgnoreCase)",
+  "new": "skip: null"
+ },
+ {
+  "name": "Türkçe ı katlanmaz",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "'ı' => 'i', ",
+  "new": ""
+ },
+ {
+  "name": "gömülü bağlantılar okunmaz",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "foreach (var link in page.Links.Concat(page.Embeds))\n                if (predicate(link))",
+  "new": "foreach (var link in page.Links)\n                if (predicate(link))"
+ },
+ {
+  "name": "görsel alt etiketi okunmaz",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "parts.AddRange(e.QuerySelectorAll(\"img[alt]\").Select(i => i.GetAttribute(\"alt\")!));",
+  "new": ""
+ },
+ {
+  "name": "kod samanlığı yerine ham HTML",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "var attributes = CodeHaystack(page);",
+  "new": "var attributes = page.Snapshot.Html;"
+ },
+ {
+  "name": "zayıf bakım ifadesi metinde geniş",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "home.VisibleText.Length < 200 && Weak.Match(foldedText)",
+  "new": "home.VisibleText.Length < 2000 && Weak.Match(foldedText)"
+ },
+ {
+  "name": "yorum formu iletişim sayılır",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "&& !(f.Id ?? \"\").Contains(\"comment\", StringComparison.OrdinalIgnoreCase)",
+  "new": ""
+ },
+ {
+  "name": "WhatsApp satın al sepet sayılır",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "skip: e => LinksOut(e, \"wa.me\"",
+  "new": "skip: e => false && LinksOut(e, \"wa.me\""
+ },
+ {
+  "name": "sipariş ibaresi her sektörde randevu",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "input.Sector == SectorKind.Food ?",
+  "new": "true ?"
+ },
+ {
+  "name": "yalnız ilk viewport okunur",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "var good = viewports.FirstOrDefault(",
+  "new": "var good = viewports.Take(1).FirstOrDefault("
+ },
+ {
+  "name": "JSON-LD iç içe okunmaz",
+  "file": "src/Avci.Audit/Signals.cs",
+  "old": "if (p.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)",
+  "new": "if (p.Name == \"@graph\")"
+ },
+ {
+  "name": "itemtype sondaki eğik çizgi",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "t.Trim().TrimEnd('/')",
+  "new": "t.Trim()"
+ },
+ {
+  "name": "getFullYear yalnız ilk betikte",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "input.Pages.Any(p => p.InlineScripts.Any(",
+  "new": "input.Pages.Any(p => p.InlineScripts.Take(1).Any("
+ },
+ {
+  "name": "time datetime yok sayılır",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "var newer = Years().Matches(home.VisibleText + \" \" + dated)",
+  "new": "var newer = Years().Matches(home.VisibleText)"
+ },
+ {
+  "name": "444 iki-iki biçimi",
+  "file": "src/Avci.Audit/Detectors.cs",
+  "old": "\\d{2}[\\s.-]?\\d{2}|\\d{4})\\b",
+  "new": "\\d{4})\\b"
+ }
+]

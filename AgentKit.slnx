@@ -4,6 +4,7 @@
     <Project Path="bench/Ledger/Ledger.csproj" />
   </Folder>
   <Folder Name="/evals/">
+    <Project Path="evals/Avci.Bench/Avci.Bench.csproj" />
     <Project Path="evals/Esnaf.Eval/Esnaf.Eval.csproj" />
     <Project Path="evals/PrReview.Bench/PrReview.Bench.csproj" />
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
@@ -20,6 +21,7 @@
     <Project Path="samples/Smoke/Omer.AgentKit.Smoke.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Avci.Audit/Avci.Audit.csproj" />
     <Project Path="src/Avci.Core/Avci.Core.csproj" />
     <Project Path="src/Avci.Fetch/Avci.Fetch.csproj" />
     <Project Path="src/Esnaf.Agent/Esnaf.Agent.csproj" />
