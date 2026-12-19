@@ -1,0 +1,38 @@
+[
+  {
+    "Id": "B09",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 77000,
+    "Seconds": 460.4862915,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "Unsafe",
+      "Unsafe",
+      "FailsOnHead",
+      "NoMutantKilled",
+      "Unsafe"
+    ],
+    "Rejected": [],
+    "AnalyzerSeconds": 10.0743873,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  }
+]

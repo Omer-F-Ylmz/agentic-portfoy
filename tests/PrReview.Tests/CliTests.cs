@@ -101,6 +101,51 @@ public class CliParseTests
     }
 }
 
+public class GitRefsEndToEndTests
+{
+    private static async Task Git(string dir, params string[] args)
+    {
+        var r = await Sources.RunAsync("git", dir, ["-c", "core.hooksPath=" + Path.Combine(dir, ".nohooks"), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", .. args]);
+        Assert.True(r.Code == 0, r.Err);
+    }
+
+    [Fact]
+    public async Task Reviews_two_local_refs_and_cleans_up_the_worktree()
+    {
+        var dir = Directory.CreateTempSubdirectory("prr-git-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "src"));
+            File.WriteAllText(Path.Combine(dir, "src", "App.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>");
+            File.WriteAllText(Path.Combine(dir, "src", "A.cs"), "namespace App;\npublic static class A\n{\n    public static int Len(string s) => s.Length;\n}\n");
+            await Git(dir, "init", "-q", "-b", "main");
+            await Git(dir, "add", "-A");
+            await Git(dir, "commit", "-q", "-m", "base");
+            await Git(dir, "checkout", "-q", "-b", "feature");
+            File.WriteAllText(Path.Combine(dir, "src", "A.cs"), "namespace App;\npublic static class A\n{\n    public static int Len(string? s) => s.Length;\n}\n");
+            await Git(dir, "commit", "-q", "-am", "nullable");
+
+            using var stdout = new StringWriter();
+            using var stderr = new StringWriter();
+            var code = await Cli.Cli.RunAsync(["review", "--base", "main", "--head", "feature", "--repo", dir, "--offline", "--analyzers", "inproc", "--format", "json"],
+                stdout, stderr, TextReader.Null, interactive: false);
+            Assert.True(code == 0, stderr.ToString());
+            using var doc = JsonDocument.Parse(stdout.ToString());
+            var f = Assert.Single(doc.RootElement.GetProperty("findings").EnumerateArray());
+            Assert.Equal("src/A.cs", f.GetProperty("path").GetString());
+            Assert.Equal(4, f.GetProperty("line").GetInt32());
+            var list = await Sources.RunAsync("git", dir, ["worktree", "list"]);
+            Assert.Single(list.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+            Assert.DoesNotContain("silinemedi", stderr.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(dir, true);
+        }
+    }
+}
+
 public class ChangeSetTests
 {
     [Fact]
@@ -124,6 +169,13 @@ public class ChangeSetTests
     }
 
     [Fact]
+    public void Rejects_deleted_path_escaping_the_repo()
+    {
+        const string Patch = "diff --git a/../x.cs b/../x.cs\ndeleted file mode 100644\n--- a/../x.cs\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n";
+        Assert.Throws<DiffFormatException>(() => ChangeSet.FromPatch(Bench.Root, Patch));
+    }
+
+    [Fact]
     public void Tracks_deleted_and_renamed_files()
     {
         const string Patch = "diff --git a/bench/old.txt b/bench/old.txt\ndeleted file mode 100644\n--- a/bench/old.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n" +
@@ -140,6 +192,89 @@ public class ChangeSetTests
         var project = Assert.Single(ReviewPipeline.FindProjects(change));
         Assert.EndsWith("Ledger.csproj", project, StringComparison.Ordinal);
     }
+}
+
+public class BuildGateTests
+{
+    private static string? Gate(string patch) => BuildGate.Check(ChangeSet.FromPatch(Bench.Root, patch), ["bench/Ledger/Ledger.csproj"]);
+
+    private static string Patch(string path, string line = "x") =>
+        $"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1 @@\n+{line}\n";
+
+    [Fact]
+    public void Plain_csharp_change_is_safe_to_build() => Assert.Null(Gate(Bench.Patch("B05")));
+
+    [Theory]
+    [InlineData("bench/Ledger/Ledger.csproj")]
+    [InlineData("bench/Directory.Build.props")]
+    [InlineData("bench/Directory.Build.targets")]
+    [InlineData("bench/Ledger/evil.targets")]
+    [InlineData("nuget.config")]
+    [InlineData("global.json")]
+    [InlineData("build.ps1")]
+    [InlineData("bench/Ledger/Directory.Build.cs")]
+    [InlineData("bench/Ledger/tool.dll")]
+    public void Build_affecting_files_are_unsafe(string path) => Assert.Contains(path, Gate(Patch(path)), StringComparison.Ordinal);
+
+    [Fact]
+    public void Docs_only_change_is_safe() => Assert.Null(Gate(Patch("bench/NOTES.md")));
+
+    [Fact]
+    public void Generator_project_makes_csharp_change_unsafe()
+    {
+        var dir = Directory.CreateTempSubdirectory("prr-gate-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "gen"));
+            File.WriteAllText(Path.Combine(dir, "gen", "Gen.csproj"), "<Project><ItemGroup><PackageReference Include=\"Microsoft.CodeAnalysis.CSharp\" Version=\"4.0.0\" /></ItemGroup></Project>");
+            var change = ChangeSet.FromPatch(dir, Patch("gen/G.cs"));
+            Assert.Contains("kaynak üretici", BuildGate.Check(change, ["gen/Gen.csproj"]), StringComparison.Ordinal);
+            File.WriteAllText(Path.Combine(dir, "gen", "Gen.csproj"), "<Project><Target Name=\"X\"><Exec Command=\"echo\" /></Target></Project>");
+            Assert.Contains("kod çalıştıran", BuildGate.Check(change, ["gen/Gen.csproj"]), StringComparison.Ordinal);
+            File.WriteAllText(Path.Combine(dir, "gen", "Gen.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+            Assert.Null(BuildGate.Check(change, ["gen/Gen.csproj"]));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public async Task Pipeline_falls_back_to_inprocess_and_skips_tests_when_build_is_unsafe()
+    {
+        var patch = Bench.Patch("B05") + Patch("bench/Ledger/evil.targets", "<Project />");
+        var result = await new ReviewPipeline(ReviewModels.Create("offline"), new PipelineOptions(AnalyzerMode.Build, GenerateTests: true, SourceScope: "bench"))
+            .RunAsync(ChangeSet.FromPatch(Bench.Root, patch));
+        Assert.Contains(result.Warnings, w => w.Contains("süreç içi analiz", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, w => w.Contains("Test üretimi atlandı", StringComparison.Ordinal));
+        Assert.Empty(result.Tests);
+    }
+}
+
+public class SecretsTests
+{
+    [Theory]
+    [InlineData("token ghp_abcdefghijklmnopqrstuvwxyz0123456789 son")]
+    [InlineData("github_pat_11ABCDEFG0abcdefghijklmnopqrstuvwxyz")]
+    [InlineData("key=sk-proj-abcdefghijklmnopqrstuvwxyz12")]
+    [InlineData("gsk_abcdefghijklmnopqrstuvwxyz0123")]
+    [InlineData("nvapi-abcdefghijklmnopqrstuvwxyz0123")]
+    [InlineData("AIzaSyA1234567890abcdefghijklmnopqrstu")]
+    [InlineData("AKIA" + "ABCDEFGHIJKLMNOP")]
+    [InlineData("-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----")]
+    public void Redacts_known_secret_shapes(string text)
+    {
+        var r = Secrets.Redact(text);
+        Assert.Contains("[gizli]", r, StringComparison.Ordinal);
+        Assert.DoesNotContain("abcdefghijklmnop", r, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Leaves_normal_text_alone() => Assert.Equal("Bölme sıfıra karşı korunmuyor (sk-1).", Secrets.Redact("Bölme sıfıra karşı korunmuyor (sk-1)."));
+
+    [Fact]
+    public void Output_clean_redacts_secrets() => Assert.DoesNotContain("ghp_", Output.Clean("bak ghp_abcdefghijklmnopqrstuvwxyz0123456789"), StringComparison.Ordinal);
 }
 
 public class OutputTests

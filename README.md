@@ -7,7 +7,7 @@
 | [Omer.AgentKit](#omeragentkit) | ✅ | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
 | [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | ✅ | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
 | [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | ✅ | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
-| PR İnceleme Ajanı (`PrReview`) | geliştiriliyor | .NET PR'larında kanıtlı hata yorumu ve doğrulanmış test önerisi — plan: [`docs/p4-plan.md`](docs/p4-plan.md) |
+| [PR İnceleme Ajanı (`prr`)](#pr-i̇nceleme-ajanı--prr) | ✅ | .NET PR'larında kanıtlı hata yorumu ve derlenip mutasyonla sınanmış test önerisi |
 
 ---
 
@@ -157,6 +157,53 @@ KVKK: sunucu kişisel veri saklamaz, kalıcı depo yoktur; TCKN/VKN/IBAN yalnız
 - Kurlar: TCMB gösterge niteliğindeki döviz kurları (`tcmb.gov.tr/kurlar/today.xml`, arşiv `kurlar/YYYYMM/DDMMYYYY.xml`)
 - Dini bayramlar: Diyanet İşleri Başkanlığı dini günler takvimi (2025, 2026, 2027). 2028 takvimi yayımlanınca eklenecek.
 - Tevkifat oranları: KDV Genel Uygulama Tebliği I/C-2.1.3.2 bölümleri. Tevkifatın uygulanıp uygulanmayacağı alıcının statüsüne ve tutar eşiklerine bağlıdır; araç hesap yapar, mali müşavir görüşü yerine geçmez.
+
+---
+
+## PR İnceleme Ajanı — `prr`
+
+.NET pull request'lerini inceleyen komut satırı aracı. Derleyici ve Roslyn analizörlerini PR ile base arasında karşılaştırır, üstüne araç kullanan bir ajan koyar (değişen semboller, referanslar, satır okuma). Her yorum diff içindeki bir satıra bağlanmak ve o satırın ±3 satırında birebir geçen bir kanıt göstermek zorunda; geçmeyen bulgu atılır. İstenirse testlerden kaçan hatalar için test önerir: her öneri PR ve base üzerinde gerçekten derlenip koşulur, sonra değişen satırların mutantlarına karşı sınanır.
+
+| Katman | İçerik |
+|---|---|
+| `PrReview.Core` | Unified diff ayrıştırıcı (rename, binary, tırnaklı UTF-8 yollar), diff uygulayıcı, Roslyn kod bağlamı, bulgu filtresi, gizli bilgi süzgeci |
+| `PrReview.Analyzers` | PR ve base'i geçici kopyalarda derleyip proje başına SARIF toplar; yalnız PR'ın getirdiği uyarıları bulguya çevirir |
+| `PrReview.Agent` | 5 araçlı inceleme ajanı, PR metni ve kod `UNTRUSTED` sarmalında, PR başına token bütçesi |
+| `PrReview.TestGen` | Test önerisi → derle/koş (PR + base) → mutasyon → karar ajana geri döner; `BugRevealing`, `Regression`, `BehaviorChange`... |
+| `PrReview.Cli` | `prr review owner/repo#N \| --patch \| --base/--head`, Markdown/JSON/SARIF, onaylı `--post` |
+
+### Kurulum ve kullanım
+
+```bash
+dotnet pack src/PrReview.Cli -o ./nupkg
+dotnet tool install -g PrReview.Cli --add-source ./nupkg
+
+prr review --base main --head feature/x          # yerel iki dal
+prr review owner/repo#42 --format sarif --out prr.sarif
+prr review owner/repo#42 --post                   # özet gösterir, 'evet' yazılınca COMMENT incelemesi gönderir
+prr review --patch change.patch --offline         # LLM yok, yalnız analizör
+```
+
+LLM için Groq / NVIDIA / Mistral / Gemini / OpenRouter anahtarlarından herhangi biri ortam değişkeninde olmalı (ücretsiz katmanlar yeterli). `owner/repo#N` için `gh` girişi gerekir.
+
+### Ölçümler (30 PR'lık bench)
+
+`bench/` altında küçük bir muhasebe kütüphanesi ve gerçek `git diff` ile üretilmiş 30 PR var: 20'sine birer hata ekildi (8'i mevcut testlerden kaçıyor), 10'u temiz. Eşleşme: aynı dosya, ±3 satır, aynı kategori. Rapor ve ham koşular: [`evals/prreview-bench-report.md`](evals/prreview-bench-report.md).
+
+| Ölçüt | Yalnız analizör | Analizör + ajan | Hedef |
+|---|---|---|---|
+| Recall | 5/20 (%25) | **18/20 (%90)** | ≥ %70 |
+| Precision | 5/5 | **18/20 (%90)**, konum bazında 20/20 | ≥ %75 |
+| Temiz 10 PR'da yanlış pozitif | 0 | **0** | ≤ 3 |
+| Uydurma satır numarası | 0 | 0 | 0 |
+| Süre p50 | 9 sn | 49 sn | — |
+| Maliyet | 0 TL | 0 TL (ücretsiz katman) | 0 TL |
+
+Test üretici en zayıf parça: testlerden kaçan 8 hatanın 2-3'ünde hatayı kanıtlayan test üretiyor; ham önerilerin yarısı ya beklentiyi yanlış kuruyor ya da hiç mutant öldürmüyor. Kullanıcıya yalnız doğrulanmış testler gösterildiği için yanlış test çıktıya girmiyor. Ayrıntı: [`docs/p4-plan.md`](docs/p4-plan.md).
+
+### Güvenlik
+
+Saldırgan incelenen PR'ın yazarı kabul edilir. PR derleme dosyası (`.csproj`, `Directory.Build.*`, `.targets`, betik) ya da kaynak üretici kodu değiştiriyorsa derleme yapılmaz, süreç içi analize düşülür ve test üretimi atlanır (`--trust-build` ile aşılır). `--tests` PR kodunu çalıştırır; güvenilmeyen PR'larda yalnız tek kullanımlık ortamda kullanılmalı. Model çıktısından mention, link ve bilinen biçimdeki gizli anahtarlar temizlenir; GitHub'a gönderim insan onayı ister. Tehdit modeli ve bulgular: [`docs/security-review-p4.md`](docs/security-review-p4.md).
 
 ---
 

@@ -13,7 +13,11 @@ public sealed record Finding(
     string Evidence,
     string? Suggestion = null,
     double Confidence = 1.0,
-    string Source = "agent");
+    string Source = "agent",
+    IReadOnlyList<string>? AlsoCategories = null)
+{
+    public IEnumerable<string> AllCategories => AlsoCategories is null ? [Category] : [Category, .. AlsoCategories];
+}
 
 public enum RejectReason { NotInDiff, UnknownCategory, MissingEvidence, EvidenceMismatch, LowConfidence, Duplicate, OverLimit }
 
@@ -57,8 +61,25 @@ public static class FindingFilter
         {
             var f = raw with { Path = DiffIndex.Normalize(raw.Path) };
             var reason = Check(f, index, newFileLines, options, kept);
-            if (reason is null) kept.Add(f);
-            else rejected.Add(new RejectedFinding(f, reason.Value));
+            if (reason is null)
+            {
+                var same = kept.FindIndex(k => k.Path == f.Path && k.Line == f.Line);
+                if (same < 0)
+                {
+                    kept.Add(f);
+                    continue;
+                }
+                var k = kept[same];
+                kept[same] = k with
+                {
+                    AlsoCategories = [.. k.AlsoCategories ?? [], f.Category],
+                    Message = $"{k.Message} Ayrıca ({f.Category}): {f.Message}",
+                    Suggestion = k.Suggestion ?? f.Suggestion,
+                    Source = k.Source == f.Source ? k.Source : "analyzer+agent",
+                };
+                reason = RejectReason.Duplicate;
+            }
+            rejected.Add(new RejectedFinding(f, reason.Value));
         }
         return new FilterResult(kept, rejected);
     }
@@ -77,7 +98,7 @@ public static class FindingFilter
         var window = Squash(string.Join('\n', file.Skip(from).Take(to - from)));
         if (!window.Contains(evidence, StringComparison.Ordinal)) return RejectReason.EvidenceMismatch;
         if (f.Confidence < o.MinConfidence) return RejectReason.LowConfidence;
-        if (kept.Any(k => k.Path == f.Path && k.Category == f.Category && Math.Abs(k.Line - f.Line) <= 1))
+        if (kept.Any(k => k.Path == f.Path && k.AllCategories.Contains(f.Category, StringComparer.Ordinal) && Math.Abs(k.Line - f.Line) <= 1))
             return RejectReason.Duplicate;
         if (kept.Count >= o.MaxComments) return RejectReason.OverLimit;
         return null;

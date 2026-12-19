@@ -4,6 +4,7 @@ using PrReview.Cli;
 using PrReview.Core;
 using PrReview.TestGen;
 
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 return await Cli.RunAsync(args, Console.Out, Console.Error, Console.In, !Console.IsInputRedirected);
 
 namespace PrReview.Cli
@@ -23,6 +24,7 @@ namespace PrReview.Cli
         public bool Offline { get; init; }
         public AnalyzerMode Analyzers { get; init; } = AnalyzerMode.Build;
         public string? Scope { get; init; }
+        public bool TrustBuild { get; init; }
     }
 
     public static class Cli
@@ -36,7 +38,8 @@ namespace PrReview.Cli
               --max-comments N      En fazla yorum (varsayılan 15)
               --analyzers build|inproc|none  Analizör katmanı (varsayılan build; build PR kodunu derler)
               --scope DIR           Kod bağlamını bu klasörle sınırla
-              --tests               Doğrulanmış test önerileri üret (PR kodunu çalıştırır)
+              --tests               Doğrulanmış test önerileri üret (PR kodunu ÇALIŞTIRIR; yalnız tek kullanımlık ortamda)
+              --trust-build         PR derleme dosyalarını değiştirse de derle (yalnız güvendiğiniz PR'larda)
               --offline             LLM kullanma, yalnız analizörler
               --post                Bulguları PR'a inceleme yorumu olarak gönder (önce özet ve onay)
             """;
@@ -80,6 +83,7 @@ namespace PrReview.Cli
                         case "--tests": o = o with { Tests = true }; break;
                         case "--post": o = o with { Post = true }; break;
                         case "--offline": o = o with { Offline = true }; break;
+                        case "--trust-build": o = o with { TrustBuild = true }; break;
                         case "-h" or "--help": return (null, Usage);
                         default:
                             if (args[i].StartsWith('-')) return (null, $"bilinmeyen seçenek: {args[i]}\n\n{Usage}");
@@ -138,9 +142,12 @@ namespace PrReview.Cli
 
                 var change = ChangeSet.FromPatch(root, patch, title, body);
                 var model = ReviewModels.Create(o.Offline ? "offline" : null);
+                if (o.Tests)
+                    await stderr.WriteLineAsync("Uyarı: --tests PR kodunu bu makinede derleyip çalıştırır. Güvenmediğiniz PR'larda yalnız tek kullanımlık bir ortamda kullanın.").ConfigureAwait(false);
                 var pipeline = new ReviewPipeline(model, new PipelineOptions(
                     o.Analyzers, o.Tests, o.Scope,
-                    new ReviewOptions(Filter: new FindingFilterOptions(MaxComments: o.MaxComments))));
+                    new ReviewOptions(Filter: new FindingFilterOptions(MaxComments: o.MaxComments)), TrustBuild: o.TrustBuild),
+                    ReviewModels.CreateForTests(o.Offline ? "offline" : null));
                 var result = await pipeline.RunAsync(change).ConfigureAwait(false);
 
                 var text = o.Format switch
@@ -163,7 +170,12 @@ namespace PrReview.Cli
             }
             finally
             {
-                if (worktree is not null) await Sources.RemoveWorktreeAsync(repo, worktree).ConfigureAwait(false);
+                if (worktree is not null)
+                {
+                    await Sources.RemoveWorktreeAsync(repo, worktree).ConfigureAwait(false);
+                    if (Directory.Exists(worktree))
+                        await stderr.WriteLineAsync($"prr: geçici klasör silinemedi, elle silebilirsiniz: {worktree}").ConfigureAwait(false);
+                }
             }
         }
 

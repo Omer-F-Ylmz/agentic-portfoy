@@ -168,11 +168,14 @@ public sealed class OfflineReviewClient : IChatClient
 
 public static class ReviewModels
 {
-    public static IChatClient Create(string? mode = null)
+    public static IChatClient Create(string? mode = null, bool excludeSmall = false)
     {
         mode ??= Environment.GetEnvironmentVariable("PRR_LLM");
         return string.Equals(mode, "offline", StringComparison.OrdinalIgnoreCase)
             ? new OfflineReviewClient()
-            : new LlmRouter(Providers.DefaultChain().Where(p => p.SupportsToolCalls && p.IsConfigured));
+            : new LlmRouter(Providers.DefaultChain().Where(p => p.SupportsToolCalls && p.IsConfigured
+                && !(excludeSmall && p.Name.EndsWith("-small", StringComparison.Ordinal))));
     }
+
+    public static IChatClient CreateForTests(string? mode = null) => Create(mode, excludeSmall: true);
 }

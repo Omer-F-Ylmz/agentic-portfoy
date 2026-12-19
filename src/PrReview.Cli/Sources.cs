@@ -60,7 +60,20 @@ public static partial class Sources
     public static async Task RemoveWorktreeAsync(string repo, string worktree)
     {
         await RunAsync("git", repo, ["worktree", "remove", "--force", worktree]).ConfigureAwait(false);
-        if (Directory.Exists(worktree)) Directory.Delete(worktree, true);
+        for (var attempt = 0; attempt < 5 && Directory.Exists(worktree); attempt++)
+        {
+            try
+            {
+                Directory.Delete(worktree, true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                await Task.Delay(400 * (attempt + 1)).ConfigureAwait(false);
+            }
+        }
+        await RunAsync("git", repo, ["worktree", "prune"]).ConfigureAwait(false);
     }
 
     /// <summary>Fetches a GitHub pull request into the local clone with gh, then behaves like FromRefsAsync.</summary>

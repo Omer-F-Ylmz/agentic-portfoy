@@ -38,6 +38,34 @@ public class FindingFilterTests
         new(path, line, sev, cat, "m", evidence, Confidence: conf);
 
     [Fact]
+    public void Same_line_findings_merge_into_one_comment()
+    {
+        var r = Run([F(3, "x / 0", Severity.Critical, "null-safety"), F(3, "x / 0", Severity.High, "correctness") with { Message = "ikinci", Source = "analyzer" }]);
+        var k = Assert.Single(r.Kept);
+        Assert.Equal("null-safety", k.Category);
+        Assert.Equal(["null-safety", "correctness"], k.AllCategories);
+        Assert.Contains("(correctness): ikinci", k.Message, StringComparison.Ordinal);
+        Assert.Equal("analyzer+agent", k.Source);
+        Assert.Equal(RejectReason.Duplicate, Assert.Single(r.Rejected).Reason);
+    }
+
+    [Fact]
+    public void Merged_category_blocks_later_duplicate_on_adjacent_line()
+    {
+        var r = Run([F(3, "x / 0", Severity.Critical, "null-safety"), F(3, "x / 0", Severity.High, "correctness"), F(4, "s.Read", Severity.Medium, "correctness")]);
+        Assert.Single(r.Kept);
+        Assert.All(r.Rejected, x => Assert.Equal(RejectReason.Duplicate, x.Reason));
+    }
+
+    [Fact]
+    public void Different_lines_with_different_categories_stay_separate()
+    {
+        var r = Run([F(3, "x / 0"), F(4, "s.Read", cat: "resource-leak")]);
+        Assert.Equal(2, r.Kept.Count);
+        Assert.All(r.Kept, k => Assert.Null(k.AlsoCategories));
+    }
+
+    [Fact]
     public void Valid_finding_is_kept()
     {
         var r = Run([F(3, "x / 0")]);

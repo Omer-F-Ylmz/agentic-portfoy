@@ -15,7 +15,8 @@ public sealed record PipelineOptions(
     string? SourceScope = null,
     ReviewOptions? Review = null,
     TestGenOptions? TestGen = null,
-    TimeSpan? BuildTimeout = null);
+    TimeSpan? BuildTimeout = null,
+    bool TrustBuild = false);
 
 public sealed record ChangeSet(
     IReadOnlyList<FileDiff> Files,
@@ -34,14 +35,14 @@ public sealed record ChangeSet(
         var removed = new List<string>();
         foreach (var f in files)
         {
+            if ((f.NewPath is not null && !SafeRelative(root, f.NewPath)) || (f.OldPath is not null && !SafeRelative(root, f.OldPath)))
+                throw new DiffFormatException($"Depo dışına çıkan yol: {f.NewPath ?? f.OldPath}", 0);
             if (f.Kind == FileChangeKind.Renamed && f.OldPath is not null) removed.Add(DiffIndex.Normalize(f.OldPath));
             if (f.NewPath is null)
             {
                 removed.Add(DiffIndex.Normalize(f.OldPath!));
                 continue;
             }
-            if (!SafeRelative(root, f.NewPath) || (f.OldPath is not null && !SafeRelative(root, f.OldPath)))
-                throw new DiffFormatException($"Depo dışına çıkan yol: {f.NewPath}", 0);
             if (f.IsBinary) continue;
             var basePath = f.OldPath is null ? null : Path.Combine(root, f.OldPath.Replace('/', Path.DirectorySeparatorChar));
             var baseText = basePath is not null && File.Exists(basePath) ? File.ReadAllText(basePath) : "";
@@ -75,7 +76,7 @@ public sealed record PipelineResult(
     TimeSpan AnalyzerTime,
     TimeSpan Elapsed);
 
-public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options = null)
+public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options = null, IChatClient? testModel = null)
 {
     private readonly PipelineOptions _o = options ?? new PipelineOptions();
 
@@ -88,11 +89,19 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
         using var head = CodeContext.FromDirectory(change.BaseRoot, overrides: change.HeadFiles, removed: change.RemovedFiles, prefix: _o.SourceScope);
         var projects = FindProjects(change).ToList();
 
+        var unsafeReason = _o.TrustBuild ? null : BuildGate.Check(change, projects);
+        var mode = _o.Analyzers;
+        if (unsafeReason is not null && mode == AnalyzerMode.Build)
+        {
+            mode = AnalyzerMode.InProcess;
+            warnings.Add($"PR derleme davranışını değiştirebilir ({unsafeReason}); derleme yerine süreç içi analiz kullanıldı. Güveniyorsanız --trust-build.");
+        }
+
         var analyzerWatch = Stopwatch.StartNew();
         IReadOnlyList<Finding> analyzer = [];
-        if (_o.Analyzers == AnalyzerMode.Build && projects.Count > 0)
+        if (mode == AnalyzerMode.Build && projects.Count > 0)
             analyzer = await BuildAnalyzersAsync(change, index, projects, warnings, ct).ConfigureAwait(false);
-        else if (_o.Analyzers != AnalyzerMode.None)
+        else if (mode != AnalyzerMode.None)
             analyzer = await InProcessAnalyzersAsync(change, index, head, ct).ConfigureAwait(false);
         analyzerWatch.Stop();
 
@@ -100,13 +109,15 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
             new ReviewInput(change.Files, head, analyzer, change.Title, change.Description), ct).ConfigureAwait(false);
 
         var tests = new List<ProjectTests>();
-        if (_o.GenerateTests)
+        if (_o.GenerateTests && unsafeReason is not null)
+            warnings.Add($"Test üretimi atlandı: PR derleme davranışını değiştirebilir ({unsafeReason}).");
+        else if (_o.GenerateTests)
         {
             foreach (var project in projects.Where(p => !CodeContext.IsTestPath(p)))
             {
                 var headSnap = ProjectSnapshot.FromDirectory(change.BaseRoot, project, change.HeadFiles, removed: change.RemovedFiles);
                 var baseSnap = ProjectSnapshot.FromDirectory(change.BaseRoot, project);
-                using var gen = new TestGenerator(model, _o.TestGen);
+                using var gen = new TestGenerator(testModel ?? model, _o.TestGen);
                 tests.Add(new ProjectTests(project, await gen.RunAsync(new TestGenInput(change.Files, head, headSnap, baseSnap), ct).ConfigureAwait(false)));
             }
         }

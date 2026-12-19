@@ -36,7 +36,9 @@ public sealed record TestGenOptions(
     long MaxTokens = 60_000,
     int MaxToolIterations = 16,
     TimeSpan? BuildTimeout = null,
-    TimeSpan? TestTimeout = null)
+    TimeSpan? TestTimeout = null,
+    int ProviderRetries = 2,
+    TimeSpan? ProviderRetryDelay = null)
 {
     public TimeSpan Build => BuildTimeout ?? TimeSpan.FromMinutes(3);
     public TimeSpan Test => TestTimeout ?? TimeSpan.FromSeconds(90);
@@ -53,7 +55,7 @@ public static partial class TestSafety
         return m.Success ? m.Value : null;
     }
 
-    [GeneratedRegex(@"\b(Process\s*\.\s*Start|ProcessStartInfo|System\.Diagnostics\.Process\b|File\s*\.\s*(Delete|Move|Copy|Write\w*|Append\w*|Replace|Open)|Directory\s*\.\s*(Delete|Move)|HttpClient|WebClient|WebRequest|Socket|TcpClient|UdpClient|Registry|Environment\s*\.\s*(Exit|FailFast|GetEnvironmentVariable|SetEnvironmentVariable)|Assembly\s*\.\s*Load|DllImport|LibraryImport|Marshal\s*\.|unsafe\b|Activator\s*\.\s*CreateInstance|AppDomain|Thread\s*\.\s*Abort)",
+    [GeneratedRegex(@"\b(Process\s*\.|new\s+Process\b|ProcessStartInfo|System\s*\.\s*Diagnostics|File|FileInfo|FileStream|FileSystemWatcher|Directory|DirectoryInfo|DriveInfo|StreamReader|StreamWriter|MemoryMappedFile|NamedPipe\w*|PipeStream|HttpClient|WebClient|WebRequest|Socket\w*|TcpClient|UdpClient|System\s*\.\s*Net\b|Registry\w*|Environment|Assembly|AssemblyLoadContext|DllImport|LibraryImport|Marshal|NativeLibrary|unsafe|extern|fixed|stackalloc|Activator|AppDomain|AppContext|Thread\s*\.\s*Abort|GetMethods?|GetProperty|GetProperties|GetField|GetFields|GetMember|GetConstructor|InvokeMember|MethodInfo|PropertyInfo|FieldInfo|ConstructorInfo|DynamicMethod|ILGenerator|System\s*\.\s*Reflection|Type\s*\.\s*GetType|Expression\s*\.\s*(Lambda|Call)|CSharpScript|ModuleInitializer|GC\s*\.|Console\s*\.\s*(In|Read\w*|SetIn|OpenStandard\w*)|dynamic)\b|using\s+(static\s+)?\w+\s*=|global\s*::",
         RegexOptions.CultureInvariant)]
     private static partial Regex Forbidden();
 }
@@ -106,14 +108,25 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
         var suggestions = new List<TestSuggestion>();
         var budget = new TokenBudget(_o.MaxTokens);
         string? error = null;
-        try
+        for (var attempt = 0; attempt <= _o.ProviderRetries; attempt++)
         {
-            await ProposeAsync(input, index, mutants, suggestions, budget, ct).ConfigureAwait(false);
-        }
-        catch (BudgetExhaustedException) { }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            error = ex.GetType().Name + ": " + (ex.Message.Length > 300 ? ex.Message[..300] : ex.Message);
+            try
+            {
+                await ProposeAsync(input, index, mutants, suggestions, budget, ct).ConfigureAwait(false);
+                error = null;
+                break;
+            }
+            catch (BudgetExhaustedException)
+            {
+                error = null;
+                break;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                error = ex.GetType().Name + ": " + Secrets.Redact(ex.Message.Length > 300 ? ex.Message[..300] : ex.Message);
+                if (suggestions.Count >= _o.MaxAttempts || suggestions.Count(s => s.Accepted) >= _o.MaxAccepted) break;
+                if (attempt < _o.ProviderRetries) await Task.Delay(_o.ProviderRetryDelay ?? TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+            }
         }
         return new TestGenResult(suggestions, mutants.Count, budget.Used, sw.Elapsed, error);
     }
@@ -140,7 +153,7 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
         if (string.IsNullOrWhiteSpace(code) || code.Length > 20_000) return "refused: code empty or too long";
         var s = await VerifyAsync(new TestProposal(className.Length > 100 ? className[..100] : className, code), input.HeadProject, input.BaseProject, mutants, ct).ConfigureAwait(false);
         sink.Add(s);
-        var log = s.Log is { Length: > 0 } ? " details: " + (s.Log.Length > 700 ? s.Log[..700] : s.Log) : "";
+        var log = s.Log is { Length: > 0 } ? " details: " + Secrets.Redact(s.Log.Length > 700 ? s.Log[..700] : s.Log) : "";
         return s.Verdict switch
         {
             TestVerdict.Regression => $"accepted: passes and kills {s.KilledMutants}/{s.TotalMutants} mutants of the changed lines",
@@ -150,7 +163,8 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
             TestVerdict.CompileError => "rejected: does not compile. Fix and resubmit." + log,
             TestVerdict.NoTests => "rejected: no tests discovered; the class and methods must be public with [Fact]/[Theory].",
             TestVerdict.FailsOnHead => "rejected: fails on the PR and on the base version, so the expectation is wrong." + log,
-            TestVerdict.NoMutantKilled => "rejected: passes but no mutant of the changed lines makes it fail; assert exact values of the changed code.",
+            TestVerdict.NoMutantKilled => "rejected: passes but no mutant of the changed lines makes it fail; assert exact values of the changed code. Surviving mutants: "
+                + string.Join("; ", mutants.Take(6).Select(m => $"{m.Path}:{m.Line} {m.Description}")),
             TestVerdict.TimedOut => "rejected: timed out.",
             _ => "recorded",
         };

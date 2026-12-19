@@ -36,7 +36,7 @@ foreach (var id in prDirs)
     var change = ChangeSet.FromPatch(root, File.ReadAllText(Path.Combine(dir, "change.patch")), expected.GetProperty("title").GetString());
     var model = ReviewModels.Create(offline ? "offline" : null);
     var pipeline = new ReviewPipeline(model, new PipelineOptions(mode, withTests && escaped.Contains(id), "bench",
-        TestGen: new TestGenOptions(MaxMutants: 6)));
+        TestGen: new TestGenOptions(MaxMutants: 6)), ReviewModels.CreateForTests(offline ? "offline" : null));
     var sw = Stopwatch.StartNew();
     PipelineResult result;
     try
@@ -50,8 +50,10 @@ foreach (var id in prDirs)
         continue;
     }
     var provider = (model as LlmRouter)?.LastProvider ?? (offline ? "offline" : "?");
-    var testVerdicts = result.Tests.SelectMany(t => t.Result.Suggestions).Select(s => s.Verdict.ToString()).ToList();
-    var row = new Row(id!, bugs, [.. result.Review.Kept.Select(k => new Kept(k.Path, k.Line, k.Category, k.Source, k.Severity.ToString()))],
+    var testVerdicts = result.Tests.SelectMany(t => t.Result.Suggestions).Select(s => s.Verdict.ToString())
+        .Concat(result.Tests.Where(t => t.Result.Error is not null).Select(t => "Error:" + t.Result.Error![..Math.Min(300, t.Result.Error!.Length)]))
+        .Concat(result.Tests.Where(t => t.Result.Error is null && t.Result.Suggestions.Count == 0).Select(_ => "NoProposal")).ToList();
+    var row = new Row(id!, bugs, [.. result.Review.Kept.Select(k => new Kept(k.Path, k.Line, string.Join('+', k.AllCategories), k.Source, k.Severity.ToString()))],
         result.Review.TokensUsed + result.Tests.Sum(t => t.Result.TokensUsed), result.Elapsed.TotalSeconds, provider, result.Review.Error,
         testVerdicts, [.. result.Review.Rejected.Select(r => r.Reason.ToString())], result.AnalyzerTime.TotalSeconds);
     rows.Add(row);
@@ -87,7 +89,7 @@ internal sealed record Kept(string Path, int Line, string Category, string Sourc
 internal sealed record Row(string Id, IReadOnlyList<Bug> Bugs, IReadOnlyList<Kept> Kept, long Tokens, double Seconds, string? Provider, string? Error,
     IReadOnlyList<string> TestVerdicts, IReadOnlyList<string> Rejected, double AnalyzerSeconds)
 {
-    public static bool Strict(Bug b, Kept k) => k.Path == b.File && Math.Abs(k.Line - b.Line) <= 3 && k.Category == b.Category;
+    public static bool Strict(Bug b, Kept k) => k.Path == b.File && Math.Abs(k.Line - b.Line) <= 3 && k.Category.Split('+').Contains(b.Category);
     public static bool Loose(Bug b, Kept k) => k.Path == b.File && Math.Abs(k.Line - b.Line) <= 3;
     public int StrictHits => Bugs.Count(b => Kept.Any(k => Strict(b, k)));
     public int LooseHits => Bugs.Count(b => Kept.Any(k => Loose(b, k)));
@@ -108,8 +110,8 @@ internal static class Report
         var tp = rows.Sum(r => r.TruePositives);
         var ltp = rows.Sum(r => r.LooseTruePositives);
         var fpClean = clean.Sum(r => r.Kept.Count);
-        var analyzerHits = seeded.Sum(r => r.Bugs.Count(b => r.Kept.Any(k => k.Source == "analyzer" && Row.Strict(b, k))));
-        var agentOnly = seeded.Sum(r => r.Bugs.Count(b => r.Kept.Any(k => k.Source == "agent" && Row.Strict(b, k)) && !r.Kept.Any(k => k.Source == "analyzer" && Row.Strict(b, k))));
+        var analyzerHits = seeded.Sum(r => r.Bugs.Count(b => r.Kept.Any(k => k.Source.Contains("analyzer", StringComparison.Ordinal) && Row.Strict(b, k))));
+        var agentOnly = seeded.Sum(r => r.Bugs.Count(b => r.Kept.Any(k => k.Source == "agent" && Row.Strict(b, k)) && !r.Kept.Any(k => k.Source.Contains("analyzer", StringComparison.Ordinal) && Row.Strict(b, k))));
         var secs = rows.Select(r => r.Seconds).Order().ToList();
         var toks = rows.Select(r => (double)r.Tokens).Order().ToList();
         var revealing = rows.Count(r => r.TestVerdicts.Contains("BugRevealing"));

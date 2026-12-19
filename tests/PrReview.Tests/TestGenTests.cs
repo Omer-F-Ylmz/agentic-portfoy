@@ -63,11 +63,30 @@ public class TestGenSafetyTests
     [InlineData("Environment.GetEnvironmentVariable(\"GROQ_API_KEY\")")]
     [InlineData("unsafe { }")]
     [InlineData("Environment.Exit(0);")]
+    [InlineData("var s = File.ReadAllText(\"C:/Users/pc/.config/gh/hosts.yml\");")]
+    [InlineData("using var r = new StreamReader(path);")]
+    [InlineData("var h = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);")]
+    [InlineData("typeof(object).Assembly.GetType(\"System.IO.File\")")]
+    [InlineData("t.GetMethod(\"Delete\")!.Invoke(null, args);")]
+    [InlineData("using F = System.IO.File;")]
+    [InlineData("global::System.IO.Directory.Delete(\"x\")")]
+    [InlineData("Type.GetType(\"System.Diagnostics.Process\")")]
+    [InlineData("dynamic d = x;")]
+    [InlineData("[ModuleInitializer] internal static void Init() { }")]
+    [InlineData("var c = new System.Net.Sockets.TcpClient();")]
+    [InlineData("NativeLibrary.Load(\"x\")")]
+    [InlineData("Span<byte> b = stackalloc byte[8];")]
     public void Dangerous_code_is_detected(string code) => Assert.NotNull(TestSafety.Violation(code));
 
     [Fact]
     public void Plain_test_code_is_allowed() =>
         Assert.Null(TestSafety.Violation("public class T { [Fact] public void A() => Assert.Equal(2, 1 + 1); }"));
+
+    [Theory]
+    [InlineData("var profile = new Profile(); profile.Process(); var fileName = \"a\";")]
+    [InlineData("Assert.Throws<ArgumentException>(() => Money.Parse(\"x\"));")]
+    [InlineData("using System; using Xunit; using Ledger;")]
+    public void Ordinary_identifiers_are_allowed(string code) => Assert.Null(TestSafety.Violation(code));
 
     [Fact]
     public void Child_environment_has_no_secrets()
@@ -233,10 +252,22 @@ public class TestGeneratorTests
         var (input, review) = Input("C09");
         using var _ = review;
         review.Llm.Throw(new InvalidOperationException("down"));
-        using var gen = new TestGenerator(review.Llm, new TestGenOptions(MaxMutants: 2));
+        using var gen = new TestGenerator(review.Llm, new TestGenOptions(MaxMutants: 2, ProviderRetries: 0));
         var result = await gen.RunAsync(input);
         Assert.StartsWith("InvalidOperationException", result.Error, StringComparison.Ordinal);
         Assert.Empty(result.Suggestions);
         Assert.Equal(2, result.Mutants);
+    }
+
+    [Fact]
+    public async Task Transient_provider_failure_is_retried()
+    {
+        var (input, review) = Input("C09");
+        using var _ = review;
+        review.Llm.Throw(new InvalidOperationException("down")).Say("done");
+        using var gen = new TestGenerator(review.Llm, new TestGenOptions(MaxMutants: 2, ProviderRetries: 1, ProviderRetryDelay: TimeSpan.Zero));
+        var result = await gen.RunAsync(input);
+        Assert.Null(result.Error);
+        Assert.Equal(2, review.Llm.Seen.Count);
     }
 }

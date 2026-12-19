@@ -24,7 +24,7 @@ public static partial class Output
         if (r.Review.Kept.Count == 0) sb.AppendLine("Bulgu yok.").AppendLine();
         foreach (var f in r.Review.Kept)
         {
-            sb.AppendLine(CultureInfo.InvariantCulture, $"## {f.Severity} · {f.Category} · `{f.Path}:{f.Line}`").AppendLine();
+            sb.AppendLine(CultureInfo.InvariantCulture, $"## {f.Severity} · {string.Join(" + ", f.AllCategories)} · `{f.Path}:{f.Line}`").AppendLine();
             sb.AppendLine(Clean(f.Message)).AppendLine();
             sb.AppendLine("```csharp").AppendLine(f.Evidence.Replace("```", "'''", StringComparison.Ordinal)).AppendLine("```");
             if (!string.IsNullOrWhiteSpace(f.Suggestion)) sb.AppendLine().AppendLine("Öneri: " + Clean(f.Suggestion));
@@ -110,7 +110,7 @@ public static partial class Output
         var comments = new JsonArray();
         foreach (var f in r.Review.Kept)
         {
-            var body = $"**{f.Severity} · {f.Category}** — {Clean(f.Message)}" + (string.IsNullOrWhiteSpace(f.Suggestion) ? "" : $"\n\nÖneri: {Clean(f.Suggestion)}") + $"\n\n<sub>prr · {f.Source}</sub>";
+            var body = $"**{f.Severity} · {string.Join(" + ", f.AllCategories)}** — {Clean(f.Message)}" + (string.IsNullOrWhiteSpace(f.Suggestion) ? "" : $"\n\nÖneri: {Clean(f.Suggestion)}") + $"\n\n<sub>prr · {f.Source}</sub>";
             comments.Add(new JsonObject { ["path"] = f.Path, ["line"] = f.Line, ["side"] = "RIGHT", ["body"] = body });
         }
         return new JsonObject
@@ -126,7 +126,7 @@ public static partial class Output
     public static string Clean(string? text)
     {
         if (string.IsNullOrEmpty(text)) return "";
-        var s = Html().Replace(text, "");
+        var s = Html().Replace(Secrets.Redact(text), "");
         s = Mention().Replace(s, m => m.Value.Replace("@", "@\u200b", StringComparison.Ordinal));
         s = ImageOrLink().Replace(s, m => m.Groups["text"].Value);
         return s.Length > 2000 ? s[..2000] : s;

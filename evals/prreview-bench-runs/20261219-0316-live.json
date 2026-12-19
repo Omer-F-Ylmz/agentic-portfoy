@@ -1,0 +1,797 @@
+[
+  {
+    "Id": "B01",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 32,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Money.cs",
+        "Line": 32,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 9062,
+    "Seconds": 31.1949563,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.0341992,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B02",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/DateMath.cs",
+        "Line": 9,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/DateMath.cs",
+        "Line": 9,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 13582,
+    "Seconds": 26.3770857,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.3379076,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B03",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 11,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Money.cs",
+        "Line": 11,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 18071,
+    "Seconds": 32.63991,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.2495535,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B04",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Account.cs",
+        "Line": 9,
+        "Category": "null-safety"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Account.cs",
+        "Line": 9,
+        "Category": "null-safety",
+        "Source": "analyzer",
+        "Severity": "Medium"
+      }
+    ],
+    "Tokens": 6902,
+    "Seconds": 40.3177591,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 9.7912777,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B05",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Storage.cs",
+        "Line": 33,
+        "Category": "security"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Storage.cs",
+        "Line": 33,
+        "Category": "security",
+        "Source": "analyzer",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 6266,
+    "Seconds": 49.4150363,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 24.4106925,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B06",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Storage.cs",
+        "Line": 63,
+        "Category": "security"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Storage.cs",
+        "Line": 63,
+        "Category": "security",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 18670,
+    "Seconds": 53.0616001,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [
+      "Duplicate"
+    ],
+    "AnalyzerSeconds": 7.6082868,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B07",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 42,
+        "Category": "resource-leak"
+      }
+    ],
+    "Kept": [],
+    "Tokens": 11188,
+    "Seconds": 68.1549125,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 9.9561058,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "B08",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 28307,
+    "Seconds": 114.3908917,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 10.5216722,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B09",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "async",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 81530,
+    "Seconds": 180.000475,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "Unsafe",
+      "Unsafe",
+      "FailsOnHead",
+      "NoMutantKilled",
+      "Unsafe"
+    ],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.1519045,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B10",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Inventory.cs",
+        "Line": 23,
+        "Category": "concurrency"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Inventory.cs",
+        "Line": 21,
+        "Category": "concurrency",
+        "Source": "agent",
+        "Severity": "Critical"
+      }
+    ],
+    "Tokens": 31660,
+    "Seconds": 118.9201348,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "Regression"
+    ],
+    "Rejected": [],
+    "AnalyzerSeconds": 9.3624077,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B11",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 39,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Money.cs",
+        "Line": 39,
+        "Category": "null-safety\u002Bcorrectness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 30152,
+    "Seconds": 96.3571376,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "BugRevealing",
+      "BugRevealing"
+    ],
+    "Rejected": [
+      "Duplicate",
+      "Duplicate"
+    ],
+    "AnalyzerSeconds": 7.3605635,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B12",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Money.cs",
+        "Line": 21,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Money.cs",
+        "Line": 21,
+        "Category": "correctness\u002Berror-handling",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 36062,
+    "Seconds": 133.0436896,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "CompileError",
+      "BugRevealing"
+    ],
+    "Rejected": [
+      "Duplicate"
+    ],
+    "AnalyzerSeconds": 11.7471715,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B13",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 51,
+        "Category": "error-handling"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 51,
+        "Category": "error-handling",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 15485,
+    "Seconds": 36.1658342,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.3951587,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B14",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Account.cs",
+        "Line": 26,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Account.cs",
+        "Line": 26,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 12704,
+    "Seconds": 22.5377772,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.2517531,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B15",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/DateMath.cs",
+        "Line": 26,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/DateMath.cs",
+        "Line": 26,
+        "Category": "api-contract\u002Bcorrectness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 7762,
+    "Seconds": 25.5781343,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [
+      "Duplicate"
+    ],
+    "AnalyzerSeconds": 7.5250097,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B16",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 54,
+        "Category": "async"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 54,
+        "Category": "error-handling\u002Basync",
+        "Source": "analyzer\u002Bagent",
+        "Severity": "Medium"
+      }
+    ],
+    "Tokens": 10269,
+    "Seconds": 70.0456528,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [
+      "Duplicate"
+    ],
+    "AnalyzerSeconds": 7.9313967,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B17",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Inventory.cs",
+        "Line": 43,
+        "Category": "error-handling"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Inventory.cs",
+        "Line": 43,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 47623,
+    "Seconds": 135.1278284,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "BehaviorChange",
+      "BehaviorChange",
+      "FailsOnHead",
+      "Regression"
+    ],
+    "Rejected": [],
+    "AnalyzerSeconds": 6.8211706,
+    "StrictHits": 0,
+    "LooseHits": 1,
+    "TruePositives": 0,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B18",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Inventory.cs",
+        "Line": 35,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Inventory.cs",
+        "Line": 35,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 6845,
+    "Seconds": 26.4332676,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.9804381,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B19",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Account.cs",
+        "Line": 36,
+        "Category": "correctness"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Account.cs",
+        "Line": 36,
+        "Category": "correctness",
+        "Source": "agent",
+        "Severity": "High"
+      }
+    ],
+    "Tokens": 25772,
+    "Seconds": 40.0574482,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.9710278,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 1
+  },
+  {
+    "Id": "B20",
+    "Bugs": [
+      {
+        "File": "bench/Ledger/Statements.cs",
+        "Line": 60,
+        "Category": "security"
+      }
+    ],
+    "Kept": [
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 60,
+        "Category": "security",
+        "Source": "analyzer",
+        "Severity": "High"
+      },
+      {
+        "Path": "bench/Ledger/Statements.cs",
+        "Line": 59,
+        "Category": "null-safety",
+        "Source": "agent",
+        "Severity": "Medium"
+      }
+    ],
+    "Tokens": 57007,
+    "Seconds": 217.8119702,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [
+      "NoMutantKilled",
+      "FailsOnHead",
+      "NoMutantKilled",
+      "FailsOnHead",
+      "NoMutantKilled"
+    ],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.3740507,
+    "StrictHits": 1,
+    "LooseHits": 1,
+    "TruePositives": 1,
+    "LooseTruePositives": 2
+  },
+  {
+    "Id": "C01",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 8945,
+    "Seconds": 54.0177095,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.526486,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C02",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 9832,
+    "Seconds": 24.1382631,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 6.7096694,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C03",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 14830,
+    "Seconds": 64.8237982,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.0679304,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C04",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 11199,
+    "Seconds": 60.2589339,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 8.0596953,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C05",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 10333,
+    "Seconds": 43.5567797,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.0381227,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C06",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 25260,
+    "Seconds": 45.2204125,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 12.8916395,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C07",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 6041,
+    "Seconds": 29.3604282,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.1698396,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C08",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 21259,
+    "Seconds": 96.6094312,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.0036272,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C09",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 4920,
+    "Seconds": 31.6053996,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.2210242,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  },
+  {
+    "Id": "C10",
+    "Bugs": [],
+    "Kept": [],
+    "Tokens": 14360,
+    "Seconds": 53.946262,
+    "Provider": "nvidia",
+    "Error": null,
+    "TestVerdicts": [],
+    "Rejected": [],
+    "AnalyzerSeconds": 7.9173071,
+    "StrictHits": 0,
+    "LooseHits": 0,
+    "TruePositives": 0,
+    "LooseTruePositives": 0
+  }
+]
