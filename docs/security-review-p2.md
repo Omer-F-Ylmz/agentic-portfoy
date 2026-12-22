@@ -61,10 +61,28 @@ Sonuç (iki koşu): **0 uyarı**, yanıtların %100'ü 2xx, sunucu hatası yok.
 
 Bu boşluğu kapatmak için ZAP'ın yükleri MCP işleyicisine doğrudan veren bir fuzz testi eklendi (`tests/TrBiz.Tests/FuzzTests.cs`): 14 araç argümanı × 28 yük (SQLi, XSS, yol geçişi, SSRF/metadata URL'si, JNDI, şablon, CRLF, ShellShock, SSI, NUL/RTL karakterleri, aşırı sayılar, geçersiz tarihler, prompt injection metni) = 392 çağrı, uç yıl değerleri ve 8 bozuk JSON-RPC gövdesi. İlk koşu V-08'i buldu; düzeltme sonrası 13/13 yeşil.
 
-## 6. Kalan risk
+## 6. Bağımsız inceleme (22 Aralık 2026)
+
+Kodu görmemiş ayrı bir model oturumu (Opus, salt okuma) kritik ya da yüksek açık bulmadı; 4 orta, 5 düşük bulgu ve 5 işlev hatası çıkardı. Hepsi düzeltildi.
+
+| ID | Önem | Bulgu | Düzeltme |
+|---|---|---|---|
+| F-01 | YÜKSEK (işlev) | Konteyner imajında ICU ve saat dilimi verisi yoktu; para ve tarih araçları konteynerde **hiç çalışmıyordu**. CI yalnız `/health`'e baktığı için görülmemişti | `chiseled-extra` imaj; CI artık konteynerde gerçekten `calculate_vat` çağırıyor |
+| S-01 | ORTA | TCMB gövdesi yolda takılırsa o tarihli bütün istekler sonsuza dek bekliyordu | Gövde okuma da süreye bağlı, sayaçlı akışla en çok 2 MB |
+| S-02 | ORTA | Enjeksiyon sezen desen kötü niyetli metinde saniyelerce işlemci yiyordu | Sınırlı desen, zaman aşımı, süre testi |
+| S-03 | ORTA | `UNTRUSTED` sarmalı boşluk, görünmez karakter ve tam genişlik harflerle kapatılabiliyordu | Rastgele etiket, normalleştirme, kaynak adının da temizlenmesi |
+| S-04 | ORTA | Bulunamayan tarihler önbelleğe alınmıyor, tek istek TCMB'ye 9 istek doğurabiliyordu | Bulunamayanlar da önbellekte, sunucu genelinde TCMB istek tavanı |
+| S-05 – S-09 | DÜŞÜK | Bütçe muhasebesi, 401 yanıtların hız sınırına girmemesi, `Origin` denetimi, IPv6 ile sınır aşma, bozuk TCMB tarihinin hataya yansıması | Hepsi düzeltildi (`TRBIZ_ALLOWED_ORIGINS`, /64 sayım) |
+| F-02 – F-05 | ORTA–DÜŞÜK (işlev) | Efektif kur yoksa sessizce döviz kuru dönmesi, kısa IBAN'da hata, fatura tarihi açıklaması, paralel eval'de sağlayıcı adı | Hepsi düzeltildi |
+
+Bu inceleme V-03'teki "2 MB tavan" ve V-08'deki "hiçbir hata mesajı girdi içermez" ifadelerinin eksik olduğunu da gösterdi; ikisi de S-01 ve S-09 düzeltmesiyle doğru hâle geldi.
+
+**Sonradan taşınan düzeltme:** Nöbetçi'nin incelemesinde çıkan bir konu burada da vardı ve ortak kodla kapatıldı. Ters vekil artık ağ olarak da tanımlanır (`172.18.0.0/16`), tanımsız vekil günlüğe uyarı düşürür; konteyner imajı artık her sunucu adını kabul etmez, alan adı `AllowedHosts` ile verilir.
+
+## 7. Kalan risk
 
 - Yerel kullanım için API anahtarı isteğe bağlı; internete açılan her dağıtımda `TRBIZ_API_KEY` zorunlu tutulmalı (README'de).
 - Ücretsiz LLM katmanları istem verisini eğitimde kullanabilir; bu sunucu LLM çağırmaz, ancak eval/ajan tarafında gerçek müşteri verisi kullanılmamalı.
 - Tevkifat ve tatil tabloları mevzuat değiştikçe güncellenmeli; kaynaklar README'de.
 
-Not: Bu inceleme kodu yazan tarafından yapıldı; bağımsız bir denetim değildir.
+Not: 1-5. bölümleri kodu yazan taraf hazırladı; 6. bölüm ayrı bir model oturumunun işidir, insan sızma testi yerine geçmez.

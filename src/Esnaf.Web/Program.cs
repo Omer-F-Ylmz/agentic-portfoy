@@ -4,11 +4,11 @@ using Esnaf.Knowledge;
 using Esnaf.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
+using Omer.Web;
 
 if (args is ["hash-password", var pw])
 {
@@ -36,18 +36,8 @@ builder.Services.Configure<EsnafWebOptions>(o =>
     if (long.TryParse(c["ESNAF_DAILY_TOKENS"], out var daily) && daily > 0) o.DailyTokenBudget = daily;
 });
 
-var trustedProxies = (builder.Configuration["ESNAF_TRUSTED_PROXIES"] ?? "")
-    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-    .Select(System.Net.IPAddress.Parse)
-    .ToList();
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
-{
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.KnownIPNetworks.Clear();
-    o.KnownProxies.Clear();
-    foreach (var ip in trustedProxies) o.KnownProxies.Add(ip);
-    o.ForwardLimit = 1;
-});
+var proxy = ReverseProxy.Read(builder.Configuration, "ESNAF_TRUSTED_PROXIES");
+proxy.AddTo(builder.Services);
 if (builder.Configuration["ESNAF_KEYS_DIR"] is { Length: > 0 } keysDir)
     builder.Services.AddDataProtection().SetApplicationName("esnaf").PersistKeysToFileSystem(Directory.CreateDirectory(keysDir));
 
@@ -119,7 +109,7 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
-if (trustedProxies.Count > 0) app.UseForwardedHeaders();
+proxy.UseIn(app, cookies: true);
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {
     ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;

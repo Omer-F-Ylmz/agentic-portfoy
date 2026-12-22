@@ -1,9 +1,9 @@
 using System.Net;
 using System.Security.Cryptography;
-using Microsoft.AspNetCore.HttpOverrides;
 using System.Text;
 using System.Threading.RateLimiting;
 using ModelContextProtocol.AspNetCore;
+using Omer.Web;
 using TrBiz.Core;
 using TrBiz.Mcp;
 
@@ -27,18 +27,8 @@ builder.Services.AddTrBizCore();
 builder.Services.AddMcpServer(o => o.ServerInfo = ServerInfo.Implementation)
     .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<TrBizTools>();
-var trustedProxies = (builder.Configuration["TRBIZ_TRUSTED_PROXIES"] ?? "")
-    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-    .Select(IPAddress.Parse)
-    .ToList();
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
-{
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.KnownIPNetworks.Clear();
-    o.KnownProxies.Clear();
-    foreach (var ip in trustedProxies) o.KnownProxies.Add(ip);
-    o.ForwardLimit = 1;
-});
+var proxy = ReverseProxy.Read(builder.Configuration, "TRBIZ_TRUSTED_PROXIES");
+proxy.AddTo(builder.Services);
 var perMinute = builder.Configuration.GetValue("TRBIZ_RATE_LIMIT_PER_MINUTE", 60);
 builder.Services.AddRateLimiter(o =>
 {
@@ -55,7 +45,7 @@ var app = builder.Build();
 var apiKey = app.Configuration["TRBIZ_API_KEY"];
 var allowedOrigins = (app.Configuration["TRBIZ_ALLOWED_ORIGINS"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
 if (string.IsNullOrEmpty(apiKey)) app.Logger.LogWarning("TRBIZ_API_KEY tanımlı değil: /mcp adresine ulaşan herkes araçları kullanabilir. İnternete açmadan önce tanımlayın.");
-if (trustedProxies.Count > 0) app.UseForwardedHeaders();
+proxy.UseIn(app, cookies: false);
 
 app.Use(async (ctx, next) =>
 {

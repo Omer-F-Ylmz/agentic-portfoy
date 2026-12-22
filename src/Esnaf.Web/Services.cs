@@ -189,7 +189,7 @@ public sealed class ConversationStore(
     DailyTokenBudget daily)
 {
     private readonly ConcurrentDictionary<string, Conversation> _items = new();
-    private readonly ConcurrentDictionary<string, (int Count, DateTimeOffset Since)> _opened = new(StringComparer.Ordinal);
+    private readonly Omer.AgentKit.WindowCounter _opened = new(time, TimeSpan.FromHours(1), 10_000);
     private readonly EsnafWebOptions _o = options.Value;
 
     public int Count => _items.Count;
@@ -204,7 +204,7 @@ public sealed class ConversationStore(
             existing.LastUsed = now;
             return (id, existing);
         }
-        if (!MayOpen(client, now)) return null;
+        if (_opened.Add(client) > _o.ConversationsPerHour) return null;
         if (_items.Count >= _o.MaxConversations)
         {
             var oldest = _items.OrderBy(kv => kv.Value.LastUsed).Take(_items.Count - _o.MaxConversations + 1).Select(kv => kv.Key).ToList();
@@ -219,15 +219,6 @@ public sealed class ConversationStore(
         var newId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
         _items[newId] = conversation;
         return (newId, conversation);
-    }
-
-    private bool MayOpen(string client, DateTimeOffset now)
-    {
-        var hour = TimeSpan.FromHours(1);
-        var v = _opened.AddOrUpdate(client, (1, now), (_, old) => now - old.Since >= hour ? (1, now) : (old.Count + 1, old.Since));
-        if (_opened.Count > 10_000)
-            foreach (var kv in _opened.Where(kv => now - kv.Value.Since >= hour).ToList()) _opened.TryRemove(kv.Key, out _);
-        return v.Count <= _o.ConversationsPerHour;
     }
 
     public void Sweep()

@@ -10,7 +10,6 @@ COPY --from=build /out .
 COPY --from=build /src/samples/demo-kuafor /app/demo-docs
 COPY --from=build --chown=$APP_UID:$APP_UID /data /app/data
 ENV ASPNETCORE_URLS=http://+:8080 \
-    AllowedHosts=* \
     ESNAF_DB=/app/data/esnaf.db \
     ESNAF_KNOWLEDGE_DB=/app/data/knowledge.db \
     ESNAF_SEED_DOCS=/app/demo-docs \

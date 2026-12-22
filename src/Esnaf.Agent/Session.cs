@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -107,30 +106,14 @@ public sealed class VerificationGuard(TimeProvider time)
     public const int MaxPerPhone = 8;
     public const int MaxPerClient = 15;
     public static readonly TimeSpan Window = TimeSpan.FromHours(6);
-    private const int MaxKeys = 20_000;
-    private readonly ConcurrentDictionary<string, (int Count, DateTimeOffset Since)> _fails = new(StringComparer.Ordinal);
+    private readonly Omer.AgentKit.WindowCounter _fails = new(time, Window);
 
-    public bool IsLocked(string phone, string client) => Count("p:" + phone) >= MaxPerPhone || (client.Length > 0 && Count("c:" + client) >= MaxPerClient);
+    public bool IsLocked(string phone, string client) => _fails.Count("p:" + phone) >= MaxPerPhone || (client.Length > 0 && _fails.Count("c:" + client) >= MaxPerClient);
 
     public void Fail(string phone, string client)
     {
-        if (_fails.Count > MaxKeys) Sweep();
-        Add("p:" + phone);
-        if (client.Length > 0) Add("c:" + client);
-    }
-
-    private int Count(string key) => _fails.TryGetValue(key, out var v) && time.GetUtcNow() - v.Since < Window ? v.Count : 0;
-
-    private void Add(string key)
-    {
-        var now = time.GetUtcNow();
-        _fails.AddOrUpdate(key, (1, now), (_, v) => now - v.Since >= Window ? (1, now) : (v.Count + 1, v.Since));
-    }
-
-    private void Sweep()
-    {
-        var now = time.GetUtcNow();
-        foreach (var kv in _fails.Where(kv => now - kv.Value.Since >= Window).ToList()) _fails.TryRemove(kv.Key, out _);
+        _fails.Add("p:" + phone);
+        if (client.Length > 0) _fails.Add("c:" + client);
     }
 }
 

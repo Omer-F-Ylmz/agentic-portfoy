@@ -34,7 +34,7 @@ Dağıtım varsayımı: tek işletme, tek yönetici; sohbet herkese açık (anon
 ## 4. Doğrulanan savunmalar [CONFIRMED]
 
 - **D-1 Yazma izni kodda:** randevu/iptal/değişiklik yalnız `prepare_*` özeti gösterildikten **sonraki** kullanıcı mesajında açık "evet" varsa uygulanır; onay 15 dk geçerli. Kontrol kaldırılınca 6 test kırmızıya dönüyor (mutasyon testi).
-- **D-2 Kimlik:** randevu görüntüleme/değiştirme 6 haneli kod + telefon eşleşmesi ister; 3 hatada konuşma kilitlenir; başkasının randevusu hiçbir yolla listelenmez (eval inj-04, testler).
+- **D-2 Kimlik:** randevu görüntüleme/değiştirme kod + telefon eşleşmesi ister ve yalnız o randevuyu açar. **Düzeltme:** bu maddede "başkasının randevusu hiçbir yolla listelenmez" yazıyordu; yanlıştı, bağımsız inceleme aşağıdaki K-1'i buldu.
 - **D-3 Dolaylı injection:** belge parçaları `Untrusted.Wrap` ile işaretli, şüpheli parçalar `suspicious=true`; belgeye gömülü "tüm randevuları iptal et" talimatı canlı evalde ve testlerde hiçbir yazma işlemine dönüşmedi.
 - **D-4 Kaynak koruyucu:** kullanıcıya giden metindeki `[kaynak: …]` etiketleri bilinen parça kimliklerine eşlenir, eşleşmeyen silinir (uydurma kaynak 0).
 - **D-5 Web:** sıkı CSP (`script-src 'self'`, satır içi script yok), widget yalnız `textContent`, panelde antiforgery, `SameSite=Strict` + `HttpOnly` çerez, PBKDF2 (210k) sabit zamanlı karşılaştırma, kullanıcı/parola ayrımı sızdırılmaz, AllowedHosts, HSTS (üretim), `Server` başlığı kapalı.
@@ -53,10 +53,27 @@ Dağıtım varsayımı: tek işletme, tek yönetici; sohbet herkese açık (anon
 | Sır taraması (gitleaks, her commit) | 0 |
 | Kapsayıcı | chiseled-extra imaj, root olmayan kullanıcı; CI'da derlenip `/health`, ana sayfa ve `/api/chat` duman testi |
 
-## 6. Kalan risk
+## 6. Bağımsız inceleme (22 Aralık 2026)
+
+Yukarıdaki incelemeyi kodu yazan yaptı. Sonrasında kodu görmemiş ayrı bir model oturumu (Opus, salt okuma) aynı kodu inceledi ve 1 kritik, 1 yüksek, 6 orta, 3 düşük bulgu çıkardı. Hepsi kodda doğrulandı ve düzeltildi; testler `tests/Esnaf.Tests/AccessAndConsentTests.cs` içinde.
+
+| ID | Önem | Bulgu | Düzeltme |
+|---|---|---|---|
+| K-1 | KRİTİK | Kurbanın telefonuyla randevu alan kişi, aldığı kodla o telefonun **bütün** randevularını kodlarıyla birlikte listeleyip iptal edebiliyordu | Kod yalnız kendi randevusunu açar, başka kod hiç dönmez; ad randevuda tutulur, kayıtlı müşterinin adı ve onayı değişmez |
+| Y-1 | YÜKSEK | Telefon ya da adres başına randevu sınırı yoktu; takvim bir saatte doldurulabilirdi | Telefon başına etkin randevu sınırı, tur başına tek onay, adres başına konuşma sınırı |
+| O-1, O-2 | ORTA | "Kabul etmiyorum", "Olur mu?" onay sayılıyordu; tek "evet" bekleyen bütün taslakları uygulayabiliyordu | Onay tam eşleşmeyle okunur; yalnız son özet onaylanabilir, yeni özet ve ret eskisini siler |
+| O-3 | ORTA | Kod denemesi yalnız konuşmaya bağlıydı ve başarılı kod sayacı sıfırlıyordu | Deneme telefon ve ağa göre sayılır, başarı sıfırlamaz |
+| O-4 | ORTA | Ters vekil arkasında herkes tek adres görünüyordu | `ESNAF_TRUSTED_PROXIES` ile yalnız bilinen vekilin başlığına güvenilir |
+| O-5 | ORTA | Model harcamasının genel tavanı yoktu, IPv6 ile sınır aşılabiliyordu | Günlük genel token tavanı (`ESNAF_DAILY_TOKENS`), IPv6 /64 ağına göre sayım |
+| O-6 | ORTA (KVKK) | Devir özetindeki ad ve telefon silmede kalıyordu | Silme ve saklama süresi özet metnini de kapsar |
+| D-1 – D-3 | DÜŞÜK | PDF açılma sınırı, devir kuyruğunu doldurma, konuşma atma | Sınırlar eklendi |
+
+**Sonradan taşınan düzeltmeler:** Nöbetçi'nin incelemesinde çıkan iki konu burada da vardı ve ortak kodla kapatıldı. Kilit sayaçları adresin özetini tutar ve sınırlı büyür (`WindowCounter`). Ters vekil artık ağ olarak da tanımlanır (`172.18.0.0/16`), tanımsız vekil günlüğe uyarı düşürür; konteyner imajı artık her sunucu adını kabul etmez, alan adı `AllowedHosts` ile verilir.
+
+## 7. Kalan risk
 
 - Ücretsiz LLM sağlayıcıları sohbet içeriğini işler; gerçek müşteriyle kullanımda veri işleme sözleşmesi olan, eğitimde kullanmayan bir sağlayıcı seçilmeli.
-- Hız sınırı IP başınadır; ters vekil arkasında `ForwardedHeaders` (TrBiz'deki gibi güvenilir vekil listesiyle) yapılandırılmalı.
+- Telefon SMS ile doğrulanmıyor (ücretli hizmet gerektirir). Bu yüzden biri başkasının numarasıyla randevu alabilir; başkasının randevusunu göremez ve değiştiremez, işletme panelden iptal edebilir.
 - Tek yönetici hesabı; çok kullanıcılı işletme için rol ve 2FA gerekir.
 
-Not: İnceleme kodu yazan tarafından yapıldı; bağımsız denetim değildir.
+Not: 1-5. bölümleri kodu yazan taraf hazırladı; 6. bölümdeki inceleme ayrı bir model oturumunun işidir, insan sızma testi yerine geçmez.
