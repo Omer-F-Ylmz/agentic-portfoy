@@ -1,25 +1,25 @@
 @page "/admin/kvkk"
 @model PrivacyModel
 @{
-    ViewData["Title"] = "KVKK";
+    ViewData["Title"] = "Kişisel veriler";
 }
-<section class="card">
-    <h1>Kişisel veri talepleri</h1>
-    <p>Müşteri silme talebinde telefon numarasıyla eşleşen ad ve telefon anonimleştirilir, gelecek randevuları iptal edilir, devir kayıtlarındaki kişisel bilgiler temizlenir. Geçmiş randevuların tarih ve hizmet bilgisi istatistik için anonim kalır.</p>
+<section class="sayfa sol">
+    <h1>Bir müşteri “beni silin” derse</h1>
     @if (Model.Message is not null)
     {
-        <p class="ok" role="status">@Model.Message</p>
+        <p class="tamam" role="status">@Model.Message</p>
     }
-    <form method="post" asp-page-handler="Erase">
-        <label for="phone">Müşteri telefonu</label>
-        <input id="phone" name="Phone" inputmode="tel" autocomplete="off" required maxlength="20" />
-        <button type="submit" class="danger">Kişisel verileri sil</button>
+    <form method="post" asp-page-handler="Erase" class="alanlar">
+        <label for="phone">Müşterinin telefonu</label>
+        <input id="phone" name="Phone" type="tel" inputmode="tel" autocomplete="off" required maxlength="20" />
+        <button type="submit">Kişisel verilerini sil</button>
     </form>
+    <p>Adı ve telefonu silinir, gelecek randevuları iptal edilir, notlardaki kişisel bilgileri temizlenir. Geçmiş randevuların günü ve hizmeti isimsiz kalır.</p>
 </section>
-<section class="card">
-    <h2>Saklama süresi</h2>
-    <p>Son randevusundan bu yana 2 yıl geçen müşteriler uygulama her açıldığında otomatik anonimleştirilir. Hemen çalıştırmak için:</p>
+<section class="sayfa sag">
+    <h2 class="baslik">Eski kayıtlar</h2>
+    <p>Son randevusunun üstünden 2 yıl geçen müşterinin adı ve telefonu kendiliğinden silinir. Beklemeden çalıştırabilirsiniz.</p>
     <form method="post" asp-page-handler="Purge">
-        <button type="submit">Süresi dolanları anonimleştir</button>
+        <button type="submit" class="ikinci">Süresi dolanları şimdi sil</button>
     </form>
 </section>

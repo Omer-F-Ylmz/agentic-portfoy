@@ -374,13 +374,6 @@ public class ExposureTests
     public void Limits_count_the_network_of_an_ipv6_visitor(string address, string key) => Assert.Equal(key, ClientAddress.Key(IPAddress.Parse(address)));
 
     [Fact]
-    public async Task Offline_reply_is_readable_turkish()
-    {
-        var r = await new OfflineChatClient().GetResponseAsync("selam");
-        Assert.Equal("Asistan şu an çevrimdışı modda; randevu için salonu arayabilirsiniz.", r.Text);
-    }
-
-    [Fact]
     public void Pdf_that_unpacks_to_gigabytes_is_refused_before_parsing()
     {
         var path = Path.Combine(Path.GetTempPath(), $"esnaf-{Guid.NewGuid():N}.pdf");

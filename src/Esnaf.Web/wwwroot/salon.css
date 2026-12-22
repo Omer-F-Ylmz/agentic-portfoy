@@ -1,0 +1,64 @@
+@font-face { font-family: "Sofia"; src: url("fonts/sofia.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: "Sofia Dar"; src: url("fonts/sofia-dar.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+
+:root {
+  --duvar: #c4decb;
+  --sise: #12392f; --ruj: #a51d38; --pudra: #f6e4e6; --cerceve: #eeb0ba;
+  --ayna: #f5faf8; --yazi: #14302a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; color: var(--yazi); font: 400 1.0625rem/1.5 "Sofia", sans-serif; background: var(--duvar); }
+h1, h2, p, dl, dd { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--ruj); outline-offset: 3px; }
+.atla { position: absolute; left: -99rem; }
+.atla:focus { left: .75rem; top: .75rem; z-index: 3; background: #fff; padding: .6rem 1rem; }
+
+header { background: var(--sise); padding: .8rem clamp(.8rem, 3vw, 2rem); }
+h1 { width: fit-content; margin: 0 auto; background: var(--pudra); border: 3px solid var(--ruj); outline: 5px solid var(--pudra); padding: .2rem 1.6rem; line-height: 0; }
+h1 svg { height: clamp(3.1rem, 8vw, 4.6rem); width: auto; }
+h1 path { fill: var(--ruj); }
+
+main { max-width: 88rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.2rem) clamp(.8rem, 3vw, 2.2rem) 2.5rem; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(1.2rem, 3vw, 2.6rem); align-items: start; }
+
+.ayna { position: relative; padding: 34px; background: var(--cerceve); border-radius: 22px; box-shadow: 0 10px 0 -2px #d38f9b, 0 26px 26px -20px rgba(18, 57, 47, .55); }
+.ayna::before, .ayna::after { content: ""; position: absolute; pointer-events: none;
+ }
+.ayna::before { inset: 0 34px; background-position: 0 0, 0 100%; background-size: 54px 34px; background-repeat: round no-repeat;
+  background-image: var(--ampul), var(--ampul); }
+.ayna::after { inset: 34px 0; background-position: 0 0, 100% 0; background-size: 34px 54px; background-repeat: no-repeat round;
+  background-image: var(--ampul), var(--ampul); }
+.ayna { --ampul: radial-gradient(circle, #fffdf0 0 5.5px, #f3c35a 6px 8px, #c98a92 8.6px 10px, transparent 10.6px); }
+.ayna:has(.bekliyor)::before { animation: ampul 1.2s ease-in-out infinite; }
+.ayna:has(.bekliyor)::after { animation: ampul 1.2s ease-in-out .3s infinite; }
+@keyframes ampul { 50% { filter: brightness(.74) saturate(.6); } }
+.ayna .esnaf-widget { height: clamp(27rem, calc(100vh - 15.5rem), 46rem); background: linear-gradient(118deg, var(--ayna) 0 38%, #fff 38.2% 52%, var(--ayna) 52.2%); }
+
+.pano { background: #17201d; color: #f7f7f2; padding: 1.2rem 1.4rem 1.3rem; border: 10px solid #7a4a26; box-shadow: 0 14px 18px -14px rgba(18, 57, 47, .6); }
+.pano h2 { font: 700 1.9rem/1 "Sofia Dar", sans-serif; text-align: center; margin-bottom: .7rem; }
+.pano dl { font: 600 1.42rem/1.62 "Sofia Dar", sans-serif; letter-spacing: .02em; background: repeating-linear-gradient(transparent 0 calc(1.62em - 1px), #33403b calc(1.62em - 1px) 1.62em); }
+.pano dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.pano dd { font-variant-numeric: tabular-nums lining-nums; color: #ffd98a; }
+.pano p { margin-top: .8rem; font-size: 1rem; color: #cdd6d1; }
+.bilgi { margin-top: 1.6rem; padding: 0 .3rem; }
+.bilgi h2 { font: 700 1.35rem/1.2 "Sofia Dar", sans-serif; }
+.bilgi p + h2 { margin-top: .9rem; }
+.bilgi p:last-child { margin-top: .9rem; }
+.bilgi a { display: inline-block; padding: .4rem 0; }
+
+@media (max-width: 62rem) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .duvar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; align-items: start; }
+  .bilgi { margin-top: 0; }
+}
+@media (max-width: 40rem) {
+  main { padding-left: .5rem; padding-right: .5rem; }
+  .ayna { padding: 24px; border-radius: 16px; }
+  .ayna { --ampul: radial-gradient(circle, #fffdf0 0 3.5px, #f3c35a 4px 5.5px, #c98a92 6px 7px, transparent 7.6px); }
+  .ayna::before { inset: 0 24px; background-size: 44px 24px; }
+  .ayna::after { inset: 24px 0; background-size: 24px 44px; }
+  .ayna .esnaf-widget { height: clamp(26rem, calc(100vh - 11rem), 40rem); }
+  .duvar { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .ayna:has(.bekliyor)::before, .ayna:has(.bekliyor)::after { animation: none; } }

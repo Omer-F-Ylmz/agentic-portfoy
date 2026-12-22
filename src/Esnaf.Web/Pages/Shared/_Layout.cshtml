@@ -1,28 +1,33 @@
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string? Current(string p) => path.TrimEnd('/').Equals(p, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>@ViewData["Title"] · Esnaf Asistanı</title>
+    <title>@ViewData["Title"], Makas &amp; Fön</title>
+    <link rel="icon" href="/makas.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/admin.css" />
 </head>
 <body>
-    <header class="top">
-        <a class="brand" href="/admin">Esnaf Asistanı · Yönetim</a>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <nav aria-label="Yönetim menüsü">
-                <a href="/admin">Randevular</a>
-                <a href="/admin/docs">Belgeler</a>
-                <a href="/admin/kvkk">KVKK</a>
-                <form method="post" asp-page="/Admin/Logout" class="inline">
-                    <button type="submit" class="link">Çıkış</button>
-                </form>
+    <a class="atla" href="#main">İçeriğe geç</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <header class="ayrac">
+            <nav aria-label="Defter">
+                <a href="/admin" aria-current="@Current("/admin")">Randevular</a>
+                <a href="/admin/docs" aria-current="@Current("/admin/docs")">Belgeler</a>
+                <a href="/admin/kvkk" aria-current="@Current("/admin/kvkk")">Kişisel veriler</a>
             </nav>
-        }
-    </header>
-    <main id="main">
+            <form method="post" asp-page="/Admin/Logout">
+                <button type="submit" class="yalin">Defteri kapat</button>
+            </form>
+        </header>
+    }
+    <main id="main" class="defter @ViewData["Defter"]">
         @RenderBody()
     </main>
 </body>

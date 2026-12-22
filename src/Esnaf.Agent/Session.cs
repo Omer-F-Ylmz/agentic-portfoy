@@ -24,9 +24,17 @@ public sealed record PendingAction(
     string? Phone = null,
     string? Code = null)
 {
+    /// <summary>The same summary in rows, for a page that shows a card instead of a sentence.</summary>
+    public IReadOnlyList<CardLine> Lines { get; init; } = [];
+
     /// <summary>What the reply must mention for the visitor to have seen this action: service, staff, day and hour.</summary>
     public IReadOnlyList<string> KeyFacts { get; init; } = [];
 }
+
+public sealed record CardLine(string Label, string Value);
+
+/// <summary>What waits for a yes ("onay") or was just done ("oldu"). It is made from the action itself, never from the model's words.</summary>
+public sealed record ReplyCard(string Kind, string Title, IReadOnlyList<CardLine> Lines, string? Code = null);
 
 public sealed class EsnafSession(int businessId, string clientKey = "")
 {
@@ -56,6 +64,13 @@ public sealed class EsnafSession(int businessId, string clientKey = "")
     /// <summary>What was really booked, changed or cancelled in this turn, in words for the visitor.</summary>
     public string? Applied { get; private set; }
 
+    private ReplyCard? _done;
+
+    /// <summary>The card that belongs to the last reply, if it asked for a yes or carried one out.</summary>
+    public ReplyCard? Card => _done ?? (ShownTurn == Turn && _pending.Values.FirstOrDefault() is { } p
+        ? new ReplyCard("onay", p.Kind switch { PendingKind.Book => "Randevu", PendingKind.Cancel => "Randevu iptali", _ => "Saat değişikliği" }, p.Lines)
+        : null);
+
     /// <summary>True once this conversation has made or looked up a real appointment, so that talk about one can be true.</summary>
     public bool KnowsAppointment { get; set; }
 
@@ -71,6 +86,7 @@ public sealed class EsnafSession(int businessId, string clientKey = "")
         LastUserMessage = userMessage;
         SummaryRequested = false;
         Applied = null;
+        _done = null;
         if (Consent.IsRefusal(userMessage)) ClearPending();
     }
 
@@ -85,7 +101,7 @@ public sealed class EsnafSession(int businessId, string clientKey = "")
         return p;
     }
 
-    public void SetApplied(string message) => (Applied, KnowsAppointment) = (message, true);
+    public void SetApplied(string message, ReplyCard card) => (Applied, KnowsAppointment, _done) = (message, true, card);
 
     public void ClearPending()
     {

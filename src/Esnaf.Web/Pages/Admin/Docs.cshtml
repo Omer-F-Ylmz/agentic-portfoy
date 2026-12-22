@@ -3,36 +3,43 @@
 @{
     ViewData["Title"] = "Belgeler";
 }
-<section class="card">
-    <h1>Bilgi belgeleri</h1>
-    <p>Asistan yalnız buradaki belgelere dayanarak cevap verir. Desteklenen: .md, .txt, .pdf (en fazla 5 MB).</p>
-    @if (Model.Message is not null)
-    {
-        <p class="@(Model.IsError ? "error" : "ok")" role="status">@Model.Message</p>
-    }
-    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
-        <label for="file">Belge seç</label>
-        <input id="file" name="file" type="file" accept=".md,.txt,.pdf" required />
-        <button type="submit">Yükle</button>
-    </form>
-</section>
-<section class="card">
-    <h2>Yüklü belgeler</h2>
-    <table>
-        <thead><tr><th scope="col">Belge</th><th scope="col">Parça</th><th scope="col">Şüpheli</th><th scope="col"><span class="sr">İşlem</span></th></tr></thead>
+<section class="sayfa sol">
+    <h1>Asistanın okuduğu belgeler</h1>
+    <table class="satirlar belge">
+        <colgroup><col><col><col></colgroup>
+        <thead class="sr"><tr><th scope="col">Belge</th><th scope="col">Bölüm</th><th scope="col">İşlem</th></tr></thead>
         <tbody>
             @foreach (var s in Model.Sources)
             {
                 <tr>
-                    <td>@s.Source</td><td>@s.Chunks</td><td>@(s.Suspicious > 0 ? $"{s.Suspicious} parça" : "—")</td>
+                    <td class="yazi">@s.Source</td>
+                    <td class="ince">@s.Chunks bölüm@(s.Suspicious > 0 ? $", {s.Suspicious} tanesi şüpheli" : "")</td>
                     <td>
                         <form method="post" asp-page-handler="Delete">
                             <input type="hidden" name="source" value="@s.Source" />
-                            <button type="submit" class="danger" aria-label="@s.Source belgesini sil">Sil</button>
+                            <button type="submit" class="ciz" aria-label="@s.Source belgesini sil">Sil</button>
                         </form>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+    @if (Model.Sources.Count == 0)
+    {
+        <p class="bos">Belge yok. Asistan şu an hiçbir soruya bilgi veremez.</p>
+    }
+</section>
+<section class="sayfa sag">
+    <h2 class="baslik">Yeni belge</h2>
+    @if (Model.Message is not null)
+    {
+        <p class="@(Model.IsError ? "hata" : "tamam")" role="status">@Model.Message</p>
+    }
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="alanlar">
+        <label for="file">Fiyat listesi, çalışma saatleri, kurallar</label>
+        <input id="file" name="file" type="file" accept=".md,.txt,.pdf" required />
+        <button type="submit">Yükle</button>
+    </form>
+    <p>Asistan yalnız bu belgelere dayanarak cevap verir ve hangisinden okuduğunu söyler. Olmayan bilgiyi uydurmaz, size not bırakır.</p>
+    <p>.md, .txt ya da .pdf; en fazla 5 MB. İçinde asistana komut vermeye çalışan bir bölüm varsa “şüpheli” diye işaretlenir ve komutu uygulanmaz.</p>
 </section>

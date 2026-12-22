@@ -119,7 +119,8 @@ public sealed class RetentionWorker(PrivacyService privacy, TimeProvider time, I
 
 public static class PasswordHash
 {
-    public const int Iterations = 210_000;
+    /// <summary>In the browser demo the only person who could steal the hash is the one who chose the password.</summary>
+    public static int Iterations { get; } = OperatingSystem.IsBrowser() ? 500 : 210_000;
 
     public static string Create(string password)
     {
@@ -132,7 +133,7 @@ public static class PasswordHash
     {
         var dummy = "pbkdf2$" + Iterations + "$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         var parts = (stored ?? dummy).Split('$');
-        if (parts.Length != 4 || parts[0] != "pbkdf2" || !int.TryParse(parts[1], out var iter) || iter < 100_000) parts = dummy.Split('$');
+        if (parts.Length != 4 || parts[0] != "pbkdf2" || !int.TryParse(parts[1], out var iter) || iter < Math.Min(Iterations, 100_000)) parts = dummy.Split('$');
         byte[] salt, expected;
         try
         {
@@ -253,22 +254,4 @@ public static class Startup
             log.LogInformation("Demo belgeler yüklendi: {Count} parça", knowledge.Base.Count);
         }
     }
-}
-
-public sealed class OfflineChatClient : IChatClient
-{
-    public const string Reply = "Asistan şu an çevrimdışı modda; randevu için salonu arayabilirsiniz.";
-
-    public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)));
-
-    public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        await Task.Yield();
-        yield return new ChatResponseUpdate(ChatRole.Assistant, Reply);
-    }
-
-    public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-    public void Dispose() { }
 }

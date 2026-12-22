@@ -2,18 +2,18 @@
 @model LoginModel
 @{
     ViewData["Title"] = "Giriş";
+    ViewData["Defter"] = "kapak";
 }
-<section class="card narrow">
-    <h1>Yönetim girişi</h1>
-    @if (Model.Failed)
-    {
-        <p class="error" role="alert">Kullanıcı adı ya da parola hatalı.</p>
-    }
-    <form method="post">
-        <label for="username">Kullanıcı adı</label>
-        <input id="username" name="Username" autocomplete="username" required maxlength="64" />
-        <label for="password">Parola</label>
-        <input id="password" name="Password" type="password" autocomplete="current-password" required maxlength="128" />
-        <button type="submit">Giriş yap</button>
-    </form>
-</section>
+<h1>Randevu defteri</h1>
+<p>Makas &amp; Fön Kuaför</p>
+@if (Model.Failed)
+{
+    <p class="hata" role="alert">Kullanıcı adı ya da parola hatalı.</p>
+}
+<form method="post" class="alanlar">
+    <label for="username">Kullanıcı adı</label>
+    <input id="username" name="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" />
+    <label for="password">Parola</label>
+    <input id="password" name="Password" type="password" autocomplete="current-password" required maxlength="128" />
+    <button type="submit">Defteri aç</button>
+</form>

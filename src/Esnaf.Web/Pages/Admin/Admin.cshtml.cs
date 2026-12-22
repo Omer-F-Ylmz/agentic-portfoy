@@ -42,13 +42,15 @@ public sealed class LogoutModel : PageModel
     }
 }
 
-public sealed record AppointmentRow(int Id, string When, string Service, string Staff, string Customer, string Phone, string Code);
+public sealed record AppointmentRow(int Id, string At, string Until, string Service, string Staff, string Customer, string Phone, string Code);
+
+public sealed record BookDay(string Date, string Weekday, string? Near, IReadOnlyList<AppointmentRow> Rows);
 
 public sealed class IndexModel(Func<EsnafDb> dbFactory, TimeProvider time) : PageModel
 {
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
     private static readonly System.Globalization.CultureInfo Tr = new("tr-TR");
-    public IReadOnlyList<AppointmentRow> Appointments { get; private set; } = [];
+    public IReadOnlyList<BookDay> Days { get; private set; } = [];
     public IReadOnlyList<Handoff> Handoffs { get; private set; } = [];
 
     public async Task OnGetAsync(CancellationToken ct)
@@ -59,9 +61,10 @@ public sealed class IndexModel(Func<EsnafDb> dbFactory, TimeProvider time) : Pag
         var list = await db.Appointments.AsNoTracking().Include(a => a.Service).Include(a => a.Staff).Include(a => a.Customer)
             .Where(a => a.Status == AppointmentStatus.Booked && a.StartUtc >= now && a.StartUtc < until)
             .ToListAsync(ct);
-        Appointments = list.OrderBy(a => a.StartUtc).Select(a => new AppointmentRow(
-            a.Id, TimeZoneInfo.ConvertTime(a.StartUtc, Zone).ToString("dd MMM ddd HH:mm", Tr), a.Service!.Name, a.Staff!.Name,
-            a.ContactName ?? a.Customer!.Name, a.Customer!.Phone, a.Code)).ToList();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Zone).DateTime);
+        Days = list.OrderBy(a => a.StartUtc).GroupBy(a => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(a.StartUtc, Zone).DateTime)).Select(g => new BookDay(
+            g.Key.ToString("d MMMM", Tr), g.Key.ToString("dddd", Tr), (g.Key.DayNumber - today.DayNumber) switch { 0 => "bugün", 1 => "yarın", _ => null },
+            [.. g.Select(a => new AppointmentRow(a.Id, Clock(a.StartUtc), Clock(a.EndUtc), a.Service!.Name, a.Staff!.Name, a.ContactName ?? a.Customer!.Name, a.Customer!.Phone, a.Code))])).ToList();
         var handoffs = await db.Handoffs.AsNoTracking().Where(h => h.ResolvedAtUtc == null).ToListAsync(ct);
         Handoffs = handoffs.OrderByDescending(h => h.CreatedAtUtc).ToList();
     }
@@ -86,6 +89,11 @@ public sealed class IndexModel(Func<EsnafDb> dbFactory, TimeProvider time) : Pag
         await db.SaveChangesAsync(ct);
         return RedirectToPage();
     }
+
+    private static string Clock(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Zone).ToString("HH:mm", Tr);
+
+    /// <summary>"0555 111 22 33": how the number is written on paper.</summary>
+    public static string Spoken(string? e164) => e164 is ['+', '9', '0', ..] && e164.Length == 13 ? $"0{e164[3..6]} {e164[6..9]} {e164[9..11]} {e164[11..]}" : e164 ?? "";
 
     public static string When(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, Zone).ToString("dd MMM HH:mm", Tr);
 }

@@ -3,24 +3,29 @@
 @{
     ViewData["Title"] = "Randevular";
 }
-<section class="card">
-    <h1>Yaklaşan randevular (14 gün)</h1>
-    @if (Model.Appointments.Count == 0)
+<section class="sayfa sol">
+    <h1>Yaklaşan randevular</h1>
+    @if (Model.Days.Count == 0)
     {
-        <p>Yaklaşan randevu yok.</p>
+        <p class="bos">Önümüzdeki 14 gün boş. Müşteri sohbette “evet” deyince randevu buraya yazılır.</p>
     }
-    else
+    @foreach (var d in Model.Days)
     {
-        <table>
-            <thead><tr><th scope="col">Zaman</th><th scope="col">Hizmet</th><th scope="col">Personel</th><th scope="col">Müşteri</th><th scope="col">Telefon</th><th scope="col">Kod</th><th scope="col"><span class="sr">İşlem</span></th></tr></thead>
+        <h2 class="gun">@d.Date <span>@d.Weekday@(d.Near is null ? "" : ", " + d.Near)</span></h2>
+        <table class="satirlar">
+            <colgroup><col><col><col><col><col></colgroup>
+            <thead class="sr"><tr><th scope="col">Saat</th><th scope="col">Müşteri</th><th scope="col">Hizmet</th><th scope="col">Kod ve telefon</th><th scope="col">İşlem</th></tr></thead>
             <tbody>
-                @foreach (var a in Model.Appointments)
+                @foreach (var a in d.Rows)
                 {
-                    <tr>
-                        <td>@a.When</td><td>@a.Service</td><td>@a.Staff</td><td>@a.Customer</td><td>@a.Phone</td><td>@a.Code</td>
+                    <tr data-kod="@a.Code">
+                        <th scope="row"><time>@a.At</time><span class="bitis">@a.Until</span></th>
+                        <td class="yazi">@a.Customer</td>
+                        <td class="yazi is">@a.Service <span class="usta">@a.Staff</span></td>
+                        <td class="ince"><span>@a.Code</span> <a href="tel:@a.Phone">@IndexModel.Spoken(a.Phone)</a></td>
                         <td>
                             <form method="post" asp-page-handler="Cancel" asp-route-id="@a.Id">
-                                <button type="submit" class="danger" aria-label="@a.Customer randevusunu iptal et">İptal</button>
+                                <button type="submit" class="ciz" aria-label="İptal et: @a.Customer, @a.At">İptal et</button>
                             </form>
                         </td>
                     </tr>
@@ -29,23 +34,27 @@
         </table>
     }
 </section>
-<section class="card">
-    <h2>İnsana devredilen talepler</h2>
+<section class="sayfa sag">
+    <h2 class="baslik">Size bırakılan notlar</h2>
     @if (Model.Handoffs.Count == 0)
     {
-        <p>Bekleyen talep yok.</p>
+        <p class="bos">Not yok. Şikâyet, iade ve sağlık soruları asistanda kalmaz, buraya düşer.</p>
     }
     else
     {
-        <p class="hint">Bu metinleri ziyaretçi yazdırdı ve kimliği doğrulanmadı. Numarayı aramadan önce müşteri kaydınızla karşılaştırın.</p>
-        <ul class="handoffs">
+        <p class="uyari">Bu metinleri ziyaretçi yazdırdı ve kimliği doğrulanmadı. Aramadan önce numarayı kaydınızla karşılaştırın.</p>
+        <ul class="notlar">
             @foreach (var h in Model.Handoffs)
             {
                 <li>
-                    <p><strong>@h.Reason</strong> · @IndexModel.When(h.CreatedAtUtc) · @(h.CustomerName ?? "isimsiz") @(h.Phone ?? "")</p>
-                    <p>@h.Summary</p>
+                    <h3>@h.Reason</h3>
+                    <p class="kim">@(h.CustomerName ?? "İsim vermedi")@if (h.Phone is { } p)
+                    {
+                        <text>, </text><a href="tel:@p">@IndexModel.Spoken(p)</a>
+                    }<time>@IndexModel.When(h.CreatedAtUtc)</time></p>
+                    <p class="metin">@h.Summary</p>
                     <form method="post" asp-page-handler="Resolve" asp-route-id="@h.Id">
-                        <button type="submit">Çözüldü</button>
+                        <button type="submit" class="ciz">Hallettim</button>
                     </form>
                 </li>
             }

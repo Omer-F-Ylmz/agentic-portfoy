@@ -113,7 +113,10 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         var local = available.First(s => s.StartUtc == startUtc).StartLocal;
         var summary = $"{service.Name} · {staff.Name} · {local.ToString("dd MMMM yyyy dddd HH:mm", Tr)} · {service.PriceTry.ToString("N0", Tr)} TL · {name} ({TrPhone.Mask(normalized)}). " +
                       "Onaylarsanız randevunuz oluşturulur ve adınız ile telefonunuzun yalnız randevu yönetimi için işlenmesine (KVKK aydınlatma metni) onay vermiş olursunuz.";
-        var p = session.AddPending(id => new PendingAction(id, PendingKind.Book, session.Turn, time.GetUtcNow() + PendingLifetime, summary, serviceId, staffId, startUtc, name, normalized) { KeyFacts = Facts(service.Name, staff.Name, startUtc) });
+        var p = session.AddPending(id => new PendingAction(id, PendingKind.Book, session.Turn, time.GetUtcNow() + PendingLifetime, summary, serviceId, staffId, startUtc, name, normalized) {
+            KeyFacts = Facts(service.Name, staff.Name, startUtc),
+            Lines = [new("Hizmet", service.Name), new("Kiminle", staff.Name), new("Gün", local.ToString("d MMMM dddd", Tr)), new("Saat", local.ToString("HH:mm", Tr)), new("Ücret", service.PriceTry.ToString("N0", Tr) + " TL"), new("Ad", name)],
+        });
         return new PendingResult("needs_confirmation", p.Id, summary + " Kullanıcıya bu özeti gösterip açık onay isteyin.");
     }
 
@@ -126,7 +129,10 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
             session.KnowsAppointment = true;
             if (a.Status == AppointmentStatus.Cancelled) return new PendingResult("noop", null, "Bu randevu zaten iptal edilmiş.");
             var summary = $"İptal: {a.Service!.Name} · {a.Staff!.Name} · {Local(a.StartUtc)}.";
-            var p = session.AddPending(id => new PendingAction(id, PendingKind.Cancel, session.Turn, time.GetUtcNow() + PendingLifetime, summary, Code: a.Code, Phone: a.Customer!.Phone) { KeyFacts = Facts(a.Service!.Name, a.Staff!.Name, a.StartUtc) });
+            var p = session.AddPending(id => new PendingAction(id, PendingKind.Cancel, session.Turn, time.GetUtcNow() + PendingLifetime, summary, Code: a.Code, Phone: a.Customer!.Phone) {
+                KeyFacts = Facts(a.Service!.Name, a.Staff!.Name, a.StartUtc),
+                Lines = [new("Hizmet", a.Service!.Name), new("Kiminle", a.Staff!.Name), new("Gün ve saat", Local(a.StartUtc))],
+            });
             return new PendingResult("needs_confirmation", p.Id, summary + " Kullanıcıdan açık onay isteyin.");
         }
         catch (BookingException e) when (e.Error == BookingError.NotFound)
@@ -161,7 +167,10 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
             if (start <= time.GetUtcNow())
                 return new PendingResult("invalid", null, "Yeni saat geçmişte kalıyor; randevunun tarihini kontrol edin.");
             var summary = $"Değişiklik: {a.Service!.Name} · {Local(a.StartUtc)} → {Local(start)}.";
-            var p = session.AddPending(id => new PendingAction(id, PendingKind.Reschedule, session.Turn, time.GetUtcNow() + PendingLifetime, summary, a.ServiceId, staffId ?? a.StaffMemberId, start, Code: a.Code, Phone: a.Customer!.Phone) { KeyFacts = Facts(a.Service!.Name, null, start) });
+            var p = session.AddPending(id => new PendingAction(id, PendingKind.Reschedule, session.Turn, time.GetUtcNow() + PendingLifetime, summary, a.ServiceId, staffId ?? a.StaffMemberId, start, Code: a.Code, Phone: a.Customer!.Phone) {
+                KeyFacts = Facts(a.Service!.Name, null, start),
+                Lines = [new("Hizmet", a.Service!.Name), new("Eski saat", Local(a.StartUtc)), new("Yeni saat", Local(start))],
+            });
             return new PendingResult("needs_confirmation", p.Id, summary + " Kullanıcıdan açık onay isteyin.");
         }
         catch (BookingException e) when (e.Error == BookingError.NotFound)
@@ -194,13 +203,13 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
                 case PendingKind.Book:
                     var customer = await booking.UpsertCustomerAsync(session.BusinessId, p.Name!, p.Phone!, kvkkConsent: true, CancellationToken.None);
                     var a = await booking.BookAsync(new BookingRequest(session.BusinessId, p.ServiceId!.Value, p.StaffId!.Value, p.StartUtc!.Value, customer.Id, p.Name), CancellationToken.None);
-                    return Applied("booked", $"Randevunuz oluşturuldu. Randevu kodunuz: {a.Code}\n\n{p.Summary.Split(". Onaylarsanız")[0]}\n\nİptal ya da değişiklik için bu kodu ve telefonunuzu yazmanız yeter.");
+                    return Applied("booked", $"Randevunuz oluşturuldu. Randevu kodunuz: {a.Code}\n\n{p.Summary.Split(". Onaylarsanız")[0]}\n\nİptal ya da değişiklik için bu kodu ve telefonunuzu yazmanız yeter.", new ReplyCard("oldu", "Randevunuz alındı", p.Lines, a.Code));
                 case PendingKind.Cancel:
                     await booking.CancelAsync(session.BusinessId, p.Code!, p.Phone!, CancellationToken.None);
-                    return Applied("cancelled", "Randevunuz iptal edildi.");
+                    return Applied("cancelled", "Randevunuz iptal edildi.", new ReplyCard("oldu", "Randevunuz iptal edildi", p.Lines));
                 default:
                     var r = await booking.RescheduleAsync(session.BusinessId, p.Code!, p.Phone!, p.StartUtc!.Value, p.StaffId, CancellationToken.None);
-                    return Applied("rescheduled", $"Randevunuz {Local(r.StartUtc)} saatine alındı. Randevu kodunuz aynı: {r.Code}");
+                    return Applied("rescheduled", $"Randevunuz {Local(r.StartUtc)} saatine alındı. Randevu kodunuz aynı: {r.Code}", new ReplyCard("oldu", "Saatiniz değişti", p.Lines, r.Code));
             }
         }
         catch (BookingException e)
@@ -212,9 +221,9 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
     /// <summary>What a customer reads instead of a file name.</summary>
     public string? SourceTitle(string id) => knowledge.Chunks.FirstOrDefault(c => c.Id == id)?.Heading.Split(" > ")[^1] is { Length: > 0 } heading ? heading : null;
 
-    private ToolMessage Applied(string status, string message)
+    private ToolMessage Applied(string status, string message, ReplyCard card)
     {
-        session.SetApplied(message);
+        session.SetApplied(message, card);
         return new ToolMessage(status, message);
     }
 
