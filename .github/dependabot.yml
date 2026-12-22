@@ -7,6 +7,10 @@ updates:
     # A release that turns out to be malicious is usually pulled within days.
     cooldown:
       default-days: 7
+    # One pull request: codeql init and analyze must move together.
+    groups:
+      all:
+        patterns: ["*"]
   - package-ecosystem: nuget
     directory: /
     schedule:
