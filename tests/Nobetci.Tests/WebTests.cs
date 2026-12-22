@@ -621,12 +621,26 @@ public class PanelWorkTests
         Assert.Contains("Dönem henüz bitmedi; sayılar 21.12.2026 itibarıyladır.", html, StringComparison.Ordinal);
         Assert.Contains("Dönem henüz başlamadı", await c.Do("/panel/rapor", "/panel/rapor", ("period", "2027-01")), StringComparison.Ordinal);
         Assert.Contains("Dönem yyyy-AA", await c.Do("/panel/rapor", "/panel/rapor", ("period", "aralık")), StringComparison.Ordinal);
-        Assert.Contains("hepsi yerinde ve değişmemiş", await c.Html("/panel/kayitlar"), StringComparison.Ordinal);
+        var log = await c.Html("/panel/kayitlar");
+        Assert.Contains("hepsi yerinde ve değişmemiş", log, StringComparison.Ordinal);
+        Assert.Contains("<td>Rapor yazıldı</td>", log, StringComparison.Ordinal);
         var lines = (await (await c.GetAsync("/panel/kayitlar?handler=Download")).Content.ReadAsStringAsync()).Trim().Split('\n');
         await using var db = h.Db();
         Assert.Equal(await db.Audit.CountAsync(), lines.Length);
         await db.Database.ExecuteSqlRawAsync("DROP TRIGGER audit_no_update; UPDATE Audit SET Actor = 'baskasi' WHERE Seq = 3");
         Assert.Contains("3. satırda bozuk", await c.Html("/panel/kayitlar"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_action_that_is_recorded_has_a_name_for_the_reader()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "AgentKit.slnx"))) root = root.Parent!;
+        var actions = Directory.EnumerateDirectories(Path.Combine(root.FullName, "src"), "Nobetci.*")
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "AuditAsync\\(\"([a-z.]+)\"").Select(m => m.Groups[1].Value)).Distinct().ToList();
+        Assert.True(actions.Count > 30, $"{actions.Count} işlem bulundu");
+        Assert.DoesNotContain(actions, a => Labels.OfAction(a) == a);
     }
 
     [Fact]

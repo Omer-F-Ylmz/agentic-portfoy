@@ -16,12 +16,12 @@ else
 <p class="hint">Bu özeti rapora ya da karar defterine yazarsanız, o güne kadarki kayıtların sonradan değiştirilmediği her zaman gösterilebilir.</p>
 <p><a href="/panel/kayitlar?handler=Download">Bütün kayıtları indir</a></p>
 <div class="scroll" role="group" aria-label="Tablo" tabindex="0">
-    <table>
+    <table class="log">
         <thead><tr><th class="num">Sıra</th><th>Tarih</th><th>Kim</th><th>Ne</th><th>Ayrıntı</th></tr></thead>
         <tbody>
             @foreach (var e in Model.Entries)
             {
-                <tr><td class="num">@e.Seq</td><td>@LogModel.Day(e.AtUtc)</td><td>@LogModel.Who(e.Actor)</td><td>@e.Action</td><td class="code small">@e.Data</td></tr>
+                <tr><td class="num">@e.Seq</td><td>@LogModel.Day(e.AtUtc)</td><td>@LogModel.Who(e.Actor)</td><td>@Labels.OfAction(e.Action)</td><td class="code small">@e.Data</td></tr>
             }
         </tbody>
     </table>

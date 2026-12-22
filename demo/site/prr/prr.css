@@ -39,6 +39,7 @@ select { background: #fff; color: var(--is); border: 2px solid var(--is); border
 .ust { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; color: #fff; min-height: 2.75rem; }
 .ust p { flex: 1 1 18rem; font-weight: 600; }
 .ust button { background: #fff; color: var(--is); border-color: #fff; }
+.ust button:hover:not(:disabled) { background: #ffd98a; border-color: #ffd98a; }
 .secim { display: none; font-weight: 700; }
 
 .prova { position: relative; padding-top: 2.5rem; outline-offset: -2px; }

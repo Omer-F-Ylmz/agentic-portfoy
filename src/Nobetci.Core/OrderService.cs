@@ -247,6 +247,22 @@ public sealed class OrderService(NobetciStore store)
 
 public static class Labels
 {
+    private static readonly Dictionary<string, string> Actions = new(StringComparer.Ordinal)
+    {
+        ["login"] = "Giriş yaptı", ["login.failed"] = "Hatalı giriş denemesi",
+        ["message.received"] = "Bildirim geldi", ["message.joined"] = "Bildirim işe eklendi", ["message.split"] = "Bildirim işten ayrıldı",
+        ["order.opened"] = "İş açıldı", ["order.joined"] = "İki iş birleştirildi", ["order.corrected"] = "İş düzeltildi", ["order.assigned"] = "Usta atandı", ["order.moved"] = "İşin durumu değişti", ["order.late"] = "İş gecikti",
+        ["quote.added"] = "Teklif girildi", ["expense.recorded"] = "Harcama yazıldı",
+        ["proposal.created"] = "Öneri hazırlandı", ["proposal.approved"] = "Öneri onaylandı", ["proposal.executed"] = "Öneri uygulandı", ["proposal.rejected"] = "Öneri reddedildi", ["proposal.replaced"] = "Öneri yenilendi", ["proposal.stale"] = "Öneri geçersiz kaldı",
+        ["bank.imported"] = "Ekstre yüklendi", ["bank.matched"] = "Banka hareketi eşleşti", ["bank.ignored"] = "Banka hareketi yok sayıldı", ["bank.undone"] = "Eşleşme geri alındı",
+        ["dues.issued"] = "Borç yazıldı", ["payment.recorded"] = "Ödeme yazıldı", ["report.written"] = "Rapor yazıldı",
+        ["site.created"] = "Site kuruldu", ["site.updated"] = "Site ayarı değişti", ["site.limits"] = "Harcama sınırı değişti", ["units.added"] = "Daireler eklendi", ["unit.code"] = "Yeni erişim kodu üretildi",
+        ["vendor.added"] = "Usta eklendi", ["vendor.active"] = "Ustanın durumu değişti", ["person.added"] = "Kişi eklendi", ["person.erased"] = "Kişinin verisi silindi", ["data.purged"] = "Süresi dolan veri silindi", ["demo.seeded"] = "Uydurma site kuruldu",
+    };
+
+    /// <summary>What an entry of the audit trail says to a reader. The entry itself and the download keep the code.</summary>
+    public static string OfAction(string action) => Actions.GetValueOrDefault(action, action);
+
     public static string Of(OrderState s) => s switch
     {
         OrderState.Open => "Açık", OrderState.Assigned => "Usta atandı", OrderState.InProgress => "Çalışılıyor", OrderState.Done => "Tamamlandı",

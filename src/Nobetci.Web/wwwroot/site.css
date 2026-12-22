@@ -146,6 +146,12 @@ input, select, textarea { font: 400 1.05rem/1.4 var(--text); color: var(--ink); 
 input::placeholder { color: #5d7078; }
 textarea { width: 100%; resize: vertical; }
 input[type="file"] { padding: .4rem .5rem; }
+.row label:has(input[type="file"]) { flex: 0 1 26rem; min-width: 0; }
+.row input[type="file"] { width: 100%; }
+.nowrap { white-space: nowrap; }
+.jobs td:first-child { min-width: 13rem; }
+.log td:nth-child(4) { white-space: nowrap; }
+.log td:last-child { min-width: 24rem; }
 ::file-selector-button { font: 600 1rem var(--text); background: none; color: var(--plate); border: 1.5px solid var(--plate); border-radius: 3px; padding: .35rem .8rem; margin-right: .8rem; cursor: pointer; }
 label.check { display: flex; align-items: center; gap: .5rem; font-weight: 400; min-height: 2.9rem; }
 label.check input { min-height: 0; width: 1.3rem; height: 1.3rem; flex: none; accent-color: var(--plate); }
@@ -210,7 +216,8 @@ button.plain:hover { border-color: transparent; background: none; text-decoratio
   h1 { font-size: 1.9rem; }
   .lobby { flex-wrap: wrap; padding: .7rem .8rem; }
   .lobby form { margin-left: auto; }
-  .lobby nav { order: 3; flex-basis: 100%; }
+  .lobby nav { order: 3; flex-basis: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lobby nav a { min-width: 0; padding-inline: .2rem; }
   .glass { width: 4rem; height: 4.6rem; border-width: 5px; }
   .building { flex-basis: 100%; }
   .building + .building { margin-top: 2rem; }

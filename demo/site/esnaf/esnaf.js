@@ -8,8 +8,13 @@ const dugmeler = [...document.querySelectorAll('.secici button')];
 function ac(taraf) {
   ana.dataset.acik = taraf;
   for (const b of dugmeler) b.setAttribute('aria-pressed', String(b.dataset.taraf === taraf));
-  if (taraf === 'defter') $('yeni').hidden = true;
+  if (taraf === 'defter') {
+    $('yeni').hidden = true;
+    requestAnimationFrame(sonYazilan);
+  }
 }
+// A page that is not on the screen cannot be scrolled, so on a phone this waits for the book to be opened.
+function sonYazilan() { $('defter').contentDocument.querySelector('.yeni')?.scrollIntoView({ block: 'center' }); }
 for (const b of dugmeler) b.addEventListener('click', () => ac(b.dataset.taraf));
 
 const uygulama = new Uygulama('esnaf', (oran) => {
@@ -61,8 +66,8 @@ $('musteri').contentDocument.addEventListener('esnaf-yanit', async ({ detail }) 
   }
   if (detail.card?.kind === 'oldu' || detail.handedOff) {
     await defter.git('/admin');
-    const satir = detail.card?.code && $('defter').contentDocument.querySelector(`[data-kod="${detail.card.code}"]`);
-    if (satir) { satir.classList.add('yeni'); satir.scrollIntoView({ block: 'center' }); }
+    if (detail.card?.code) $('defter').contentDocument.querySelector(`[data-kod="${detail.card.code}"]`)?.classList.add('yeni');
+    sonYazilan();
     if (getComputedStyle(document.querySelector('.secici')).display !== 'none' && ana.dataset.acik !== 'defter') $('yeni').hidden = false;
   }
 });

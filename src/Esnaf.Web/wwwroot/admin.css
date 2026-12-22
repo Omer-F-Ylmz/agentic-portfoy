@@ -54,6 +54,7 @@ h1 + .gun { margin-top: .4rem; }
 .usta::before { content: "/ "; }
 .ince { color: var(--sonuk); font-variant-numeric: tabular-nums; line-height: 1.3; }
 .ince span, .ince a { display: block; white-space: nowrap; }
+.ince a { padding: .12rem 0; }
 .satirlar td:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
 .belge .yazi { padding-left: .2rem; }
 .bos { color: var(--sonuk); background: repeating-linear-gradient(transparent 0 calc(var(--satir) - 1px), var(--cizgi) calc(var(--satir) - 1px) var(--satir)); line-height: var(--satir); min-height: calc(var(--satir) * 5); max-width: none !important; }
@@ -109,6 +110,8 @@ button.ikinci:hover { background: #f6e4e6; }
 @media (max-width: 40rem) {
   body { padding: .4rem; }
   .defter:not(.kapak) { border-width: 6px; }
+  .satirlar:not(.belge), .satirlar:not(.belge) tbody { display: block; }
+  .satirlar:not(.belge) colgroup { display: none; }
   .satirlar:not(.belge) tr { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) auto; padding: .35rem 0; }
   .satirlar:not(.belge) th, .satirlar:not(.belge) td { height: auto; padding-top: .1rem; padding-bottom: .1rem; }
   .satirlar:not(.belge) th { grid-row: 1 / span 3; width: auto; }

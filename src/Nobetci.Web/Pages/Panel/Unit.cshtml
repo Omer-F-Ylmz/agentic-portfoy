@@ -27,7 +27,7 @@ else
             <tbody>
                 @foreach (var l in s.Lines.Reverse())
                 {
-                    <tr><td>@l.Period</td><td>@l.Title</td><td>@UnitModel.Day(l.DueDate)</td><td class="num">@l.Principal</td><td class="num">@(l.PrincipalPaid + l.FeePaid)</td><td class="num">@l.Fee</td><td class="num">@(l.Left.IsZero ? "ödendi" : l.Left.ToString())</td></tr>
+                    <tr><td class="nowrap">@l.Period</td><td>@l.Title</td><td>@UnitModel.Day(l.DueDate)</td><td class="num">@l.Principal</td><td class="num">@(l.PrincipalPaid + l.FeePaid)</td><td class="num">@l.Fee</td><td class="num">@(l.Left.IsZero ? "ödendi" : l.Left.ToString())</td></tr>
                 }
             </tbody>
         </table>
