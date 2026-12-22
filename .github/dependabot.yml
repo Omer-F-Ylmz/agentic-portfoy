@@ -13,6 +13,9 @@ updates:
         patterns: ["*"]
   - package-ecosystem: nuget
     directory: /
+    # The benchmark repository is a fixture: its patches and expected results belong to these exact files.
+    exclude-paths:
+      - "bench/**"
     schedule:
       interval: monthly
     # A release that turns out to be malicious is usually pulled within days.
@@ -24,3 +27,5 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # The measured recall and precision of prr belong to this Roslyn version; raise it by hand, with a bench run.
+      - dependency-name: "Microsoft.CodeAnalysis.*"
