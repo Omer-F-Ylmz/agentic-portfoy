@@ -98,7 +98,7 @@ public static partial class Output
                 {
                     ["physicalLocation"] = new JsonObject
                     {
-                        ["artifactLocation"] = new JsonObject { ["uri"] = f.Path },
+                        ["artifactLocation"] = new JsonObject { ["uri"] = string.Join('/', f.Path.Split('/').Select(Uri.EscapeDataString)) },
                         ["region"] = new JsonObject { ["startLine"] = f.Line },
                     },
                 }),

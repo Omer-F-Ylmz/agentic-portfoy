@@ -109,8 +109,32 @@ public static class BuildRunner
           <PropertyGroup Condition="'$(PrrSarifDir)' != ''">
             <ErrorLog>$(PrrSarifDir)/$(MSBuildProjectName)-$([System.Guid]::NewGuid().ToString('N')).sarif,version=2.1</ErrorLog>
           </PropertyGroup>
+          <ItemGroup Condition="'$(PrrSarifDir)' != ''">
+            <EditorConfigFiles Include="$(PrrSarifDir)/prr.globalconfig" />
+          </ItemGroup>
         </Project>
         """;
+
+    /// <summary>
+    /// Rules that are worth a comment in any repository. Most of them are off until somebody switches them on, so without this
+    /// list a repository without analyzer settings looked flawless.
+    /// </summary>
+    internal static readonly string[] AlwaysOn =
+    [
+        "CA1001", "CA1031", "CA1065", "CA1806", "CA1849", "CA2000", "CA2002", "CA2011", "CA2012", "CA2016", "CA2100", "CA2201", "CA2213", "CA2219", "CA2241", "CA2242",
+        "CA2245", "CA2300", "CA2301", "CA2302", "CA2305", "CA2310", "CA2311", "CA2312", "CA2315", "CA2321", "CA2322", "CA2326", "CA2327", "CA2328", "CA2329", "CA2330",
+        "CA2350", "CA2351", "CA2352", "CA2353", "CA2354", "CA2355", "CA2356", "CA2361", "CA2362", "CA3001", "CA3002", "CA3003", "CA3004", "CA3005", "CA3006", "CA3007",
+        "CA3008", "CA3009", "CA3010", "CA3011", "CA3012", "CA3061", "CA3075", "CA3076", "CA3077", "CA3147", "CA5350", "CA5351", "CA5358", "CA5359", "CA5360", "CA5361",
+        "CA5362", "CA5363", "CA5364", "CA5365", "CA5366", "CA5368", "CA5369", "CA5370", "CA5371", "CA5372", "CA5373", "CA5374", "CA5376", "CA5377", "CA5378", "CA5379",
+        "CA5380", "CA5381", "CA5382", "CA5383", "CA5384", "CA5385", "CA5386", "CA5387", "CA5388", "CA5389", "CA5390", "CA5391", "CA5393", "CA5395", "CA5396", "CA5397",
+        "CA5398", "CA5399", "CA5400", "CA5401", "CA5402", "CA5403", "CA5404", "CA5405",
+    ];
+
+    /// <summary>
+    /// "suggestion" reaches the error log and cannot break a build that treats warnings as errors. The level is below the one of
+    /// a .globalconfig in the repository, and an .editorconfig always wins: what a team has decided for itself stays decided.
+    /// </summary>
+    internal static string RuleConfig() => "is_global = true\nglobal_level = 50\n" + string.Concat(AlwaysOn.Select(id => $"dotnet_diagnostic.{id}.severity = suggestion\n"));
 
     public static async Task<BuildResult> RunAsync(string repoRoot, string projectOrSolution, TimeSpan timeout, CancellationToken ct = default)
     {
@@ -120,7 +144,9 @@ public static class BuildRunner
         Directory.CreateDirectory(work);
         var props = System.IO.Path.Combine(work, "prr.props");
         await File.WriteAllTextAsync(props, SarifProps, ct).ConfigureAwait(false);
-        var args = new List<string> { "build", projectOrSolution, "--no-incremental", "-nologo", "-v", "q", "--disable-build-servers", "-p:PrrSarifDir=" + work, "-p:CustomBeforeMicrosoftCommonProps=" + props };
+        await File.WriteAllTextAsync(System.IO.Path.Combine(work, "prr.globalconfig"), RuleConfig(), ct).ConfigureAwait(false);
+        var args = new List<string> { "build", projectOrSolution, "--no-incremental", "-nologo", "-v", "q", "--disable-build-servers", "-p:PrrSarifDir=" + work, "-p:CustomBeforeMicrosoftCommonProps=" + props,
+            "-p:EnableNETAnalyzers=true", "-p:RunAnalyzers=true", "-p:RunAnalyzersDuringBuild=true" };
         var offline = System.IO.Path.Combine(repoRoot, "nuget.config");
         if (File.Exists(offline)) args.Add("-p:RestoreConfigFile=" + offline);
         var diags = new List<AnalyzerDiagnostic>();

@@ -85,6 +85,8 @@ public class CliParseTests
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         Assert.Equal(2, await Cli.Cli.RunAsync(["review"], stdout, stderr, TextReader.Null, interactive: false));
+        Assert.Equal(2, await Cli.Cli.RunAsync(["review", "--base", "a", "--head", "b", "--repo", Path.Combine(Path.GetTempPath(), "yok-" + Guid.NewGuid())], stdout, stderr, TextReader.Null, interactive: false));
+        Assert.Contains("depo klasörü bulunamadı", stderr.ToString(), StringComparison.Ordinal);
         Assert.Contains("Tam olarak bir kaynak", stderr.ToString(), StringComparison.Ordinal);
         Assert.Empty(stdout.ToString());
     }
@@ -388,6 +390,17 @@ public class OutputTests
         var loc = result.GetProperty("locations")[0].GetProperty("physicalLocation");
         Assert.Equal("bench/Ledger/Money.cs", loc.GetProperty("artifactLocation").GetProperty("uri").GetString());
         Assert.Equal(21, loc.GetProperty("region").GetProperty("startLine").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("src/Konuşan Kod.cs", "src/Konu%C5%9Fan%20Kod.cs")]
+    [InlineData("src/%2e%2e%2fkacis.cs", "src/%252e%252e%252fkacis.cs")]
+    public void Sarif_paths_are_valid_addresses(string path, string expected)
+    {
+        using var doc = JsonDocument.Parse(Output.Sarif(Result(F() with { Path = path })));
+        var uri = doc.RootElement.GetProperty("runs")[0].GetProperty("results")[0].GetProperty("locations")[0].GetProperty("physicalLocation").GetProperty("artifactLocation").GetProperty("uri").GetString()!;
+        Assert.Equal(expected, uri);
+        Assert.Equal(path, Uri.UnescapeDataString(uri));
     }
 
     [Fact]

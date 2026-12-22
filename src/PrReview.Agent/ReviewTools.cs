@@ -67,7 +67,7 @@ public sealed class ReviewTools(DiffIndex index, CodeContext context)
         var symbol = (await context.ChangedSymbolsAsync(path, [line], ct).ConfigureAwait(false)).FirstOrDefault();
         if (symbol is null) return [];
         var refs = await context.ReferencesAsync(symbol, MaxReferences, ct).ConfigureAwait(false);
-        return [.. refs.Select(r => new ReferenceInfo(r.Path, r.Line, r.LineText, r.EnclosingMember, r.InTestCode))];
+        return [.. refs.Select(r => new ReferenceInfo(r.Path, r.Line, Secrets.Redact(r.LineText), r.EnclosingMember, r.InTestCode))];
     }
 
     public async Task<string> ReadLinesAsync(
@@ -120,7 +120,7 @@ public sealed class ReviewTools(DiffIndex index, CodeContext context)
         var sb = new StringBuilder();
         for (var n = from; n <= Math.Min(to, lines.Length); n++)
             sb.Append(n.ToString(CultureInfo.InvariantCulture).PadLeft(5)).Append(" | ").AppendLine(lines[n - 1]);
-        return Untrusted.Wrap("code:" + DiffIndex.Normalize(path), sb.ToString());
+        return Untrusted.Wrap("code:" + DiffIndex.Normalize(path), Secrets.Redact(sb.ToString()));
     }
 
     private static string Note(string status, string message) => $"{{\"status\":\"{status}\",\"message\":\"{message.Replace("\"", "'", StringComparison.Ordinal)}\"}}";

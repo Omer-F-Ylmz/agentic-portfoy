@@ -195,7 +195,7 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
             new(ChatRole.User, new StringBuilder()
                 .AppendLine("Project under test: " + input.HeadProject.ProjectPath)
                 .AppendLine("Numbered diff:")
-                .AppendLine(Untrusted.Wrap("diff", diff))
+                .AppendLine(Untrusted.Wrap("diff", Secrets.Redact(diff)))
                 .Append("Write tests for the changed members and submit them with propose_test.").ToString()),
         };
         await chat.GetResponseAsync(messages, new ChatOptions { Tools = tools, Temperature = 0.1f, MaxOutputTokens = 4096 }, ct).ConfigureAwait(false);

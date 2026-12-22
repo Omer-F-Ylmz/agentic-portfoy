@@ -12,7 +12,8 @@ public sealed record ReviewInput(
     CodeContext Head,
     IReadOnlyList<Finding> AnalyzerFindings,
     string? Title = null,
-    string? Description = null);
+    string? Description = null,
+    Func<string, IReadOnlyList<string>?>? Lines = null);
 
 public sealed record ReviewOptions(
     long MaxTokens = 60_000,
@@ -67,8 +68,9 @@ public sealed class ReviewAgent(IChatClient model, ReviewOptions? options = null
             .Use(inner => new BudgetChatClient(inner, budget))
             .Build();
 
-        var diffText = RenderDiff(input.Files, _options.MaxDiffChars);
-        var meta = $"{input.Title}\n\n{input.Description}".Trim();
+        // The text goes to a model of another company; a key that slipped into the change must not go with it.
+        var diffText = Secrets.Redact(RenderDiff(input.Files, _options.MaxDiffChars));
+        var meta = Secrets.Redact($"{input.Title}\n\n{input.Description}".Trim());
         var signals = Untrusted.DetectInjectionSignals(diffText + "\n" + meta);
 
         var messages = new List<ChatMessage>
@@ -98,7 +100,7 @@ public sealed class ReviewAgent(IChatClient model, ReviewOptions? options = null
         var lines = new Dictionary<string, IReadOnlyList<string>?>(StringComparer.Ordinal);
         foreach (var path in input.Files.Where(f => f.NewPath is not null).Select(f => DiffIndex.Normalize(f.NewPath!))
                      .Concat(tools.Reported.Select(f => f.Path)).Concat(input.AnalyzerFindings.Select(f => DiffIndex.Normalize(f.Path))).Distinct())
-            lines[path] = await input.Head.LinesAsync(path, ct).ConfigureAwait(false);
+            lines[path] = await input.Head.LinesAsync(path, ct).ConfigureAwait(false) ?? input.Lines?.Invoke(path);
 
         var filtered = FindingFilter.Apply([.. input.AnalyzerFindings, .. tools.Reported], index,
             p => lines.GetValueOrDefault(DiffIndex.Normalize(p)), _options.Filter);

@@ -231,3 +231,87 @@ public class DiagnosticMapperTests
         }
     }
 }
+
+public class PatternFindingTests
+{
+    private const string Key = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789";
+
+    private static async Task<IReadOnlyList<Finding>> Look(string path, string text, bool allAdded = true)
+    {
+        var lines = text.Split('\n');
+        var patch = allAdded
+            ? $"--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{lines.Length} @@\n" + string.Concat(lines.Select(l => "+" + l + "\n"))
+            : $"--- a/{path}\n+++ b/{path}\n@@ -1,{lines.Length - 1} +1,{lines.Length} @@\n+{lines[0]}\n" + string.Concat(lines.Skip(1).Select(l => " " + l + "\n"));
+        using var head = CodeContext.FromSources(path.EndsWith(".cs", StringComparison.Ordinal) ? [(path, text)] : [("Bos.cs", "")]);
+        return await PatternFindings.CollectAsync(new DiffIndex(UnifiedDiffParser.Parse(patch)), head, p => p == path ? lines : null);
+    }
+
+    [Theory]
+    [InlineData("src/A.cs", "class A { const string K = \"" + Key + "\"; }", Severity.Critical)]
+    [InlineData("appsettings.json", "{ \"Token\": \"" + Key + "\" }", Severity.Critical)]
+    [InlineData("tests/ATests.cs", "class A { const string K = \"" + Key + "\"; }", Severity.Medium)]
+    public async Task A_key_in_any_file_is_reported(string path, string text, Severity severity)
+    {
+        var f = Assert.Single(await Look(path, text));
+        Assert.Equal((path, 1, severity, "security"), (f.Path, f.Line, f.Severity, f.Category));
+        Assert.DoesNotContain(Key, f.Message + f.Suggestion, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("class A { public async void Go() { await System.Threading.Tasks.Task.Yield(); } }", "async")]
+    [InlineData("class A { void B() { async void Go() { await System.Threading.Tasks.Task.Yield(); } Go(); } }", "async")]
+    [InlineData("class A { void B() { try { B(); } catch { } } }", "error-handling")]
+    [InlineData("class A { void B() { try { B(); } catch (System.Exception) { } } }", "error-handling")]
+    [InlineData("class A { int B(System.Threading.Tasks.Task<int> t) => t.Result; }", "async")]
+    [InlineData("class A { void B(System.Threading.Tasks.Task t) { t.Wait(); } }", "async")]
+    [InlineData("class A { int B(System.Threading.Tasks.ValueTask<int> t) => t.GetAwaiter().GetResult(); }", "async")]
+    [InlineData("class A { int P => System.Threading.Tasks.Task.FromResult(1).Result; }", "async")]
+    public async Task Defects_the_sdk_does_not_report_are_found(string code, string category) => Assert.Equal(category, Assert.Single(await Look("A.cs", code)).Category);
+
+    [Theory]
+    [InlineData("class A { int B(R r) => r.Result; } class R { public int Result; }")]
+    [InlineData("class A { static void Main() { System.Threading.Tasks.Task.Delay(1).Wait(); } }")]
+    [InlineData("class A : System.IDisposable { public void Dispose() => System.Threading.Tasks.Task.Delay(1).Wait(); }")]
+    [InlineData("class A { async System.Threading.Tasks.Task<int> B(System.Threading.Tasks.Task<int> x, System.Threading.Tasks.Task<int> y) { await System.Threading.Tasks.Task.WhenAll(x, y); return x.Result + y.Result; } }")]
+    [InlineData("class A { int B(System.Threading.Tasks.Task<int> t) => t.IsCompletedSuccessfully ? t.Result : 0; }")]
+    [InlineData("class A { async void OnClick(object? sender, System.EventArgs e) { await System.Threading.Tasks.Task.Yield(); } }")]
+    [InlineData("class A : B { protected override async void Go() { await System.Threading.Tasks.Task.Yield(); } }")]
+    [InlineData("class A { async System.Threading.Tasks.Task Go() { await System.Threading.Tasks.Task.Yield(); } }")]
+    [InlineData("class A { void B() { try { B(); } catch (System.OperationCanceledException) { } } }")]
+    [InlineData("class A { void B() { try { B(); } catch { /* kapanırken olur, önemsiz */ } } }")]
+    [InlineData("class A { void B() { try { B(); } catch (System.Exception e) when (e.HResult == 5) { } } }")]
+    [InlineData("class A { void B() { try { B(); } catch (System.Exception) { throw; } } }")]
+    public async Task Code_with_a_reason_is_left_alone(string code) => Assert.Empty(await Look("A.cs", code));
+
+    [Fact]
+    public async Task Old_lines_are_not_the_fault_of_this_change() =>
+        Assert.Empty(await Look("A.cs", "using System;\nclass A { async void Go() { await System.Threading.Tasks.Task.Yield(); } }", allAdded: false));
+
+    /// <summary>In a repository that never switched analyzers on, six seeded defects passed as "no findings" in the crowd test.</summary>
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("root = true\n[*.cs]\ndotnet_diagnostic.CA5351.severity = none\n", false)]
+    public async Task The_rules_are_on_in_every_repository_unless_it_decided_otherwise(string editorconfig, bool expected)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "prr-rules-test-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "Probe.csproj"), """
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup><TargetFramework>net10.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors><EnableNETAnalyzers>false</EnableNETAnalyzers></PropertyGroup>
+                </Project>
+                """);
+            if (editorconfig.Length > 0) File.WriteAllText(Path.Combine(dir, ".editorconfig"), editorconfig);
+            File.WriteAllText(Path.Combine(dir, "Probe.cs"), "public static class Probe\n{\n    public static byte[] Hash(byte[] d) => System.Security.Cryptography.MD5.HashData(d);\n    public static void Set(System.Data.Common.DbCommand c, string n) => c.CommandText = \"SELECT * FROM T WHERE N = '\" + n + \"'\";\n}\n");
+            var result = await BuildRunner.RunAsync(dir, "Probe.csproj", TimeSpan.FromMinutes(3));
+            Assert.True(result.Succeeded, result.OutputTail);
+            Assert.Equal(expected, result.Diagnostics.Any(d => d is { Id: "CA5351", Line: 3 }));
+            Assert.Contains(result.Diagnostics, d => d is { Id: "CA2100", Line: 4 });
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+}

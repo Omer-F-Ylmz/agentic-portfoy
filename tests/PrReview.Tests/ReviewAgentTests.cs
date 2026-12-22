@@ -94,6 +94,21 @@ public class ReviewAgentTests
     private const string Storage = "bench/Ledger/Storage.cs";
 
     [Fact]
+    public async Task A_key_in_the_change_is_reported_and_never_sent_to_the_model()
+    {
+        const string key = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789";
+        var line = "{ \"Token\": \"" + key + "\" }";
+        using var r = new BenchReview("B05", "--- /dev/null\n+++ b/appsettings.json\n@@ -0,0 +1,1 @@\n+" + line + "\n");
+        r.Llm.Say("1");
+        var found = await PrReview.Analyzers.PatternFindings.CollectAsync(r.Index, r.Head, _ => [line]);
+        var result = await new ReviewAgent(r.Llm).ReviewAsync(new ReviewInput(r.Files, r.Head, found, "anahtar " + key, key, _ => [line]));
+        Assert.Equal(("appsettings.json", 1, Severity.Critical), (result.Kept.Single().Path, result.Kept.Single().Line, result.Kept.Single().Severity));
+        var sent = string.Concat(r.Llm.Seen.SelectMany(m => m).Select(m => m.Text));
+        Assert.DoesNotContain(key, sent, StringComparison.Ordinal);
+        Assert.Contains("[gizli]", sent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Correct_finding_is_kept_and_tools_ran()
     {
         using var r = new BenchReview("B05");

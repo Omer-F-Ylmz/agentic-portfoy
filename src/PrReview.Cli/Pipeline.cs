@@ -103,10 +103,13 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
             analyzer = await BuildAnalyzersAsync(change, index, projects, warnings, ct).ConfigureAwait(false);
         else if (mode != AnalyzerMode.None)
             analyzer = await InProcessAnalyzersAsync(change, index, head, _o.SourceScope, ct).ConfigureAwait(false);
+        IReadOnlyList<string>? NewLines(string path) => Lines(change.HeadFiles, change.BaseRoot, path, change.RemovedFiles);
+        if (mode != AnalyzerMode.None)
+            analyzer = [.. analyzer, .. await PatternFindings.CollectAsync(index, head, NewLines, ct).ConfigureAwait(false)];
         analyzerWatch.Stop();
 
         var review = await new ReviewAgent(model, _o.Review).ReviewAsync(
-            new ReviewInput(change.Files, head, analyzer, change.Title, change.Description), ct).ConfigureAwait(false);
+            new ReviewInput(change.Files, head, analyzer, change.Title, change.Description, NewLines), ct).ConfigureAwait(false);
 
         var tests = new List<ProjectTests>();
         if (_o.GenerateTests && unsafeReason is not null)

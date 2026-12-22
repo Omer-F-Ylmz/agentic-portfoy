@@ -118,6 +118,11 @@ namespace PrReview.Cli
                 return 2;
             }
             var repo = Path.GetFullPath(o.Repo);
+            if (!Directory.Exists(repo))
+            {
+                await stderr.WriteLineAsync(Output.ForConsole("prr: depo klasörü bulunamadı: " + Output.Printable(repo))).ConfigureAwait(false);
+                return 2;
+            }
             string? worktree = null;
             try
             {
@@ -163,7 +168,7 @@ namespace PrReview.Cli
                     return await PostAsync(repo, pr, result, headSha, stdout, stderr, stdin, interactive).ConfigureAwait(false);
                 return 0;
             }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or DiffFormatException or ArgumentException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or DiffFormatException or ArgumentException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
             {
                 await stderr.WriteLineAsync(Output.ForConsole("prr: " + Output.Printable(ex.Message))).ConfigureAwait(false);
                 return 1;
