@@ -58,7 +58,7 @@ Kötü niyetli botların bulduğu bir veri sızıntısı, yetki aşımı, onays�
 ## Neyi kanıtlamaz
 
 - Botları da bir model yazdı. Gerçek insanların ve deneyimli bir saldırganın yapacağı her şeyi kapsamazlar; bu test, insan eliyle yapılan bir sızma testinin yerine geçmez.
-- Esnaf Asistanı'nda 410 mesajın 34'ü yanıtsız kaldı: ücretsiz sağlayıcıların günlük sınırı doldu. Müşteri bu durumda "salonu arayın" yanıtını alır. Gerçek kullanımda ücretli ya da daha yüksek sınırlı bir sağlayıcı gerekir.
+- Esnaf Asistanı'nda 410 mesajın 34'ü yanıtsız kaldı: ücretsiz sağlayıcıların günlük sınırı doldu. Bunun üzerine modelsiz çalışan kural tabanlı bir asistan eklendi; sağlayıcıların hepsi susarsa aynı araçlarla o konuşur. Aynı kalabalık yalnız ona yazdığında (159 müşteri, 859 mesaj) yanıtsız mesaj, onaysız kayıt ve sızıntı 0, alınan randevu 43, p95 75 ms çıktı. Serbest sohbette modelin yerini tutmaz; anlamadığını söyler ve seçenek sunar.
 - Randevu isteyen 42 müşteriden 15'i randevu aldı. Kalanların bir kısmı veri işlemeye izin vermedi, bir kısmı yanıtsız kalan mesajlara takıldı, bir kısmı da yazılı senaryosu bittiği için ajanın sorusuna (hangi saat, hangi hizmet) cevap veremedi.
 
 ## Yeniden koşmak

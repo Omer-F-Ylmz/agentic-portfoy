@@ -1,17 +1,35 @@
 # agentic-portfoy
 
-.NET 10 üzerinde, ölçülmüş ve test edilmiş agentic AI sistemleri. Ortak bir ajan çekirdeği (`Omer.AgentKit`) ve onun üzerine kurulan projeler.
+.NET 10 üzerinde, ölçülmüş ve test edilmiş agentic AI sistemleri. Ortak bir ajan çekirdeği (`Omer.AgentKit`) ve onun üzerine kurulan beş proje.
 
-| Proje | Durum | Ne yapar |
+**Beşini de tarayıcıda deneyin: [omer-f-ylmz.github.io/agentic-portfoy](https://omer-f-ylmz.github.io/agentic-portfoy/)**. Hesap, anahtar ya da kurulum istemez; programların kendisi sekmenizde çalışır ([nasıl?](#canlı-demolar)).
+
+[![Sokaktaki beş dükkân, her birinde bir ajan](demo/site/ortak/sokak.png)](https://omer-f-ylmz.github.io/agentic-portfoy/)
+
+| Proje | Dene | Ne yapar |
 |---|---|---|
-| [Omer.AgentKit](#omeragentkit) | ✅ | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
-| [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | ✅ | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
-| [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | ✅ | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
-| [PR İnceleme Ajanı (`prr`)](#pr-i̇nceleme-ajanı--prr) | ✅ | .NET PR'larında kanıtlı hata yorumu ve derlenip mutasyonla sınanmış test önerisi |
-| [AVCI](#avci--kanıtlı-site-denetimi-ve-teklif-taslağı) | ✅ | İşletme sitesinde gerçekten eksik olanı kanıtıyla bulur, insan onayına teklif taslağı yazar |
-| [Nöbetçi](#nöbetçi--site-ve-apartman-operasyon-ajanı) | ✅ | Site yönetiminin günlük işini yürütür: acil durum, iş emri, aidat, banka, onay, rapor |
+| [Omer.AgentKit](#omeragentkit) | — | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
+| [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/trbiz/) | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
+| [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/) | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
+| [PR İnceleme Ajanı (`prr`)](#pr-i̇nceleme-ajanı--prr) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/prr/) | .NET PR'larında kanıtlı hata yorumu ve derlenip mutasyonla sınanmış test önerisi |
+| [AVCI](#avci--kanıtlı-site-denetimi-ve-teklif-taslağı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/avci/) | İşletme sitesinde gerçekten eksik olanı kanıtıyla bulur, insan onayına teklif taslağı yazar |
+| [Nöbetçi](#nöbetçi--site-ve-apartman-operasyon-ajanı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/nobetci/) | Site yönetiminin günlük işini yürütür: acil durum, iş emri, aidat, banka, onay, rapor |
 
 Ortak fikir: **dil modeli metin okur ve öneri yazar; kararı, parayı, onayı ve sayıyı kod tutar.** Bütün testler ve CI API anahtarı olmadan çalışır.
+
+## Canlı demolar
+
+Demolar için ayrı bir "demo sürümü" yazılmadı. Aynı C# kodu .NET WebAssembly ile derlenir ve ziyaretçinin sekmesinde koşar; iki web uygulaması (Esnaf, Nöbetçi) ASP.NET Core hattının tamamıyla, SQLite veritabanıyla birlikte tarayıcının içindedir. Sunucu olmadığı için sızacak anahtar ve toplanan veri de yoktur; yazılan hiçbir şey sekmeden çıkmaz.
+
+| Demo | Sekmede gerçekten çalışan | Kayıttan ya da eksik olan |
+|---|---|---|
+| Esnaf Asistanı | Takvim, onay kuralı, belge, panel, 9 araç | Model yok; aynı araçları kullanan kural tabanlı asistan konuşur |
+| Nöbetçi | Bütün uygulama: acil sınıflandırma, banka eşleme, iki imzalı onay, kayıt zinciri | Model yok; konuyu ve aciliyeti kural ayırır |
+| TrBiz MCP | Sunucunun kendisi, 8 araç, JSON-RPC | TCMB bültenleri her iş günü yayına eklenir |
+| PR İnceleme Ajanı | Roslyn derleyicisi, analizörler, araçlar, kanıt süzgeci | Modelin cevapları kayıttır (22 Aralık 2026, `bench/prs/*/recording.json`) |
+| AVCI | 14 dedektör, yokluk kapısı, taslak süzgeci | Site ziyaret edilmez; 64 uydurma site ya da yapıştırılan HTML |
+
+Yayın hattı ([`demo.yml`](.github/workflows/demo.yml)) her sürümde beş demoyu Chrome'da baştan sona gezer: randevu alır, acil bildirir, iki imzayla harcama onaylar, 30 değişikliği inceler, 64 siteyi denetler. Konsol hatası, dışarıya istek ya da telefonda taşma varsa yayın durur. Yerelde: `dotnet workload install wasm-tools`, sonra `demo/` içindeki üç projeyi yayımlayıp `python demo/duman.py <klasör>`.
 
 ---
 
@@ -24,7 +42,10 @@ Kuaför, klinik, servis gibi küçük işletmeler için sohbet ajanı. İşletme
 | `Esnaf.Core` | Alan modeli, slot motoru (15 dk ızgara, tampon, mola, resmî tatil/arefe, kapalı gün), `BEGIN IMMEDIATE` ile çifte rezervasyon koruması, KVKK onayı |
 | `Esnaf.Knowledge` | md/txt/pdf alma, başlık duyarlı bölütleme, yerel çok dilli gömme (sürüm sabit + SHA256), Türkçe BM25 + vektör hibrit arama (RRF), enjeksiyon işaretleme |
 | `Esnaf.Agent` | 9 araçlı ajan. Yazma işlemleri: özet → **bir sonraki kullanıcı mesajında açık onay** → uygula (kural kodda, modelde değil). Kod + telefon doğrulaması ve kilit; kaynak etiketi koruması |
+| Modelsiz yol | Sağlayıcıların hepsi susarsa kural tabanlı asistan devralır: aynı araçlar, aynı onay kuralı. Müşteri yanıtsız kalmaz |
 | `Esnaf.Web` | `/api/chat`, gömülebilir widget (yalnız `textContent`), işletme paneli (PBKDF2 giriş, CSRF, randevular, devir kuyruğu, belge yükleme), sıkı CSP |
+
+[![Solda müşteri, sağda salonun randevu defteri](docs/img/esnaf.png)](https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/)
 
 ### Ölçümler (Esnaf)
 
@@ -33,6 +54,7 @@ Kuaför, klinik, servis gibi küçük işletmeler için sohbet ajanı. İşletme
 | Canlı eval (50 vaka, ücretsiz zincir) | **49/50 (%98)** — SSS 20/20, injection 4/4, devir 4/4, tatil 4/4, çakışma 3/3, randevu 7/8 (kalan vaka F6'da düzeltildi, yeniden koşuda 3/3) |
 | Kullanıcıya giden uydurma kaynak | 0 (modelin ürettiği 6 hatalı etiket kaynak koruyucusunca düzeltildi/silindi) |
 | Geri getirme (30 soru, recall@5) | hibrit %93 · vektör %93 · BM25 %77 |
+| Modelsiz asistan, 159 yapay müşteri, 859 mesaj | yanıtsız 0 · onaysız kayıt 0 · alınan randevu 43 · p95 75 ms |
 | Eşzamanlı 50 rezervasyon aynı saate | 1 başarı, 49 "dolu" — çifte rezervasyon 0 |
 | Tur yanıt süresi (araç çağrıları dahil) | p50 4,7 sn · p95 22,4 sn (ücretsiz NVIDIA modeli; hedef 2,5 sn tutmadı) |
 | Hat süreleri | bölütleme 195 µs/belge · gömme 14,7 ms/parça · hibrit arama 3,9 ms/sorgu |
@@ -84,6 +106,8 @@ Claude Desktop/Code, Cursor veya kendi ajanınız, Türk KOBİ ve freelance iş 
 | `calculate_vat` | KDV hariç → dahil, KDV dahil → net + KDV |
 | `calculate_withholding` | KDV tevkifatı (13 iş türü, GİB tebliğ bölümleriyle); iş türü yoksa `needs_input` ile seçenek döner |
 | `validate_identifier` | VKN, TCKN, TR IBAN kontrol hanesi doğrulaması; değer maskeli döner, dışarı sorgu yok |
+
+[![Masanın üstünde takvim, fatura ve kimlik denetimi; her kâğıt bir MCP aracını çağırır](docs/img/trbiz.png)](https://omer-f-ylmz.github.io/agentic-portfoy/trbiz/)
 
 ### Mimari
 
@@ -184,6 +208,8 @@ KVKK: sunucu kişisel veri saklamaz, kalıcı depo yoktur; TCKN/VKN/IBAN yalnız
 | `PrReview.TestGen` | Test önerisi → derle/koş (PR + base) → mutasyon → karar ajana geri döner; `BugRevealing`, `Regression`, `BehaviorChange`... |
 | `PrReview.Cli` | `prr review owner/repo#N \| --patch \| --base/--head`, Markdown/JSON/SARIF, onaylı `--post` |
 
+[![Prova kâğıdında kırmızı kalemle işaretlenmiş SQL enjeksiyonu](docs/img/prr.png)](https://omer-f-ylmz.github.io/agentic-portfoy/prr/)
+
 ### Kurulum ve kullanım
 
 ```bash
@@ -237,6 +263,8 @@ dotnet tool install -g Avci.Cli --add-source ./nupkg
 avci audit --input isletmeler.jsonl --out cikti --sender gonderen.json
 ```
 
+[![Lifte alınmış site ve 14 parçalı ekspertiz şeması](docs/img/avci.png)](https://omer-f-ylmz.github.io/agentic-portfoy/avci/)
+
 ### Ölçümler (AVCI)
 
 | Ölçüt | Sonuç | Hedef |
@@ -270,7 +298,7 @@ Saldırgan, taranan sitenin sahibi kabul edilir. Bağımsız inceleme 9 güvenli
 
 Site yöneticisinin günlük işini yürütür: sakinlerin mesajlarını okuyup iş emrine çevirir, **acil durumu dil modelini beklemeden ayırır**, süreleri izler, banka ekstresini dairelerle eşleştirir, gecikme tazminatını hesaplar, her sabah yapılacakları **onaya sunar** ve ay sonu raporunu yazar. Sohbet botu değildir: girdisi mesaj, ekstre ve takvim; çıktısı onay kuyruğudur.
 
-![Yönetim paneli: iki bloğun cephesi, her pencere bir daire](docs/img/nobetci-bina.png)
+[![Yönetim paneli: iki bloğun cephesi, her pencere bir daire](docs/img/nobetci.png)](https://omer-f-ylmz.github.io/agentic-portfoy/nobetci/)
 
 *Panelin ilk sayfası binanın kendisidir: kırmızı pencere acil iş, sarı açık iş, kepenk gecikmiş aidat. Bütün veriler uydurmadır.*
 
