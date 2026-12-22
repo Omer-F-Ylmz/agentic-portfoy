@@ -70,7 +70,7 @@ Düzeltme: `BuildGate` (`src/PrReview.Cli/BuildGate.cs`). Değişen her dosya `.
 PoC (düzeltmeden önce kabul ediliyordu):
 
 ```csharp
-public class T { [Fact] public void A() => Assert.Equal("", System.IO.File.ReadAllText(@"C:\Users\pc\.config\gh\hosts.yml")); }
+public class T { [Fact] public void A() => Assert.Equal("", System.IO.File.ReadAllText(@"C:\Users\ali\.config\gh\hosts.yml")); }
 ```
 
 `File.ReadAllText` listede yoktu; assert mesajı dosya içeriğini taşır ve geri bildirimle modele döner (T3). Düzeltme: `File`, `Directory`, `Stream{Reader,Writer}`, `Environment` (tamamı), `Assembly`, yansıma üyeleri (`GetMethod`, `MethodInfo`, `Type.GetType`, `System.Reflection`), `dynamic`, `ModuleInitializer`, `NativeLibrary`, `stackalloc`/`fixed`/`extern`, takma ad `using X =`, `global::`, `System.Net`, `System.Diagnostics` ve `Process.` yasak. Testler: 14 yeni atlatma örneği reddediliyor, sıradan adlar (`profile.Process()`, `fileName`) kabul ediliyor.

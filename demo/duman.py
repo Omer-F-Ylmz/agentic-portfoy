@@ -1,14 +1,15 @@
-"""Opens every demo page in Chrome the way a visitor does: python demo/duman.py <folder that holds agentic-portfoy/> [chrome path]."""
+"""Opens every demo page the way a visitor does: python demo/duman.py <folder that holds agentic-portfoy/> [chrome|firefox|webkit|iphone|chromium path ...]."""
 import asyncio
 import functools
 import http.server
 import sys
 import threading
+import time
 
 from playwright.async_api import async_playwright, expect
 
 ROOT = sys.argv[1]
-CHROME = sys.argv[2] if len(sys.argv) > 2 else None
+BROWSERS = sys.argv[2:] or ["chrome"]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -43,7 +44,11 @@ async def salon(page):
             await shop.locator("#esnaf-input").press("Enter")
             await shop.locator(".bekliyor").wait_for(state="hidden", timeout=30_000)
     await shop.get_by_text("Evet, onaylıyorum").click()
-    await expect(book.locator("tr", has_text="Deniz Kaya")).to_be_visible(timeout=30_000)
+    # On a phone the shop and its book share the screen.
+    if await page.locator(".secici").is_visible():
+        await expect(page.locator("#yeni")).to_be_visible(timeout=30_000)
+        await page.locator(".secici").get_by_text("Randevu defteri").click()
+    await expect(book.locator("tr", has_text="Deniz Kaya")).to_be_in_viewport(timeout=30_000)
 
 
 async def apartment(page):
@@ -94,30 +99,80 @@ async def missing(page):
     await expect(page.locator("h1")).to_have_text("Bu kapı numarası yok")
 
 
+# Text that has no room is written one letter under the other, and nothing overflows then.
+SQUEEZED = """() => {
+  const found = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) {
+    const text = n.data.trim();
+    if (text.length < 6) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const lines = new Set([...range.getClientRects()].filter((r) => r.width && r.height > 6).map((r) => Math.round(r.top))).size;
+    if (lines > 3 && text.length / lines < 3) found.push(text.slice(0, 30));
+  }
+  return found;
+}"""
+
+
+async def cramped(page, width):
+    wrong = []
+    for frame in page.frames:
+        # The site on the lift is somebody else's page and runs no script.
+        if frame.parent_frame and await (await frame.frame_element()).get_attribute("sandbox") is not None:
+            continue
+        over = await frame.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if over > 0:
+            wrong.append(f"{width} genişlikte {over} px taşıyor: {frame.name or frame.url[-30:]}")
+        wrong += [f"{width} genişlikte harf harf alt alta: {t}" for t in await frame.evaluate(SQUEEZED)]
+    return wrong
+
+
+async def launch(p, name):
+    if name == "chrome":
+        return await p.chromium.launch(channel="chrome", args=["--no-sandbox"]), {}
+    if name == "firefox":
+        return await p.firefox.launch(), {}
+    if name == "webkit":
+        return await p.webkit.launch(), {}
+    if name == "iphone":
+        return await p.webkit.launch(), p.devices["iPhone 15"]
+    return await p.chromium.launch(executable_path=name, args=["--no-sandbox"]), {}
+
+
+async def visit(browser, device, name):
+    failed = 0
+    for path, walk in (("", street), ("esnaf/", salon), ("nobetci/", apartment), ("trbiz/", office), ("prr/", printer), ("avci/", garage), ("404.html", missing)):
+        context = await browser.new_context(**(device or {"viewport": {"width": 1366, "height": 900}}))
+        page = await context.new_page()
+        wrong = []
+        page.on("console", lambda m: wrong.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: wrong.append(str(e)))
+        page.on("request", lambda r: wrong.append("dışarı istek: " + r.url) if not r.url.startswith((HOME, "data:", "blob:", "about:")) else None)
+        started = time.monotonic()
+        try:
+            await page.goto(HOME + path)
+            await walk(page)
+            for width in (320, 390, 768, 1440):
+                await page.set_viewport_size({"width": width, "height": 900})
+                wrong += await cramped(page, width)
+                for side in await page.locator(".secici button:visible").all():
+                    await side.click()
+                    wrong += await cramped(page, width)
+        except Exception as e:
+            wrong.append(f"{type(e).__name__}: {e}"[:900])
+        print(f"{'HATA ' if wrong else 'tamam'} {name} /{path} {time.monotonic() - started:.0f} sn", *wrong, sep="\n  ", flush=True)
+        failed += bool(wrong)
+        await context.close()
+    return failed
+
+
 async def main():
     failed = 0
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path=CHROME, channel=None if CHROME else "chrome", args=["--no-sandbox"])
-        for path, walk in (("", street), ("esnaf/", salon), ("nobetci/", apartment), ("trbiz/", office), ("prr/", printer), ("avci/", garage), ("404.html", missing)):
-            page = await browser.new_page(viewport={"width": 1366, "height": 900})
-            wrong = []
-            page.on("console", lambda m: wrong.append(m.text) if m.type == "error" else None)
-            page.on("pageerror", lambda e: wrong.append(str(e)))
-            page.on("request", lambda r: wrong.append("dışarı istek: " + r.url) if not r.url.startswith((HOME, "data:", "blob:", "about:")) else None)
-            try:
-                await page.goto(HOME + path)
-                await walk(page)
-                for width in (390, 768, 1440):
-                    await page.set_viewport_size({"width": width, "height": 900})
-                    over = await page.evaluate("document.documentElement.scrollWidth - innerWidth")
-                    if over > 0:
-                        wrong.append(f"{width} genişlikte {over} px taşıyor")
-            except Exception as e:
-                wrong.append(f"{type(e).__name__}: {e}"[:900])
-            print(("HATA " if wrong else "tamam ") + "/" + path, *wrong, sep="\n  " if wrong else " ")
-            failed += bool(wrong)
-            await page.close()
-        await browser.close()
+        for name in BROWSERS:
+            browser, device = await launch(p, name)
+            failed += await visit(browser, device, name)
+            await browser.close()
     sys.exit(failed)
 
 

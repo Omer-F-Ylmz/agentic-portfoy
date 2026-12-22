@@ -10,7 +10,7 @@
 |---|---|---|
 | [Omer.AgentKit](#omeragentkit) | — | Ücretsiz LLM sağlayıcıları arasında failover, token bütçesi, tracing, guardrail'ler, eval koşucusu |
 | [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/trbiz/) | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
-| [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/) | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
+| [Esnaf Asistanı](#esnaf-asistanı--kobi̇-destek-ve-randevu-ajanı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/) | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
 | [PR İnceleme Ajanı (`prr`)](#pr-i̇nceleme-ajanı--prr) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/prr/) | .NET PR'larında kanıtlı hata yorumu ve derlenip mutasyonla sınanmış test önerisi |
 | [AVCI](#avci--kanıtlı-site-denetimi-ve-teklif-taslağı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/avci/) | İşletme sitesinde gerçekten eksik olanı kanıtıyla bulur, insan onayına teklif taslağı yazar |
 | [Nöbetçi](#nöbetçi--site-ve-apartman-operasyon-ajanı) | [Demo](https://omer-f-ylmz.github.io/agentic-portfoy/nobetci/) | Site yönetiminin günlük işini yürütür: acil durum, iş emri, aidat, banka, onay, rapor |
@@ -29,7 +29,23 @@ Demolar için ayrı bir "demo sürümü" yazılmadı. Aynı C# kodu .NET WebAsse
 | PR İnceleme Ajanı | Roslyn derleyicisi, analizörler, araçlar, kanıt süzgeci | Modelin cevapları kayıttır (22 Aralık 2026, `bench/prs/*/recording.json`) |
 | AVCI | 14 dedektör, yokluk kapısı, taslak süzgeci | Site ziyaret edilmez; 64 uydurma site ya da yapıştırılan HTML |
 
-Yayın hattı ([`demo.yml`](.github/workflows/demo.yml)) her sürümde beş demoyu Chrome'da baştan sona gezer: randevu alır, acil bildirir, iki imzayla harcama onaylar, 30 değişikliği inceler, 64 siteyi denetler. Konsol hatası, dışarıya istek ya da telefonda taşma varsa yayın durur. Yerelde: `dotnet workload install wasm-tools`, sonra `demo/` içindeki üç projeyi yayımlayıp `python demo/duman.py <klasör>`.
+Yayın hattı ([`demo.yml`](.github/workflows/demo.yml)) her sürümde beş demoyu Chrome, Firefox, Safari'nin motoru ve iPhone görünümünde baştan sona gezer: randevu alır, acil bildirir, iki imzayla harcama onaylar, 30 değişikliği inceler, 64 siteyi denetler. Konsol hatası, dışarıya istek ya da telefonda taşma varsa yayın durur. Yerelde: `dotnet workload install wasm-tools`, sonra `demo/` içindeki üç projeyi yayımlayıp `python demo/duman.py <klasör>`.
+
+## Kendi bilgisayarınızda
+
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) yeter; anahtar ve Docker gerekmez.
+
+```bash
+git clone https://github.com/Omer-F-Ylmz/agentic-portfoy
+cd agentic-portfoy
+dotnet run --project src/Esnaf.Web        # http://localhost:5001      ilk açılışta gömme modelini indirir
+dotnet run --project src/Nobetci.Web      # http://localhost:5002      uydurma site; parolalar ekrana yazılır
+dotnet run --project src/TrBiz.Mcp        # http://localhost:5000/mcp
+dotnet run --project src/PrReview.Cli -- review --repo ../depom --base main --head dalim
+dotnet run --project src/Avci.Cli -- audit --input isletmeler.jsonl --out cikti
+```
+
+`GROQ_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY`, `GEMINI_API_KEY` ya da `OPENROUTER_API_KEY` tanımlıysa dil modeli de çalışır (hepsinin ücretsiz katmanı yeterli). Hiçbiri yoksa programlar bunu söyler ve kurallarla devam eder.
 
 ---
 
@@ -42,7 +58,7 @@ Kuaför, klinik, servis gibi küçük işletmeler için sohbet ajanı. İşletme
 | `Esnaf.Core` | Alan modeli, slot motoru (15 dk ızgara, tampon, mola, resmî tatil/arefe, kapalı gün), `BEGIN IMMEDIATE` ile çifte rezervasyon koruması, KVKK onayı |
 | `Esnaf.Knowledge` | md/txt/pdf alma, başlık duyarlı bölütleme, yerel çok dilli gömme (sürüm sabit + SHA256), Türkçe BM25 + vektör hibrit arama (RRF), enjeksiyon işaretleme |
 | `Esnaf.Agent` | 9 araçlı ajan. Yazma işlemleri: özet → **bir sonraki kullanıcı mesajında açık onay** → uygula (kural kodda, modelde değil). Kod + telefon doğrulaması ve kilit; kaynak etiketi koruması |
-| Modelsiz yol | Sağlayıcıların hepsi susarsa kural tabanlı asistan devralır: aynı araçlar, aynı onay kuralı. Müşteri yanıtsız kalmaz |
+| Modelsiz yol | Anahtar yoksa ya da sağlayıcıların hepsi susarsa kural tabanlı asistan devralır: aynı araçlar, aynı onay kuralı. Müşteri yanıtsız kalmaz |
 | `Esnaf.Web` | `/api/chat`, gömülebilir widget (yalnız `textContent`), işletme paneli (PBKDF2 giriş, CSRF, randevular, devir kuyruğu, belge yükleme), sıkı CSP |
 
 [![Solda müşteri, sağda salonun randevu defteri](docs/img/esnaf.png)](https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/)
@@ -222,7 +238,7 @@ prr review owner/repo#42 --post                   # özet gösterir, 'evet' yaz�
 prr review --patch change.patch --offline         # LLM yok, yalnız analizör
 ```
 
-LLM için Groq / NVIDIA / Mistral / Gemini / OpenRouter anahtarlarından herhangi biri ortam değişkeninde olmalı (ücretsiz katmanlar yeterli). `owner/repo#N` için `gh` girişi gerekir.
+LLM için Groq / NVIDIA / Mistral / Gemini / OpenRouter anahtarlarından herhangi biri ortam değişkeninde olmalı (ücretsiz katmanlar yeterli); yoksa yalnız derleyici ve hazır kurallar çalışır, rapor bunu yazar. `owner/repo#N` için `gh` girişi gerekir.
 
 ### Ölçümler (30 PR'lık bench)
 
@@ -236,6 +252,8 @@ LLM için Groq / NVIDIA / Mistral / Gemini / OpenRouter anahtarlarından herhang
 | Uydurma satır numarası | 0 | 0 | 0 |
 | Süre p50 | 9 sn | 49 sn | — |
 | Maliyet | 0 TL | 0 TL (ücretsiz katman) | 0 TL |
+
+[Demodaki](https://omer-f-ylmz.github.io/agentic-portfoy/prr/) kayıt bu tablodan ayrı, sonraki bir koşudur (22 Aralık 2026). Sayfadaki “otuzunu art arda incele” düğmesi 20 hatanın 20'sini işaretler, 10 temiz değişikliğin 1'ine boşa not düşer.
 
 Test üretici en zayıf parça: testlerden kaçan 8 hatanın 2-3'ünde hatayı kanıtlayan test üretiyor; ham önerilerin yarısı ya beklentiyi yanlış kuruyor ya da hiç mutant öldürmüyor. Kullanıcıya yalnız doğrulanmış testler gösterildiği için yanlış test çıktıya girmiyor. Ayrıntı: [`docs/p4-plan.md`](docs/p4-plan.md).
 
@@ -382,7 +400,7 @@ Bağımsız inceleme 10 güvenlik bulgusu ve 10 işlev hatası çıkardı; ikisi
 ## Test ve kalite
 
 ```bash
-dotnet test                       # 1.797 test, birim + entegrasyon (LLM gerekmez)
+dotnet test                       # 1.802 test, birim + entegrasyon (LLM gerekmez)
 dotnet run --project evals/Nobetci.Eval                     # Nöbetçi kabul kapıları (LLM gerekmez)
 dotnet run --project evals/Avci.Bench -- --render           # AVCI bench'i, Chromium ile
 TRBIZ_LIVE=1 dotnet test --filter Category=Live

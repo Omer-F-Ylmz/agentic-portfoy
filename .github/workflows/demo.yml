@@ -70,10 +70,11 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: yayin/agentic-portfoy
-      - name: Walk through every shop in Chrome
+      - name: Walk through every shop in Chrome, Firefox and Safari's engine
         run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright==1.66.1
-          /tmp/v/bin/python demo/duman.py yayin
+          /tmp/v/bin/playwright install --with-deps firefox webkit
+          /tmp/v/bin/python demo/duman.py yayin chrome firefox webkit iphone
 
   yayin:
     if: github.ref == 'refs/heads/main'
