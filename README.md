@@ -243,7 +243,8 @@ avci audit --input isletmeler.jsonl --out cikti --sender gonderen.json
 |---|---|---|
 | 48 yapay site, yanlış "yok" | **0** | 0 |
 | 48 yapay site, doğruluk | %100 (672/672) | ≥ %98 |
-| 48 yapay site, gerçek eksikleri bulma | %100 (201/201), 26 sn | — |
+| 48 yapay site, gerçek eksikleri bulma | %100 (200/200), 25 sn | — |
+| 64 yabancı site (sahibini bir model oynadı), yanlış "yok" | ilk koşuda 10, düzeltmelerden sonra 1 (tartışmalı etiket) | 0 |
 | 30 gerçek site, elle doğrulanan yanlış "yok" | **0 / 26 iddia** | 0 |
 | 30 gerçek site, "bilinmiyor" oranı | %8,8 | ≤ %15 |
 | Taslakta kural uyumu, bağsız iddia | %100 (82/82), 0 | %100, 0 |
@@ -353,13 +354,17 @@ Bağımsız inceleme 10 güvenlik bulgusu ve 10 işlev hatası çıkardı; ikisi
 ## Test ve kalite
 
 ```bash
-dotnet test                       # 1.533 test, birim + entegrasyon (LLM gerekmez)
+dotnet test                       # 1.697 test, birim + entegrasyon (LLM gerekmez)
 dotnet run --project evals/Nobetci.Eval                     # Nöbetçi kabul kapıları (LLM gerekmez)
 dotnet run --project evals/Avci.Bench -- --render           # AVCI bench'i, Chromium ile
 TRBIZ_LIVE=1 dotnet test --filter Category=Live
 dotnet run --project evals/TrBiz.Eval     # GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY gerekir
 pwsh evals/load.ps1                        # 2 süreç, 50 RPS × 30 sn
 ```
+
+### Kalabalık testi
+
+Beş projeyi yaklaşık bin yapay kullanıcı denedi: 695 apartman sakini, 80 salon müşterisi, 126 geliştirici, 300 iş aracı kullanıcısı, 64 site sahibi ve 100'den çok saldırgan. Kendi testlerimin görmediği 15 hata çıktı; en ciddisi, bir müşteriye **alınmamış randevunun "oluşturuldu"** denmesiydi. Hepsi düzeltildi ve testli. Veri sızıntısı, yetki aşımı ya da onaysız işlem çıkmadı. İlk koşunun ham sayıları, düzeltmeler ve bu testin neyi kanıtlamadığı: [`docs/kalabalik-testi.md`](docs/kalabalik-testi.md).
 
 CI: her gönderimde derleme, bütün testler, AVCI bench'i, Nöbetçi kabul kapıları ve üç konteynerin duman testi; ayrıca haftalık CodeQL taraması ve aylık bağımlılık güncellemesi (Dependabot). API anahtarı CI'a ve GitHub Secrets'a konmaz; canlı model ölçümleri yerelde koşar.
 
