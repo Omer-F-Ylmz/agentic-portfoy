@@ -133,3 +133,10 @@ Rust adayı: toplu modda HTML ayrıştırma + dedektör eşleme (AVCI'de 41 bin 
 - Canlı örneklem (`evals/avci-live-sample.md`, ham veri yalnız yerelde): 30 gerçek site, 24 denetlendi, 26 kanıtlı eksik iddiasının hepsi bağımsız iki yolla elle doğrulandı (yanlış yokluk 0), bilinmiyor oranı %8,8. İlk çalıştırmada 33 iddianın 8'i yanlıştı; üç kök neden düzeltildi: başka alan adına yönlendirme, platform/şube sayfası ve bağlantısız WhatsApp numarası. Fixture bench bu kurallarla da yanlış yokluk 0 ve doğruluk %100 kaldı.
 - Rust: ayrıştırma ve 14 dedektör ağır sayfada 14 ms, tipik sayfada 1,2 ms; işletme başına sürenin %1'inden azı. Ölçülebilir fayda yok, eklenmedi (`evals/avci-perf.md`).
 - Testler: CLI'ı gerçek fixture sunucusu ve Chromium ile uçtan uca çalıştıran 10 test (sonuçlar, kuyruk, yeniden başlatma, ret listesi, sitesiz işletme, 404, enjeksiyonlu ad, çizimsiz mod, modelin filtreye takılması, hatalı kullanım) ve yeni kuralların testleri.
+
+## F6 sonuçları (22 Ara 2026)
+
+- **Bağımsız güvenlik incelemesi** (`docs/security-review-p3.md`): kodu görmemiş ayrı bir model oturumu SSRF ve sır tarafını sağlam buldu; 3 yüksek, 2 orta, 4 düşük güvenlik bulgusu ve 10 işlev hatası çıkardı. En önemlileri: bozuk gzip gövdesinin bütün partiyi düşürmesi, sonsuz döngüye giren sayfanın Chromium adımını süresiz bekletmesi ve iletişim sayfası okunamadığında yine de "yok" yazılması. Hepsi düzeltildi; testler `tests/Avci.Tests/HardeningTests.cs` içinde.
+- **Claude ile taslak ölçümü** (`evals/avci-draft-eval-claude.md`): 82 taslağın 82'sini model yazdı, kural uyumu %100, bağsız iddia 0. Ücretsiz zincirde 67'sini model, 15'ini şablon yazmıştı; kural uyumu iki durumda da %100, çünkü kuralları model değil filtre sağlıyor.
+- **Bench (düzeltmelerden sonra):** yanlış yokluk 0, doğruluk %100 (672/672), yokluk recall %100 (201/201). Avci.Tests 393.
+- README bölümü ve v0.4.0 sürümü.

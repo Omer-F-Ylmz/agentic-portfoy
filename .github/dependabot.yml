@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # A release that turns out to be malicious is usually pulled within days.
+    cooldown:
+      default-days: 7
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    # A release that turns out to be malicious is usually pulled within days.
+    cooldown:
+      default-days: 7
+    groups:
+      all:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

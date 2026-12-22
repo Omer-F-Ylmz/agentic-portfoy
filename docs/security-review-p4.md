@@ -63,7 +63,7 @@ PoC (düzeltmeden önce): incelenen PR'a şu dosya eklenir, `prr review owner/re
 
 Düzeltme: `BuildGate` (`src/PrReview.Cli/BuildGate.cs`). Değişen her dosya `.cs`, `.md` ya da `.txt` olmalı ve adı `Directory.` ile başlamamalı; değişen `.cs`'in projesi ya da üst klasör derleme dosyaları kaynak üretici (`Microsoft.CodeAnalysis`, `IsRoslynComponent`, `OutputItemType=Analyzer`) ya da kod çalıştıran hedef (`<Exec`, `UsingTask`, `TaskFactory`) içermemeli. Aksi halde derleme yerine süreç içi Roslyn analizine düşülür, test üretimi atlanır, uyarı yazılır. `--trust-build` operatörün bilinçli tercihi. Testler: `BuildGateTests` (9 dosya türü, üretici/Exec/temiz proje, uçtan uca geri düşme).
 
-Artık risk: LOW. Kapsanmayan: base'deki bir derleme dosyasının içe aktardığı ve uzantısı `.cs` olan bir dosya (gate `.cs` değişince base'deki `TaskFactory`/`Exec`'i arar, ama `Import` ile özel uzantılı dosyaları değil — onlar zaten `.cs` olmayan dosya değişikliği olarak yakalanır).
+**Bu bölümün "artık risk düşük" sonucu yanlıştı.** Kapı, derleme kopyasına giren dosyaların yalnız bir kısmını tarıyordu; alt klasördeki bir `.targets` ile derlenen `.cs` görevi kapıdan geçebiliyordu (aşağıda B-01).
 
 ### V-02 — test güvenlik listesi atlatma
 
@@ -86,6 +86,19 @@ Artık risk: LOW. Bilinmeyen biçimdeki bir gizli değer süzülmez; yorum gönd
 ### V-04 — silinen dosya yolu
 
 `diff --git a/../x.cs` silme kaydı yol denetimine girmeden dışlama listesine ekleniyordu. Okuma/yazma yapılmadığı için istismar edilebilir bir etki yok; tutarlılık için denetim tüm yollar için başa alındı. Test: `Rejects_deleted_path_escaping_the_repo`.
+
+## Bağımsız inceleme (22 Aralık 2026)
+
+Kodu görmemiş ayrı bir model oturumu (Opus, salt okuma) 2 yüksek, 2 orta, 2 düşük açık ve 7 işlev hatası buldu. Hepsi düzeltildi ve testli (`tests/PrReview.Tests`).
+
+| ID | Önem | Bulgu | Düzeltme |
+|---|---|---|---|
+| B-01 | YÜKSEK | Derleme kapısı yalnız bazı dosyaları tarıyordu; alt klasördeki `.targets` + PR'ın değiştirdiği `.cs` ile derleme sırasında kod çalışabiliyordu | Kapı, derleme kopyasına giren bütün derleme dosyalarını tarar; işaretler büyük/küçük harf ve tırnak biçiminden bağımsız |
+| B-02 | YÜKSEK | `git`, `gh`, `dotnet` adıyla başlatılıyordu; PR'ın köküne konan `git.exe` çalışabilirdi | Programlar yalnız `PATH`'teki tam yollardan çözülür (`ChildProcess.Find`) |
+| B-03 | ORTA | Dosya adı ve içerikteki kontrol karakterleri terminale ve CI günlüğüne geçiyordu | Çıktının her alanı temizlenir, satır başındaki CI komutları etkisizleştirilir |
+| B-04 | ORTA | Onay ekranı gönderilecek yorumu göstermiyordu; bağlantı ve etiketleme süzgeci atlatılabiliyordu | "evet"ten önce her yorumun tam metni gösterilir; bağlantı ve `@` biçimlerinin hepsi etkisizleştirilir |
+| B-05 | DÜŞÜK | Alt sürecin ortamı yasak listesiyle süzülüyordu | İzin listesi |
+| B-06 | DÜŞÜK | Diff başlığı ayrıştırma süresi karesel büyüyordu | Doğrusal ayrıştırma |
 
 ## Doğrulanan olumlu yönler
 

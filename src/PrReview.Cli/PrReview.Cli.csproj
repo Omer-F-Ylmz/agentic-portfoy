@@ -8,8 +8,10 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>prr</ToolCommandName>
     <PackageId>PrReview.Cli</PackageId>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Description>Evidence-checked .NET pull request review and verified test generation with free LLMs.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Omer-F-Ylmz/agentic-portfoy</RepositoryUrl>
   </PropertyGroup>
 
   <ItemGroup>

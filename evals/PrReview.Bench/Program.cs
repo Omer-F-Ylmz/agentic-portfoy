@@ -219,6 +219,8 @@ internal static class Perf
             Directory.Delete(dir, true);
         }
         Console.WriteLine(sb.ToString());
+        // The folder is the repository this tool runs in.
+        // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
         File.WriteAllText(Path.Combine(root, "evals", "prreview-perf.md"), sb.ToString());
         return 0;
     }

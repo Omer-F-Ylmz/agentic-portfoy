@@ -238,6 +238,8 @@ internal static class DraftEval
             sb.AppendLine("```").AppendLine("Konu: " + sample.Outcome.Draft.Subject).AppendLine().AppendLine(sample.Outcome.Draft.Body).AppendLine("```");
         }
         Console.WriteLine(sb.ToString());
+        // The folder is the repository this tool runs in.
+        // nosemgrep: csharp.lang.security.filesystem.unsafe-path-combine.unsafe-path-combine
         File.WriteAllText(Path.Combine(repo, "evals", "avci-draft-eval.md"), sb.ToString());
         return clean == drafts.Count && unbound == 0 ? 0 : 1;
     }

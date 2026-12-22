@@ -15,12 +15,12 @@ jobs:
     env:
       ESNAF_MODEL_DIR: ${{ github.workspace }}/.models/e8f8c211
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .models
           key: esnaf-model-e8f8c211226b894fcb81acc59f3b34ba3efd5f42
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore
@@ -28,6 +28,8 @@ jobs:
       - name: Chromium for AVCI render tests
         run: pwsh tests/Avci.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - run: dotnet test --no-build -c Release --filter "Category!=Eval"
+      - name: Nöbetçi eval without a model (emergency, bank, duplicates, morning round)
+        run: dotnet run --project evals/Nobetci.Eval --no-build -c Release
       - name: AVCI rendered bench (false absence must be 0)
         run: dotnet run --project evals/Avci.Bench --no-build -c Release -- --render
 
@@ -35,13 +37,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: docker build -t trbiz-mcp:ci .
       - name: Container smoke
         run: |
           docker run -d --name trbiz -p 8080:8080 trbiz-mcp:ci
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/health && break; sleep 1; done
           curl -fsS http://localhost:8080/health
+          # A tool that needs Turkish number formats: an image without ICU answers /health and fails here.
+          curl -fsS -X POST http://localhost:8080/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"calculate_vat","arguments":{"amount":"1.000,00","rate":"20"}}}' | tee /tmp/vat.txt
+          grep -q '1200' /tmp/vat.txt
           test "$(docker inspect -f '{{.Config.User}}' trbiz-mcp:ci)" != ""
           docker rm -f trbiz
       - run: docker build -f Dockerfile.esnaf -t esnaf-web:ci .
@@ -55,3 +61,20 @@ jobs:
           test "$(docker inspect -f '{{.Config.User}}' esnaf-web:ci)" != ""
           docker logs esnaf | tail -20
           docker rm -f esnaf
+      - run: docker build -f Dockerfile.nobetci -t nobetci-web:ci .
+      - name: Nöbetçi container smoke
+        run: |
+          docker run -d --name nobetci -p 8082:8080 -e NOBETCI_DEMO=1 -e NOBETCI_LLM=offline nobetci-web:ci
+          for i in $(seq 1 60); do curl -fsS http://localhost:8082/health && break; sleep 1; done
+          curl -fsS http://localhost:8082/ | grep -q 'name="Message"'
+          curl -sS -o /dev/null -w '%{http_code}' http://localhost:8082/panel | grep -q 302
+          test "$(docker inspect -f '{{.Config.User}}' nobetci-web:ci)" != ""
+          docker logs nobetci | tail -20
+          docker rm -f nobetci
+          # A real installation refuses to start without its key and starts with one.
+          if docker run --rm nobetci-web:ci > /tmp/nokey.txt 2>&1; then exit 1; fi
+          grep -q NOBETCI_KEY /tmp/nokey.txt
+          docker run -d --name nobetci -p 8082:8080 -e NOBETCI_KEY="$(docker run --rm nobetci-web:ci new-key)" nobetci-web:ci
+          for i in $(seq 1 60); do curl -fsS http://localhost:8082/health && break; sleep 1; done
+          curl -fsS http://localhost:8082/ | grep -q 'name="Message"'
+          docker rm -f nobetci

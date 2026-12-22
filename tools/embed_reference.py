@@ -23,6 +23,8 @@ hashes = {}
 for local, remote in FILES.items():
     path = os.path.join(cache, local)
     if not os.path.exists(path):
+        # BASE and the names are constants above.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         urllib.request.urlretrieve(BASE + remote, path)
     hashes[local] = hashlib.sha256(open(path, "rb").read()).hexdigest()
 
