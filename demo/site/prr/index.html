@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>PR İnceleme Ajanı demosu: kodun düzeltmeni</title>
+  <meta name="description" content="C# değişikliklerini okuyan ajan, tarayıcınızda. Hatayı satırına işaretler; alıntısı dosyada bulunmayan notun üstünü kod çizer.">
+  <meta property="og:title" content="PR İnceleme Ajanı demosu: kodun düzeltmeni">
+  <meta property="og:description" content="C# değişikliklerini okuyan ajan, tarayıcınızda. Hatayı satırına işaretler; alıntısı dosyada bulunmayan notun üstünü kod çizer.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://omer-f-ylmz.github.io/agentic-portfoy/prr/">
+  <meta property="og:image" content="https://omer-f-ylmz.github.io/agentic-portfoy/ortak/sokak.png">
+  <link rel="canonical" href="https://omer-f-ylmz.github.io/agentic-portfoy/prr/">
+  <link rel="icon" href="../ortak/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ortak/ortak.css">
+  <link rel="stylesheet" href="prr.css">
+</head>
+<body>
+  <a class="atla" href="#prova">Provaya geç</a>
+  <header class="serit">
+    <a class="tabela" href="../">Sokağa dön</a>
+    <p>PR İnceleme Ajanı. C# derleyicisi bu sekmede çalışır; modelin cevapları kayıttandır, yazdığınız kod dışarı çıkmaz.</p>
+    <a class="kod" href="https://github.com/Omer-F-Ylmz/agentic-portfoy/tree/main/src/PrReview.Core">Kaynak kod</a>
+  </header>
+  <main>
+    <div class="giris">
+      <h1>Kodun da bir düzeltmeni var</h1>
+      <p>Bir değişiklik seçin. Önce derleyici okur, sonra model kenara not düşer, en son kod notları ayıklar: alıntısı dosyada bulunmayan ya da değişmemiş satıra yazılan not çizilir.</p>
+      <p id="durum" role="status">Derleyici indiriliyor…</p>
+    </div>
+
+    <div class="dolapyeri"><nav class="dolap" aria-label="Değişiklikler">
+      <h2>İçine hata konmuş <span id="hatalisay"></span></h2>
+      <ul id="hatali"></ul>
+      <h2>Temiz <span id="temizsay"></span></h2>
+      <ul id="temiz"></ul>
+    </nav></div>
+
+    <div class="tezgah">
+      <div class="ust">
+        <label class="secim">Değişiklik <select id="secim"></select></label>
+        <button type="button" id="hepsi" disabled>Otuzunu art arda incele</button>
+        <p id="tablo" role="status"></p>
+      </div>
+      <section class="prova" id="prova" aria-labelledby="baslik" tabindex="-1">
+        <div class="kagit" id="kagit">
+          <h2 id="baslik"></h2>
+          <p class="emir" id="emir" hidden></p>
+          <div class="yuz"><ol class="satirlar" id="satirlar"></ol><svg class="teller" id="teller" aria-hidden="true"></svg></div>
+        </div>
+      </section>
+
+      <ol class="asama" id="asama">
+        <li><h3>Derleyici okudu</h3><p class="nasil canli">şimdi, bu sekmede</p><p id="a1"></p></li>
+        <li><h3>Model not düştü</h3><p class="nasil" id="kayitli"></p><p id="a2"></p></li>
+        <li><h3>Kod ayıkladı</h3><p class="nasil canli">şimdi, bu sekmede</p><p id="a3"></p></li>
+      </ol>
+
+      <section class="cizilen" id="cizilen" hidden>
+        <h2>Üstü çizilen notlar</h2>
+        <ul id="cizilenler"></ul>
+      </section>
+
+      <details class="anahtar" id="anahtar"><summary>Cevap anahtarı</summary><p id="cevap"></p></details>
+    </div>
+
+    <section class="boz" id="boz" aria-labelledby="bozbas">
+      <div class="bozust">
+        <h2 id="bozbas">Hatayı siz koyun</h2>
+        <p>Aşağıdaki kodu istediğiniz gibi bozun, sonra provaya gönderin. Burada model yok: yalnız derleyici ve hazır kurallar çalışır, o yüzden mantık hatasını kaçırabilir.</p>
+      </div>
+      <div class="hazir" id="hazir" role="group" aria-label="Hazır bozmalar"></div>
+      <label class="dosya">Dosya <select id="dosya"></select></label>
+      <label class="sr" for="metin">Dosyanın içeriği</label>
+      <textarea id="metin" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <p class="dugmeler"><button type="button" id="gonder" disabled>Provaya gönder</button><button type="button" id="geri" class="sade">Kodu ilk haline getir</button><span id="bozdurum" role="status"></span></p>
+    </section>
+
+    <section class="bagla">
+      <h2>Kendi deponuzda</h2>
+      <pre tabindex="0"><code>dotnet run --project src/PrReview.Cli -- review --base main --head dalim</code></pre>
+      <p>Bulguları ekrana yazar. GitHub’a yorum göndermesi için ayrıca <code>--post</code> ister, özeti gösterir ve “evet” yazmanızı bekler.</p>
+    </section>
+  </main>
+  <footer class="alt">
+    <p>Ömer Faruk Yılmaz yazdı. <a href="https://github.com/Omer-F-Ylmz/agentic-portfoy/blob/main/evals/prreview-bench-report.md">Ölçüm raporu</a></p>
+    <a href="../avci/">Yan dükkân: Oto ekspertiz</a>
+  </footer>
+  <script type="module" src="prr.js"></script>
+</body>
+</html>

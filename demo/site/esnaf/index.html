@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>Esnaf Asistanı demosu: kuaförle yazışın, defterin dolduğunu görün</title>
+  <meta name="description" content="Randevu alan yapay zekâ asistanı, tarayıcınızda. Solda müşteri, sağda salonun randevu defteri.">
+  <meta property="og:title" content="Esnaf Asistanı demosu: kuaförle yazışın, defterin dolduğunu görün">
+  <meta property="og:description" content="Randevu alan yapay zekâ asistanı, tarayıcınızda. Solda müşteri, sağda salonun randevu defteri.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/">
+  <meta property="og:image" content="https://omer-f-ylmz.github.io/agentic-portfoy/ortak/sokak.png">
+  <link rel="canonical" href="https://omer-f-ylmz.github.io/agentic-portfoy/esnaf/">
+  <link rel="icon" href="../_web/makas.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ortak/ortak.css">
+  <link rel="stylesheet" href="esnaf.css">
+</head>
+<body>
+  <header class="serit">
+    <a class="tabela" href="../">Sokağa dön</a>
+    <h1>Esnaf Asistanı</h1>
+    <p>Anahtar gerekmesin diye burada model yerine kurallar konuşuyor. Takvim, onay ve defter, asıl uygulamanın kodu.</p>
+    <a class="kod" href="https://github.com/Omer-F-Ylmz/agentic-portfoy/tree/main/src/Esnaf.Agent">Kaynak kod</a>
+  </header>
+  <nav class="secici" aria-label="Hangi tarafı görüyorsunuz?">
+    <button type="button" data-taraf="musteri" aria-pressed="true">Müşteri</button>
+    <button type="button" data-taraf="defter" aria-pressed="false">Randevu defteri <span id="yeni" hidden>1 yeni</span></button>
+  </nav>
+  <main data-acik="musteri">
+    <section class="taraf" data-taraf="musteri" aria-label="Müşterinin gördüğü">
+      <iframe id="musteri" title="Salonun sitesi"></iframe>
+    </section>
+    <section class="taraf" data-taraf="defter" aria-label="Salonun gördüğü">
+      <iframe id="defter" title="Randevu defteri" hidden></iframe>
+      <div class="bekle" id="bekle" role="status">
+        <p class="kapak"><b>Randevu defteri</b><span id="durum">Program iniyor</span></p>
+        <progress id="oran" max="1" value="0" aria-label="İnen program"></progress>
+      </div>
+    </section>
+  </main>
+  <details class="perde">
+    <summary>Perde arkası: <span id="ozet">yazdığınız her mesajda çalışan araçlar burada görünür</span></summary>
+    <ol id="araclar"></ol>
+  </details>
+  <script type="module" src="esnaf.js"></script>
+</body>
+</html>

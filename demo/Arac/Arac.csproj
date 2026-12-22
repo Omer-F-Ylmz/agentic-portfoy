@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" Version="2.5.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <ProjectReference Include="../../src/TrBiz.Core/TrBiz.Core.csproj" />
+    <ProjectReference Include="../../src/Avci.Agent/Avci.Agent.csproj" />
+    <!-- The tools themselves live in a project that is a web server. -->
+    <Compile Include="../../src/TrBiz.Mcp/TrBizTools.cs" Link="TrBizTools.cs" />
+    <Compile Include="../../src/TrBiz.Mcp/ServiceRegistration.cs" Link="ServiceRegistration.cs" />
+  </ItemGroup>
+
+</Project>

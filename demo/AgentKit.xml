@@ -1,0 +1,13 @@
+<linker>
+  <!-- What the applications call in the shared library. The model router stays out. -->
+  <assembly fullname="Omer.AgentKit">
+    <type fullname="Omer.AgentKit.Untrusted" preserve="all" />
+    <type fullname="Omer.AgentKit.ToolPolicy" preserve="all" />
+    <type fullname="Omer.AgentKit.StructuredOutput" preserve="all" />
+    <type fullname="Omer.AgentKit.TokenBudget" preserve="all" />
+    <type fullname="Omer.AgentKit.BudgetChatClient" preserve="all" />
+    <type fullname="Omer.AgentKit.BudgetExhaustedException" preserve="all" />
+    <type fullname="Omer.AgentKit.TrNumber" preserve="all" />
+    <type fullname="Omer.AgentKit.WindowCounter" preserve="all" />
+  </assembly>
+</linker>

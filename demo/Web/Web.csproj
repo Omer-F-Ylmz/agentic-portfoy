@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <!-- Both applications have an appsettings.json, and neither is read here. -->
+    <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+    <!-- SQLite is linked into the runtime. -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <AspNetShared>$(NetCoreTargetingPackRoot)/../shared/Microsoft.AspNetCore.App/$(BundledNETCoreAppPackageVersion)</AspNetShared>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(AspNetShared)/*.dll" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <ProjectReference Include="../../src/Nobetci.Web/Nobetci.Web.csproj" />
+    <ProjectReference Include="../../src/Esnaf.Web/Esnaf.Web.csproj" />
+    <EmbeddedResource Include="../../samples/demo-kuafor/*.*" LogicalName="belge/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

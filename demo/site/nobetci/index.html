@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'">
+  <title>Nöbetçi demosu: apartmanda sakin, yönetici ve denetçi olun</title>
+  <meta name="description" content="Apartman yönetimi ajanı, tarayıcınızda. Arıza bildirin, yönetici olarak bakın, denetçi olarak ikinci imzayı atın.">
+  <meta property="og:title" content="Nöbetçi demosu: apartmanda sakin, yönetici ve denetçi olun">
+  <meta property="og:description" content="Apartman yönetimi ajanı, tarayıcınızda. Arıza bildirin, yönetici olarak bakın, denetçi olarak ikinci imzayı atın.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://omer-f-ylmz.github.io/agentic-portfoy/nobetci/">
+  <meta property="og:image" content="https://omer-f-ylmz.github.io/agentic-portfoy/ortak/sokak.png">
+  <link rel="canonical" href="https://omer-f-ylmz.github.io/agentic-portfoy/nobetci/">
+  <link rel="icon" href="../ortak/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ortak/ortak.css">
+  <link rel="stylesheet" href="nobetci.css">
+</head>
+<body>
+  <header class="serit">
+    <a class="tabela" href="../">Sokağa dön</a>
+    <h1>Nöbetçi</h1>
+    <div class="roller" role="group" aria-label="Kim olarak bakıyorsunuz?">
+      <button type="button" data-rol="sakin" aria-pressed="true">Sakin</button>
+      <button type="button" data-rol="yonetici" aria-pressed="false">Yönetici</button>
+      <button type="button" data-rol="denetci" aria-pressed="false">Denetçi</button>
+    </div>
+    <p>Bütün uygulama bu sekmede çalışıyor. Acil durumu ve konuyu burada model değil kurallar ayırıyor.</p>
+    <a class="kod" href="https://github.com/Omer-F-Ylmz/agentic-portfoy/tree/main/src/Nobetci.Core">Kaynak kod</a>
+  </header>
+  <aside class="kapici" aria-label="Kapıcı">
+    <p id="soz" role="status">Kapı açılıyor…</p>
+    <div id="isler"></div>
+  </aside>
+  <main>
+    <iframe id="sayfa" title="Çınar Sitesi" hidden></iframe>
+    <div class="bekle" id="bekle">
+      <svg viewBox="0 0 220 300" aria-hidden="true"><path fill="#3b2a20" d="M0 0h220v300H0z"/><path fill="#6b4a34" d="M12 12h95v288H12zm101 0h95v288h-95z"/><path class="cam" d="M26 28h67v150H26zm101 0h67v150h-67z"/><path fill="#3b2a20" d="M57 28h5v150h-5zm101 0h5v150h-5zM26 100h67v5H26zm101 0h67v5h-67z"/><path fill="#d8b25a" d="M97 120h6v60h-6zm20 0h6v60h-6z"/><path fill="#5a3d2a" d="M26 196h67v88H26zm101 0h67v88h-67z"/></svg>
+      <progress id="oran" max="1" value="0" aria-label="İnen program"></progress>
+    </div>
+  </main>
+  <script type="module" src="nobetci.js"></script>
+</body>
+</html>

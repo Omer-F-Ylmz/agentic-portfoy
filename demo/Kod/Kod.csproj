@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <RefPack>$(NetCoreTargetingPackRoot)/Microsoft.NETCore.App.Ref/$(BundledNETCoreAppPackageVersion)/ref/net10.0</RefPack>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/PrReview.Cli/PrReview.Cli.csproj" />
+    <EmbeddedResource Include="../../bench/Ledger/*.cs" LogicalName="depo/bench/Ledger/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../bench/Ledger/Ledger.csproj" LogicalName="depo/bench/Ledger/Ledger.csproj" />
+    <EmbeddedResource Include="../../bench/Ledger.Tests/*.cs" LogicalName="depo/bench/Ledger.Tests/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../bench/Ledger.Tests/Ledger.Tests.csproj" LogicalName="depo/bench/Ledger.Tests/Ledger.Tests.csproj" />
+  </ItemGroup>
+
+  <!-- Roslyn finds its C# services by name. -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+  </ItemGroup>
+
+  <!-- What the compiler needs to know about .NET to understand the code under review. -->
+  <ItemGroup>
+    <Known Include="System.Runtime;System.Collections;System.Collections.Concurrent;System.Linq;System.Linq.Expressions;System.Console;System.Data.Common;System.Threading;System.ComponentModel;System.ComponentModel.Primitives;System.ComponentModel.TypeConverter;System.Text.RegularExpressions;System.Text.Json;System.Memory;System.Net.Http;System.Net.Primitives;System.Security.Cryptography;System.Diagnostics.Process" />
+    <EmbeddedResource Include="@(Known->'$(RefPack)/%(Identity).dll')" LogicalName="ref/%(Filename).dll" />
+  </ItemGroup>
+
+</Project>

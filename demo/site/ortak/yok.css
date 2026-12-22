@@ -1,0 +1,5 @@
+body { min-height: 100vh; display: grid; place-items: center start; background: #a9d3dd linear-gradient(#5d6a6c 0 0) 0 100% / 100% 18vh no-repeat; color: #12242e; font: 400 1.25rem/1.5 "Sofia", sans-serif; }
+main { padding: 0 clamp(1.2rem, 8vw, 8rem) 18vh; }
+h1 { font: 800 clamp(3rem, 9vw, 7rem)/.95 "Sofia Dar", sans-serif; margin-bottom: .25em; }
+.tabela { display: inline-block; margin-top: 1.4rem; font-size: 1.5rem; }
+.tabela:focus-visible { outline: 3px solid #12242e; outline-offset: 3px; }

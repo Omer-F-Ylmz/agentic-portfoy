@@ -1,0 +1,43 @@
+@font-face { font-family: "Kalam"; src: url("../ortak/yazi/kalam.woff2") format("woff2"); font-display: swap; }
+body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #12392f; color: #14302a; font: 400 1rem/1.45 "Sofia", sans-serif; }
+.serit { --serit: #0c2a22; }
+.serit h1 { font-size: 1.1rem; font-weight: 700; white-space: nowrap; }
+.serit p { color: #d3e2da; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
+.taraf { position: relative; min-height: 0; }
+iframe { width: 100%; height: 100%; border: 0; display: block; background: #12392f; }
+#musteri { background: #c4decb; }
+.secici { display: none; }
+
+.bekle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; background: #12392f; color: #fff; }
+.kapak { width: min(19rem, 70vw); aspect-ratio: 4 / 5; display: flex; flex-direction: column; justify-content: space-between; background: #a51d38; box-shadow: inset 16px 0 0 #7d1127, 0 24px 30px -20px #000; border-radius: 4px 12px 12px 4px; padding: 1.6rem 1.4rem 1.4rem 2.4rem; }
+.kapak b { font: 400 2.3rem/1.1 "Kalam", cursive; }
+progress { appearance: none; width: min(19rem, 70vw); height: 10px; border: 0; background: #0c2a22; }
+progress::-webkit-progress-bar { background: #0c2a22; }
+progress::-webkit-progress-value { background: #e3c777; }
+progress::-moz-progress-bar { background: #e3c777; }
+
+.perde { background: #0c2a22; color: #e6efe9; max-height: 45vh; overflow-y: auto; }
+.perde summary { padding: .65rem clamp(.8rem, 2vw, 1.5rem); cursor: pointer; min-height: 2.75rem; }
+.perde summary:focus-visible { outline: 3px solid #ffd531; outline-offset: -4px; }
+.perde summary code { font: inherit; font-weight: 700; color: #ffd98a; }
+.perde ol { padding: 0 clamp(.8rem, 2vw, 1.5rem) 1rem; display: grid; gap: .5rem; max-width: 80rem; }
+.perde li { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1.4fr); gap: .2rem 1.2rem; border-top: 1px solid #2b5146; padding-top: .5rem; }
+.perde li b { color: #ffd98a; }
+.perde li span { overflow-wrap: anywhere; }
+.perde li.not { display: block; color: #c4d6cd; }
+
+@media (max-width: 64rem) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .taraf { display: none; }
+  main[data-acik="musteri"] .taraf[data-taraf="musteri"], main[data-acik="defter"] .taraf[data-taraf="defter"] { display: block; }
+  .secici { display: flex; background: #0c2a22; padding: 0 clamp(.8rem, 2vw, 1.5rem); gap: .4rem; }
+  .secici button { flex: 1; background: #2b5146; color: #fff; border: 0; border-radius: 5px 5px 0 0; padding: .7rem .8rem; min-height: 2.9rem; font-weight: 600; }
+  .secici button[aria-pressed="true"] { background: #f4f8f8; color: #14302a; }
+  .secici button:focus-visible { outline: 3px solid #ffd531; outline-offset: -4px; }
+  .secici span { background: #fdf3c4; color: #14302a; padding: .05rem .45rem; border-radius: 3px; margin-left: .3rem; }
+}
+@media (max-width: 47rem) {
+  .serit p { font-size: .92rem; line-height: 1.3; }
+  .perde li { grid-template-columns: minmax(0, 1fr); }
+}

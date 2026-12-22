@@ -506,3 +506,6 @@ avci-local/
 /sender.json
 results.jsonl
 kuyruk.md
+
+# demo: üretilen örnek verisi
+demo/site/*/veri.json

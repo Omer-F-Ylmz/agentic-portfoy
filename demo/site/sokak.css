@@ -1,0 +1,87 @@
+:root {
+  --gok: #a9cfdc; --gok-alt: #cfe5e6; --tepe: #8fbac6;
+  --yazi: #10242e; --yazi-hafif: #33505c;
+  --kaldirim: #dfe3de; --cizgi: #a9b2ac; --kagit: #f4f6f3; --bag: #0d4f8b;
+}
+[data-vakit="aksam"] {
+  --gok: #e08a5b; --gok-alt: #f3c98b; --tepe: #a8655a;
+  --yazi: #2b1420; --yazi-hafif: #4c2432;
+}
+[data-vakit="gece"] {
+  --gok: #1b2a55; --gok-alt: #33437a; --tepe: #16224a;
+  --yazi: #f3f1e4; --yazi-hafif: #cfd6e6;
+  --kaldirim: #20292d; --cizgi: #46545a; --kagit: #2a3539; --bag: #9cc9f2;
+}
+body { background: var(--kaldirim); color: var(--yazi); font: 400 1.125rem/1.55 "Sofia", sans-serif; }
+:focus-visible { outline: 3px solid var(--bag); outline-offset: 4px; }
+a { color: var(--bag); text-underline-offset: .18em; }
+
+.gok { position: relative; background: linear-gradient(var(--gok), var(--gok-alt) 78%); overflow: hidden; }
+.soz { padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.1rem, 3vw, 2.5rem) 0; }
+.soz h1 { font: 800 clamp(3.6rem, 13vw, 6rem)/.84 "Sofia Dar", sans-serif; letter-spacing: -.012em; margin-bottom: .22em; }
+.soz p { max-width: 34rem; color: var(--yazi); text-wrap: pretty; }
+.soz .dugme { margin-top: .9rem; }
+.dugme { background: none; border: 0; border-bottom: 2px solid currentColor; padding: .45rem 0 .2rem; font-weight: 600; color: var(--yazi); min-height: 2.75rem; }
+.dugme:hover { border-bottom-width: 4px; padding-bottom: calc(.2rem - 2px); }
+
+.sokak { width: 100%; height: auto; overflow: visible; }
+.yaprak { font: 800 38px "Sofia Dar", sans-serif; fill: #b3141d; }
+.alaca { fill: #18204e; opacity: 0; mix-blend-mode: multiply; transition: opacity .6s; }
+.isik { opacity: 0; transition: opacity .25s; }
+[data-vakit="aksam"] .alaca { opacity: .34; }
+[data-vakit="gece"] .alaca { opacity: .74; }
+[data-vakit="aksam"] .isik, [data-vakit="gece"] .isik, .bina.acik .isik { opacity: 1; }
+.kapi { cursor: pointer; }
+.kapi rect { stroke: transparent; stroke-width: 6; }
+.kapi:focus { outline: none; }
+.kapi:focus-visible rect { stroke: #ffd531; }
+.kuyruk { transform-origin: -24px -4px; animation: kuyruk 3.4s ease-in-out infinite; }
+@keyframes kuyruk { 0%, 62%, 100% { transform: rotate(0); } 70% { transform: rotate(16deg); } 80% { transform: rotate(-8deg); } }
+
+.kepenk > g { transform: translateY(-101%); transform-box: fill-box; animation: kepenk .9s cubic-bezier(.5, 0, .2, 1) backwards; }
+#kuafor .kepenk > g { animation-delay: .25s; }
+#musavir .kepenk > g { animation-delay: .5s; }
+#matbaa .kepenk > g { animation-delay: .72s; }
+#oto .kepenk > g { animation-delay: .95s; }
+@keyframes kepenk { from { transform: translateY(0); } }
+
+.liste { max-width: 78rem; margin: 0 auto; padding: 1rem clamp(1.1rem, 3vw, 2.5rem) 0; }
+.dukkan { display: grid; grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); gap: 1rem clamp(1.5rem, 5vw, 4.5rem); align-items: center; padding: 2.25rem 0; }
+.dukkan + .dukkan { border-top: 2px solid var(--cizgi); }
+.vitrin { display: block; background: var(--gok-alt); border-bottom: 8px solid #8f9a96; }
+.vitrin svg { width: 100%; height: auto; }
+.dukkan h2 { font: 800 clamp(2.4rem, 5vw, 3.4rem)/.95 "Sofia Dar", sans-serif; margin-bottom: .35em; }
+.dukkan h2 a { color: inherit; text-decoration: none; }
+.dukkan h2 a:hover { text-decoration: underline; text-decoration-thickness: .06em; }
+.dukkan p { max-width: 38rem; text-wrap: pretty; }
+.dukkan dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem 1.1rem; margin: 1rem 0 1.1rem; max-width: 40rem; font-size: 1.02rem; }
+.dukkan dt { font-weight: 700; }
+.dukkan dd { color: var(--yazi-hafif); }
+.git { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; }
+.gir { display: inline-block; background: #b3141d; color: #fff; font-weight: 700; text-decoration: none; padding: .72rem 1.3rem; border-radius: 3px; }
+.gir:hover { background: #8a0f16; }
+.gir:active { transform: translateY(1px); }
+.git a:not(.gir) { padding: .6rem 0; }
+
+.kural { background: #22292b; color: #f3f1e4; margin-top: 2.5rem; }
+.kural > div { max-width: 78rem; margin: 0 auto; padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.1rem, 3vw, 2.5rem); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem clamp(1.5rem, 6vw, 5rem); align-items: end; }
+.kural h2 { font: 800 clamp(2.7rem, 6.4vw, 5.2rem)/.92 "Sofia Dar", sans-serif; text-wrap: balance; }
+.kural p + p { margin-top: .9rem; }
+.kural a { color: #ffd531; }
+footer { padding: 1.4rem clamp(1.1rem, 3vw, 2.5rem) 2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.6rem; background: #22292b; color: #cfd6d3; border-top: 1px solid #46545a; }
+footer a { color: inherit; padding: .5rem 0; }
+
+@media (min-width: 72rem) {
+  .soz { position: absolute; z-index: 1; left: 53.6%; top: 0; right: 0; padding: clamp(1.4rem, 2vw, 2.6rem) 3vw 0 0; pointer-events: none; }
+  .soz button { pointer-events: auto; position: absolute; right: 2.4vw; top: 1.4vw; margin: 0; }
+  .soz h1 { font-size: 8.4vw; margin-bottom: .16em; }
+  .soz p { font-size: clamp(1.02rem, 1.28vw, 1.7rem); line-height: 1.45; max-width: 34em; }
+}
+@media (max-width: 52rem) {
+  .dukkan { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 0; }
+  .kural > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 30rem) {
+  .dukkan dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .dukkan dd { margin-bottom: .5rem; }
+}

@@ -1,0 +1,36 @@
+@font-face { font-family: "Sofia"; src: url("yazi/sofia.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: "Sofia Dar"; src: url("yazi/sofia-dar.woff2") format("woff2"); font-weight: 1 1000; font-display: swap; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.atla { position: absolute; left: -99rem; }
+.atla:focus { left: .75rem; top: .75rem; z-index: 9; background: #fff; color: #12242e; padding: .6rem 1rem; }
+
+.serit { display: flex; align-items: center; gap: .4rem 1.1rem; min-height: 3.25rem; padding: .35rem clamp(.8rem, 2vw, 1.5rem); font: 500 .975rem/1.3 "Sofia", sans-serif; background: var(--serit, #12242e); color: var(--serit-yazi, #f2f6f6); }
+.serit a { color: inherit; text-underline-offset: .2em; padding: .55rem 0; }
+.serit p { flex: 1; }
+.tabela { flex: none; background: #0d4f8b; color: #fff !important; font-weight: 700; text-decoration: none; padding: .4rem .8rem !important; border-radius: 3px; box-shadow: inset 0 0 0 2px #0d4f8b, inset 0 0 0 3.5px #fff; }
+.tabela:hover { background: #0a3f70; box-shadow: inset 0 0 0 2px #0a3f70, inset 0 0 0 3.5px #fff; }
+.serit :focus-visible { outline: 3px solid #ffd531; outline-offset: 2px; }
+
+.alt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 2rem; padding: 1rem clamp(.8rem, 2.6vw, 2.2rem); font: 500 1rem/1.4 "Sofia", sans-serif; background: var(--serit, #12242e); color: var(--serit-yazi, #f2f6f6); }
+.alt a { display: inline-block; color: inherit; text-underline-offset: .2em; padding: .5rem 0; }
+.alt a:hover { text-decoration-thickness: 2px; }
+.alt :focus-visible { outline: 3px solid #ffd531; outline-offset: 2px; }
+
+@media (max-width: 47rem) {
+  .serit { flex-wrap: wrap; }
+  .serit p { order: 3; flex-basis: 100%; padding-bottom: .35rem; }
+  .serit .kod { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

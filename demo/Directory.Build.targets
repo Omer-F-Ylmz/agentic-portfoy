@@ -1,0 +1,14 @@
+<Project>
+  <ItemGroup>
+    <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)AgentKit.xml" />
+  </ItemGroup>
+  <!-- One of these names every model provider, the other starts a browser. No demo does either, so those libraries stay at home. -->
+  <Target Name="LeaveUnusedOut" AfterTargets="PrepareForILLink" BeforeTargets="ILLink;_RunILLink">
+    <ItemGroup>
+      <ManagedAssemblyToLink Condition="'%(Filename)' == 'Omer.AgentKit' or '%(Filename)' == 'Avci.Render'">
+        <IsTrimmable>true</IsTrimmable>
+        <TrimMode>link</TrimMode>
+      </ManagedAssemblyToLink>
+    </ItemGroup>
+  </Target>
+</Project>

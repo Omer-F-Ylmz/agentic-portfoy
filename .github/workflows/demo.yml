@@ -1,0 +1,90 @@
+name: demo
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # The central bank publishes at 15:30 in Ankara.
+    - cron: "17 13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  program:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ad: [Web, Arac, Kod]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: saklanan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: cikti
+          key: demo-${{ matrix.ad }}-${{ hashFiles('Directory.Build.props', 'src/**', 'bench/Ledger/**', 'bench/Ledger.Tests/**', 'samples/demo-kuafor/**', 'demo/*.props', 'demo/*.targets', 'demo/*.xml', 'demo/global.json', 'demo/Web/**', 'demo/Arac/**', 'demo/Kod/**') }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.saklanan.outputs.cache-hit != 'true'
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish for the browser
+        if: steps.saklanan.outputs.cache-hit != 'true'
+        working-directory: demo
+        run: |
+          dotnet workload install wasm-tools
+          dotnet publish "$AD" -c Release -o ../yayin
+          mv ../yayin/wwwroot ../cikti
+          find ../cikti \( -name '*.br' -o -name '*.gz' \) -delete
+        env:
+          AD: ${{ matrix.ad }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.ad }}
+          path: cikti
+          include-hidden-files: true
+          retention-days: 1
+
+  site:
+    needs: program
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: programlar
+      - name: Put the street together
+        run: |
+          mkdir -p yayin && cp -r demo/site yayin/agentic-portfoy
+          for ad in Web Arac Kod; do mv "programlar/$ad" "yayin/agentic-portfoy/_${ad,,}"; done
+          python3 demo/veri.py yayin/agentic-portfoy
+          python3 demo/kurlar.py yayin/agentic-portfoy
+          touch yayin/agentic-portfoy/.nojekyll
+          du -sh yayin/agentic-portfoy
+      # Packed before anything is installed: a walk that fails still stops the publication.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: yayin/agentic-portfoy
+      - name: Walk through every shop in Chrome
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright==1.66.1
+          /tmp/v/bin/python demo/duman.py yayin
+
+  yayin:
+    if: github.ref == 'refs/heads/main'
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

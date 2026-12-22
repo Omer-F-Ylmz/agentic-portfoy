@@ -1,0 +1,32 @@
+body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #e4e9e6; color: #14252e; font: 400 1.0625rem/1.45 "Sofia", sans-serif; }
+.serit { --serit: #14252e; }
+.serit h1 { font-size: 1.1rem; font-weight: 700; }
+.serit p { color: #cfdadd; }
+.roller { display: flex; background: #35505f; border-radius: 4px; padding: 3px; }
+.roller button { background: none; border: 0; color: #fff; font-weight: 600; padding: .45rem .95rem; min-height: 2.6rem; border-radius: 3px; }
+.roller button:hover { background: #46667a; }
+.roller button[aria-pressed="true"] { background: #ffd06b; color: #14252e; }
+.kapici { background: #ffd06b; padding: .55rem clamp(.8rem, 2vw, 1.5rem); display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.kapici p { font-weight: 600; }
+.kapici div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.kapici button { background: #fffdf5; color: #14252e; border: 1.5px solid #14252e; border-radius: 3px; padding: .4rem .8rem; min-height: 2.75rem; text-align: left; }
+.kapici button:hover { background: #14252e; color: #fff; }
+.kapici button:disabled { opacity: .5; }
+.kapici :focus-visible { outline: 3px solid #0d4f8b; outline-offset: 2px; }
+main { flex: 1; min-height: 0; position: relative; }
+iframe { width: 100%; height: 100%; border: 0; display: block; }
+.bekle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.4rem; background: #e4e9e6; }
+.bekle svg { width: min(15rem, 50vw); }
+.cam { fill: #ffe3a3; animation: cam 1.6s ease-in-out infinite alternate; }
+@keyframes cam { from { fill: #7f8f86; } }
+progress { appearance: none; width: min(15rem, 50vw); height: 10px; border: 0; background: #b3c0c2; }
+progress::-webkit-progress-bar { background: #b3c0c2; }
+progress::-webkit-progress-value { background: #0d4f8b; }
+progress::-moz-progress-bar { background: #0d4f8b; }
+@media (max-width: 47rem) {
+  .roller { order: 2; flex-basis: 100%; }
+  .roller button { flex: 1; }
+  .serit p { display: none; }
+  .kapici div { flex-wrap: nowrap; overflow-x: auto; margin: 0 -.8rem; padding: 3px .8rem; }
+  .kapici button { white-space: nowrap; }
+}

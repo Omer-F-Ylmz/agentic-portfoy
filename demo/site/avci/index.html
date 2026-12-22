@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>AVCI demosu: işletme sitesine ekspertiz</title>
+  <meta name="description" content="İşletme sitesini 14 parçada denetleyen ajan, tarayıcınızda. Neyin eksik olduğunu kanıtıyla yazar, emin olamadığına “bilinmiyor” der.">
+  <meta property="og:title" content="AVCI demosu: işletme sitesine ekspertiz">
+  <meta property="og:description" content="İşletme sitesini 14 parçada denetleyen ajan, tarayıcınızda. Neyin eksik olduğunu kanıtıyla yazar, emin olamadığına “bilinmiyor” der.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://omer-f-ylmz.github.io/agentic-portfoy/avci/">
+  <meta property="og:image" content="https://omer-f-ylmz.github.io/agentic-portfoy/ortak/sokak.png">
+  <link rel="canonical" href="https://omer-f-ylmz.github.io/agentic-portfoy/avci/">
+  <link rel="icon" href="../ortak/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ortak/ortak.css">
+  <link rel="stylesheet" href="avci.css">
+</head>
+<body>
+  <a class="atla" href="#rapor">Rapora geç</a>
+  <header class="serit">
+    <a class="tabela" href="../">Sokağa dön</a>
+    <p>AVCI. Denetçinin kendisi bu sekmede çalışıyor; hiçbir site ziyaret edilmez, yapıştırdığınız sayfa dışarı çıkmaz.</p>
+    <a class="kod" href="https://github.com/Omer-F-Ylmz/agentic-portfoy/tree/main/src/Avci.Audit">Kaynak kod</a>
+  </header>
+  <main>
+  <div class="levha">
+    <h1>Siteyi lifte alın</h1>
+    <p>Bir işletmeye “sitenizde şu yok” demeden önce, gerçekten yok mu diye bakılır. AVCI siteyi 14 parçada denetler, gördüğünü kanıtıyla yazar. Emin olamadığı parçaya “yok” demez, sarıya boyar.</p>
+  </div>
+  <div class="saha">
+    <section class="lift" aria-labelledby="liftbas">
+      <h2 id="liftbas" class="sr">Denetlenen site</h2>
+      <div class="sec">
+        <label class="genis">Uydurulmuş örnek site <select id="site"></select></label>
+        <button type="button" id="sonraki">Sıradaki</button>
+        <button type="button" id="kendi" class="sade" aria-expanded="false" aria-controls="yapistir">Kendi sayfam</button>
+      </div>
+      <form id="yapistir" hidden>
+        <div class="ikili">
+          <label>İşletmenin adı <input name="ad" maxlength="60" value="Örnek Lokanta" autocomplete="off"></label>
+          <label>Sektörü <select name="sektor"></select></label>
+        </div>
+        <label>Sayfanın HTML kaynağı <textarea name="html" rows="7" spellcheck="false" maxlength="1500000" placeholder="Tarayıcıda sayfayı açın, Ctrl+U ile kaynağı görüp buraya yapıştırın." required></textarea></label>
+        <p class="ipucu">Yalnız sonradan JavaScript ile çizilen kısımlar burada görünmez. Asıl uygulama sayfayı bir tarayıcıda da açar.</p>
+        <button id="denetle" disabled>Lifte al</button>
+      </form>
+      <div class="yuva">
+        <div class="arac" id="arac">
+          <p class="adres"><span id="isletme"></span></p>
+          <iframe id="sayfa" title="Denetlenen sayfanın görünüşü" sandbox=""></iframe>
+        </div>
+        <span class="direk sol" aria-hidden="true"></span><span class="direk sag" aria-hidden="true"></span>
+      </div>
+      <p class="tuzak" id="tuzak"></p>
+    </section>
+
+    <section class="rapor" id="rapor" aria-labelledby="raporbas" tabindex="-1">
+      <header>
+        <h2 id="raporbas">Ekspertiz raporu</h2>
+        <p id="durum" role="status">Denetçi indiriliyor…</p>
+      </header>
+      <svg class="sema" id="sema" viewBox="0 0 600 300" aria-hidden="true">
+        <defs>
+          <pattern id="tarali" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#b92a20"/><rect width="2.6" height="9" fill="#8f1d15"/></pattern>
+          <pattern id="benekli" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#f3c317"/><circle cx="4.5" cy="4.5" r="1.5" fill="#b18b00"/></pattern>
+        </defs>
+        <g class="cam"><path d="M394 112L424 103V197L394 188Z"/><path d="M212 78V46L236 36H288V78ZM310 78V36H352L372 50V78ZM212 222V254L236 264H288V222ZM310 222V264H352L372 250V222Z" class="ust"/></g>
+        <g class="tekerlek"><circle cx="148" cy="26" r="21"/><circle cx="444" cy="26" r="21"/><circle cx="148" cy="274" r="21"/><circle cx="444" cy="274" r="21"/></g>
+      </svg>
+      <ul class="aciklik" aria-label="Renkler">
+        <li class="iyi">var, sorun yok</li><li class="kotu">yok ya da sorunlu</li><li class="belirsiz">bilinmiyor, iddia edilmez</li><li class="disi">bu sektörde bakılmaz</li>
+      </ul>
+      <table>
+        <thead><tr><th scope="col">Parça</th><th scope="col">Sonuç</th><th scope="col">Kanıt</th></tr></thead>
+        <tbody id="satirlar"></tbody>
+      </table>
+    </section>
+
+    <section class="taslak" aria-labelledby="taslakbas">
+      <h2 id="taslakbas">Teklif taslağı</h2>
+      <p id="dayanak"></p>
+      <article id="mektup" hidden><h3 id="konu"></h3><p id="govde"></p></article>
+      <p class="gitmez">AVCI bunu göndermez; gönderme özelliği yok. Taslağı işletmeyi arayacak kişi okur, düzeltir, isterse kendisi yollar.</p>
+    </section>
+
+    <section class="toplu" aria-labelledby="toplubas">
+      <h2 id="toplubas">Altmış dört siteyi art arda alın</h2>
+      <p>Örnek siteleri bir dil modeli uydurdu, içlerine denetçiyi yanıltacak tuzaklar koydu ve doğru cevapları ayrıca yazdı. Denetçinin tek kırmızı çizgisi, var olan bir şeye “yok” dememek.</p>
+      <button type="button" id="hepsi" disabled>Hepsini denetle</button>
+      <p id="sayac" role="status"></p>
+      <ol class="sira" id="sira" aria-hidden="true"></ol>
+    </section>
+  </div>
+  </main>
+  <footer class="alt">
+    <p>Ömer Faruk Yılmaz yazdı. <a href="https://github.com/Omer-F-Ylmz/agentic-portfoy/blob/main/evals/avci-audit-bench.md">Ölçüm raporu</a></p>
+    <a href="../nobetci/">Yan dükkân: Çınar Apartmanı</a>
+  </footer>
+  <script type="module" src="avci.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>TrBiz MCP demosu: KDV, tevkifat, kur, iş günü</title>
+  <meta name="description" content="Yapay zekâ asistanlarına Türk iş kurallarını öğreten MCP sunucusu, tarayıcınızda. Araçları elle çağırın, giden gelen JSON-RPC’yi okuyun.">
+  <meta property="og:title" content="TrBiz MCP demosu: KDV, tevkifat, kur, iş günü">
+  <meta property="og:description" content="Yapay zekâ asistanlarına Türk iş kurallarını öğreten MCP sunucusu, tarayıcınızda. Araçları elle çağırın, giden gelen JSON-RPC’yi okuyun.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://omer-f-ylmz.github.io/agentic-portfoy/trbiz/">
+  <meta property="og:image" content="https://omer-f-ylmz.github.io/agentic-portfoy/ortak/sokak.png">
+  <link rel="canonical" href="https://omer-f-ylmz.github.io/agentic-portfoy/trbiz/">
+  <link rel="icon" href="../ortak/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../ortak/ortak.css">
+  <link rel="stylesheet" href="trbiz.css">
+</head>
+<body>
+  <header class="serit">
+    <a class="tabela" href="../">Sokağa dön</a>
+    <p>TrBiz MCP. Sunucunun kendisi bu sekmede çalışıyor; yazdığınız tutar ya da numara dışarı çıkmaz.</p>
+    <a class="kod" href="https://github.com/Omer-F-Ylmz/agentic-portfoy/tree/main/src/TrBiz.Mcp">Kaynak kod</a>
+  </header>
+  <main>
+    <div class="giris">
+      <h1>Asistan sorar, hesabı bu masa yapar</h1>
+      <p>Bir dil modeli KDV’yi, tatili ya da kuru aklından söylerse bazen uydurur. TrBiz ona sekiz araç verir. Aşağıdaki her kâğıt o araçlardan birini çağırır; altındaki dökümde asistanın gördüğünün aynısı yazar.</p>
+      <p id="durum" role="status">Sunucu açılıyor…</p>
+    </div>
+
+    <section class="takvim" aria-label="Takvim">
+      <div class="kart" id="kart">
+        <article class="yaprak" id="yaprak" aria-live="polite">
+          <p class="ay"></p><p class="sayi"></p><p class="gun"></p><p class="hal"></p><p class="kala"></p>
+        </article>
+      </div>
+      <div class="kopar">
+        <button type="button" id="geri" disabled>Önceki gün</button>
+        <button type="button" id="ileri" disabled>Yaprağı kopar</button>
+        <label>Güne git <input type="date" id="tarih" min="2025-01-01" max="2027-12-31"></label>
+      </div>
+    </section>
+
+    <form class="fatura" id="fatura">
+      <h2>Fatura</h2>
+      <div class="ust">
+        <label>Tutar <input name="tutar" inputmode="decimal" value="12.500" maxlength="24" autocomplete="off"></label>
+        <label>KDV oranı <select name="oran"><option value="20">%20</option><option value="10">%10</option><option value="1">%1</option></select></label>
+        <fieldset><legend>Tutarda KDV</legend>
+          <label><input type="radio" name="tur" value="haric" checked> yok</label>
+          <label><input type="radio" name="tur" value="dahil"> var</label>
+        </fieldset>
+        <label class="genis">Tevkifat <select name="is"><option value="">Uygulanmıyor</option></select></label>
+      </div>
+      <dl id="fis"></dl>
+      <p class="yanlis" role="alert"></p>
+      <p class="not" id="faturanot"></p>
+    </form>
+
+    <form class="kimlik" id="kimlik">
+      <h2>Numara doğru mu?</h2>
+      <fieldset><legend class="sr">Numaranın türü</legend>
+        <label><input type="radio" name="tip" value="iban" checked> IBAN</label>
+        <label><input type="radio" name="tip" value="vkn"> VKN</label>
+        <label><input type="radio" name="tip" value="tckn"> TCKN</label>
+      </fieldset>
+      <label>Numara <input name="deger" value="TR33 0006 1005 1978 6457 8413 26" maxlength="40" autocomplete="off" spellcheck="false"></label>
+      <p class="damga" id="damga" role="status"></p>
+      <p class="aciklama" id="kimliknot"></p>
+      <p class="dugmeler"><button type="button" id="boz">Bir hanesini boz</button><button type="button" id="duzelt">Geçerli örnek</button></p>
+    </form>
+
+    <form class="doviz" id="doviz">
+      <h2>Döviz</h2>
+      <div class="ust">
+        <label>Tutar <input name="tutar" inputmode="decimal" value="1.250" maxlength="24" autocomplete="off"></label>
+        <label>Neden <select name="nereden"><option>USD</option><option>EUR</option><option>GBP</option><option value="TRY">TL</option></select></label>
+        <label>Neye <select name="nereye"><option value="TRY">TL</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+      </div>
+      <p class="buyuk" id="kur" role="status"></p>
+      <p class="yanlis" role="alert"></p>
+      <p class="not" id="kurnot"></p>
+    </form>
+
+    <form class="sayac" id="sayac">
+      <h2>Kaç iş günü?</h2>
+      <div class="ust">
+        <label>Başlangıç <input type="date" name="bas" min="2025-01-01" max="2027-12-31" required></label>
+        <label>Bitiş <input type="date" name="son" min="2025-01-01" max="2027-12-31" required></label>
+      </div>
+      <p class="buyuk" id="gunler" role="status"></p>
+      <p class="yanlis" role="alert"></p>
+      <p class="not" id="gunnot"></p>
+    </form>
+
+    <section class="dokum" aria-labelledby="dokumbas">
+      <h2 id="dokumbas">Asistanın gördüğü</h2>
+      <ol id="satirlar" tabindex="0" aria-labelledby="dokumbas"></ol>
+    </section>
+
+    <section class="bagla">
+      <h2>Kendi asistanınıza bağlayın</h2>
+      <p>Depoyu indirin, sonra Claude Code içinde:</p>
+      <pre tabindex="0"><code>claude mcp add trbiz -- dotnet run --project src/TrBiz.Mcp -- --stdio</code></pre>
+    </section>
+  </main>
+  <footer class="alt">
+    <p>Ömer Faruk Yılmaz yazdı. <a href="https://github.com/Omer-F-Ylmz/agentic-portfoy/blob/main/evals/eval-report.md">Ölçüm raporu</a></p>
+    <a href="../prr/">Yan dükkân: Tashih Matbaası</a>
+  </footer>
+  <script type="module" src="trbiz.js"></script>
+</body>
+</html>

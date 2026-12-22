@@ -1,0 +1,18 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmIncludeFullIcuData>true</WasmIncludeFullIcuData>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- Some projects bring the ASP.NET shared framework along, for which there is no browser package. -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Whole assemblies that nothing uses are left out. Nothing is cut out of an assembly, because Razor, EF and JSON look members up by name. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --trim-mode copyused --action copyused</_ExtraTrimmerArgs>
+  </PropertyGroup>
+</Project>

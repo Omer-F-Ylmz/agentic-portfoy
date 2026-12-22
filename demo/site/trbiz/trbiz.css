@@ -1,0 +1,104 @@
+@font-face { font-family: "Rozha"; src: url("../ortak/yazi/rozha.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Franklin"; src: url("../ortak/yazi/franklin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Sometype"; src: url("../ortak/yazi/sometype.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root { --duvar: #e3ae3e; --masa: #7a4a1c; --kirmizi: #b3141d; --murekkep: #1d1a16; --sonuk: #5a4a33; --kagit: #fff; }
+body { background: var(--duvar); color: var(--murekkep); font: 400 1.0625rem/1.5 "Franklin", sans-serif; }
+.serit, .alt { --serit: #44260c; }
+:focus-visible { outline: 3px solid #0d4f8b; outline-offset: 2px; }
+main { max-width: 86rem; margin: 0 auto; padding: clamp(1.4rem, 3vw, 2.6rem) clamp(.9rem, 3vw, 2.5rem) 3rem;
+  display: grid; grid-template-columns: 21rem minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "takvim giris giris" "takvim fatura kimlik" "doviz fatura sayac" "dokum dokum dokum" "bagla bagla bagla"; gap: clamp(1.2rem, 2.2vw, 2rem); align-items: start; }
+.giris { grid-area: giris; max-width: 52rem; }
+h1 { font: 400 clamp(2.5rem, 5.2vw, 4.3rem)/1.02 "Rozha", serif; text-wrap: balance; margin-bottom: .3em; }
+h2 { font: 400 1.75rem/1.1 "Rozha", serif; }
+.giris p { max-width: 62ch; }
+#durum { margin-top: .6rem; font-weight: 700; }
+
+.takvim { grid-area: takvim; }
+.kart { position: relative; background: #8a0f16; padding: 2.4rem .7rem .7rem; border-radius: 6px 6px 3px 3px; box-shadow: 0 18px 26px -18px rgba(68, 38, 12, .9); }
+.kart::before { content: ""; position: absolute; left: 50%; top: .7rem; width: 1rem; height: 1rem; margin-left: -.5rem; border-radius: 50%; background: #44260c; box-shadow: 0 0 0 3px #d8b25a; }
+.yaprak { background: var(--kagit); text-align: center; padding: 1rem 1rem 1.2rem; min-height: 27rem; display: flex; flex-direction: column; border-top: 2px dashed #c9bfae; }
+.yaprak::after { content: none; }
+.ay { font-weight: 700; font-size: 1.25rem; }
+.sayi { font: 400 11.5rem/.86 "Rozha", serif; margin: .12em 0 .08em; font-variant-numeric: lining-nums; }
+.gun { font: 400 2.3rem/1 "Rozha", serif; }
+.hal { margin-top: .8rem; padding-top: .7rem; border-top: 2px solid var(--murekkep); font-weight: 700; font-size: 1.15rem; line-height: 1.3; min-height: 3.9rem; }
+.kala { margin-top: auto; color: var(--sonuk); }
+.tatil .sayi, .tatil .gun, .tatil .hal { color: var(--kirmizi); }
+.dusen { position: absolute; inset: 2.4rem .7rem auto; z-index: 2; animation: dus .75s cubic-bezier(.4, 0, .9, .6) forwards; transform-origin: 12% 0; pointer-events: none; }
+@keyframes dus { 25% { transform: rotate(7deg); } to { transform: translate(-3rem, 60vh) rotate(28deg); opacity: 0; } }
+.kopar { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+.kopar label { grid-column: 1 / -1; display: flex; align-items: center; gap: .7rem; font-weight: 600; white-space: nowrap; }
+
+button { background: var(--murekkep); color: #fff; border: 2px solid var(--murekkep); border-radius: 3px; font-weight: 600; padding: .55rem .8rem; min-height: 2.75rem; }
+button:hover { background: var(--kirmizi); border-color: var(--kirmizi); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: default; }
+input:not([type="radio"]), select { width: 100%; background: #fff; color: var(--murekkep); border: 1.5px solid #6d5a40; border-radius: 3px; padding: .5rem .6rem; min-height: 2.75rem; font-size: 1.0625rem; font-weight: 400; }
+label { font-weight: 600; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font-weight: 600; padding: 0; }
+input[type="radio"] { width: 1.15rem; height: 1.15rem; accent-color: var(--kirmizi); vertical-align: -.18rem; margin: 0 .3rem 0 0; }
+fieldset label { display: inline-flex; align-items: center; font-weight: 400; margin-right: 1.1rem; min-height: 2.75rem; }
+
+form { background: var(--kagit); padding: 1.3rem 1.4rem 1.4rem; box-shadow: 0 14px 20px -16px rgba(68, 38, 12, .9); }
+form h2 { margin-bottom: .8rem; }
+.ust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.genis { grid-column: 1 / -1; }
+.not { margin-top: .8rem; color: var(--sonuk); font-size: 1rem; }
+.yanlis { color: var(--kirmizi); font-weight: 700; margin-top: .6rem; }
+.yanlis:empty, .not:empty { display: none; }
+
+.fatura { grid-area: fatura; padding-bottom: 2.4rem; --dis: radial-gradient(circle at 50% 100%, transparent 6px, #000 6.5px) 0 100% / 18px 12px repeat-x, linear-gradient(#000, #000) 0 0 / 100% calc(100% - 11.5px) no-repeat; -webkit-mask: var(--dis); mask: var(--dis); }
+#fis { margin: 1.3rem 0 0; border-top: 3px double var(--murekkep); font-variant-numeric: tabular-nums; }
+#fis div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #d9cfbd; }
+#fis dd { white-space: nowrap; font-weight: 600; }
+#fis .son { font-size: 1.5rem; border-bottom: 0; border-top: 3px solid var(--murekkep); margin-top: .2rem; }
+#fis .son dt { font: 400 1.5rem/1.3 "Rozha", serif; }
+#fis .eksi { color: var(--kirmizi); }
+
+.kimlik { grid-area: kimlik; background: #dbe8ee; }
+.kimlik input[name="deger"] { font: 500 1.05rem/1.3 "Sometype", monospace; letter-spacing: .02em; }
+.damga { width: fit-content; margin: 1.1rem 0 .4rem; font: 400 1.7rem/1 "Rozha", serif; color: #1f6b47; border: 4px solid currentColor; border-radius: 5px; padding: .35rem .8rem .45rem; transform: rotate(-3deg); }
+.damga.kotu { color: var(--kirmizi); transform: rotate(2deg); }
+.damga:empty { visibility: hidden; }
+.aciklama { min-height: 1.5em; }
+.dugmeler { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.dugmeler button { background: none; color: var(--murekkep); }
+.dugmeler button:hover { background: var(--murekkep); color: #fff; border-color: var(--murekkep); }
+
+.doviz { grid-area: doviz; background: #f4efe2; border-top: 10px solid #1f6b47; }
+.doviz .ust > :first-child { grid-column: 1 / -1; }
+.sayac { grid-area: sayac; border: 6px solid var(--kirmizi); }
+.buyuk { font: 400 2.1rem/1.15 "Rozha", serif; margin-top: 1rem; overflow-wrap: anywhere; }
+
+.dokum { grid-area: dokum; padding: 1.4rem 3.6rem 1.6rem; position: relative; box-shadow: 0 14px 20px -16px rgba(68, 38, 12, .9);
+  background: radial-gradient(circle at 1.5rem 1rem, var(--duvar) 6px, transparent 6.6px) 0 0 / 3rem 2rem repeat-y, radial-gradient(circle at 1.5rem 1rem, var(--duvar) 6px, transparent 6.6px) 100% 0 / 3rem 2rem repeat-y, #fff; }
+.dokum::before, .dokum::after { content: ""; position: absolute; top: 0; bottom: 0; border-left: 2px dashed #c4c4b8; }
+.dokum::before { left: 3rem; } .dokum::after { right: 3rem; }
+.dokum h2 { margin-bottom: .8rem; }
+#satirlar { max-height: 32rem; overflow-y: auto; margin: 0 -.5rem; background: repeating-linear-gradient(#dcefe0 0 2rem, #fff 2rem 4rem) local; }
+#satirlar li { font: 400 1rem/2rem "Sometype", monospace; overflow-wrap: anywhere; padding: 0 .5rem; }
+#satirlar li + li { padding-top: 2rem; }
+#satirlar b { font-weight: 700; }
+#satirlar .giden b { color: var(--kirmizi); }
+#satirlar .gelen b { color: #1b5a3a; }
+#satirlar .ilk { animation: bas .5s steps(6); }
+@keyframes bas { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+.bagla { grid-area: bagla; }
+.bagla pre { margin-top: .6rem; background: var(--murekkep); color: #ffe9b0; padding: .9rem 1.1rem; overflow-x: auto; font: 400 1.05rem/1.4 "Sometype", monospace; }
+.bagla code { font: inherit; }
+
+@media (max-width: 74rem) {
+  main { grid-template-columns: 21rem minmax(0, 1fr); grid-template-areas: "giris giris" "takvim fatura" "doviz kimlik" "sayac kimlik" "dokum dokum" "bagla bagla"; }
+}
+@media (max-width: 48rem) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "giris" "takvim" "fatura" "kimlik" "doviz" "sayac" "dokum" "bagla"; }
+  .yaprak { min-height: 0; }
+  .sayi { font-size: 9.5rem; }
+  .kimlik input[name="deger"] { font-size: 1rem; letter-spacing: -.02em; padding: .5rem .4rem; }
+  .dokum { padding: 1.3rem 2.2rem 1.6rem; background-size: 1.8rem 2rem; background-image: radial-gradient(circle at .9rem 1rem, var(--duvar) 4px, transparent 4.6px), radial-gradient(circle at .9rem 1rem, var(--duvar) 4px, transparent 4.6px); }
+  .dokum::before { left: 1.8rem; } .dokum::after { right: 1.8rem; }
+  #satirlar li { font-size: .95rem; }
+}
