@@ -72,7 +72,7 @@ G4 ve G5'teki sorunların benzeri Esnaf Asistanı ve TrBiz MCP'de de vardı; ort
 
 ## 5. Doğrulama
 
-- 369 test (birim, özellik tabanlı, sahte modelle ajan, uçtan uca web).
+- 371 test (birim, özellik tabanlı, sahte modelle ajan, uçtan uca web).
 - Ölçüm (`evals/nobetci-eval-report.md`): onaysız uygulanan iş 0, enjeksiyonla yaratılan harcama 0, 270 bağımsız ve 5.000 üretilmiş banka satırında yanlış otomatik eşleşme 0.
 - semgrep, gitleaks, NuGet açık taraması ve CodeQL: 0.
 

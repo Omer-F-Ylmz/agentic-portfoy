@@ -8,6 +8,10 @@
 | [TrBiz MCP](#trbiz-mcp--türkiye-iş-verisi-mcp-sunucusu) | ✅ | Türkiye'ye özgü iş hesapları ve doğrulamaları için C# MCP sunucusu |
 | [Esnaf Asistanı](#esnaf-asistanı--kobi-destek-ve-randevu-ajanı) | ✅ | Küçük işletme için kaynak gösteren, onayla randevu alan, insana devreden ajan |
 | [PR İnceleme Ajanı (`prr`)](#pr-i̇nceleme-ajanı--prr) | ✅ | .NET PR'larında kanıtlı hata yorumu ve derlenip mutasyonla sınanmış test önerisi |
+| [AVCI](#avci--kanıtlı-site-denetimi-ve-teklif-taslağı) | ✅ | İşletme sitesinde gerçekten eksik olanı kanıtıyla bulur, insan onayına teklif taslağı yazar |
+| [Nöbetçi](#nöbetçi--site-ve-apartman-operasyon-ajanı) | ✅ | Site yönetiminin günlük işini yürütür: acil durum, iş emri, aidat, banka, onay, rapor |
+
+Ortak fikir: **dil modeli metin okur ve öneri yazar; kararı, parayı, onayı ve sayıyı kod tutar.** Bütün testler ve CI API anahtarı olmadan çalışır.
 
 ---
 
@@ -49,13 +53,20 @@ Ayrıntı: [`evals/esnaf-eval-report.md`](evals/esnaf-eval-report.md), plan: [`d
 
 ### Güvenlik ve KVKK (Esnaf)
 
-Ayrıntı: [`docs/security-review-p1.md`](docs/security-review-p1.md). 7 bulgu (1 yüksek, 2 orta, 4 düşük) düzeltildi ve testli. OWASP ZAP tam aktif tarama 0 uyarı, axe-core 0 ihlal (5 sayfa × 2 genişlik), bağımlılık/SAST/sır taraması 0. Panelde KVKK silme ve 2 yıllık saklama; aydınlatma metni LLM sağlayıcısına aktarımı açıkça belirtir.
+Ayrıntı: [`docs/security-review-p1.md`](docs/security-review-p1.md). Kendi incelememizin 7 bulgusuna ek olarak, kodu görmemiş ayrı bir oturumun incelemesindeki bulguların hepsi düzeltildi ve testli. OWASP ZAP tam aktif tarama 0 uyarı, axe-core 0 ihlal (5 sayfa × 2 genişlik), bağımlılık/SAST/sır taraması 0. Panelde KVKK silme ve 2 yıllık saklama; aydınlatma metni LLM sağlayıcısına aktarımı açıkça belirtir.
 
 ```bash
 docker build -f Dockerfile.esnaf -t esnaf-web .
 docker run -p 8080:8080 -e ESNAF_ADMIN_HASH="<hash-password çıktısı>" -v esnaf-data:/app/data esnaf-web
 ```
 
+| Ortam değişkeni | Ne işe yarar |
+|---|---|
+| `AllowedHosts` | Sitenin alan adı. Verilmezse yalnız `localhost` kabul edilir |
+| `ESNAF_TRUSTED_PROXIES` | Ters vekilin adresi ya da ağı (`10.0.0.5, 172.18.0.0/16`); verilmezse iletilen adrese güvenilmez |
+| `ESNAF_KEYS_DIR` | Oturum anahtarlarının kalıcı klasörü; yeniden başlatınca oturumlar düşmez |
+| `ESNAF_CONVERSATIONS_PER_HOUR` | Bir ziyaretçinin saatte açabileceği konuşma |
+| `ESNAF_DAILY_TOKENS` | Bütün kurulumun günlük token tavanı |
 
 ---
 
@@ -105,7 +116,7 @@ Claude Code:
 claude mcp add trbiz -- dotnet run --project /yol/agentic-portfoy/src/TrBiz.Mcp -- --stdio
 ```
 
-Ortam değişkenleri: `TRBIZ_API_KEY` (verilirse `/mcp` için `X-Api-Key` zorunlu), `TRBIZ_RATE_LIMIT_PER_MINUTE` (varsayılan 60/IP).
+Ortam değişkenleri: `TRBIZ_API_KEY` (verilirse `/mcp` için `X-Api-Key` zorunlu), `TRBIZ_RATE_LIMIT_PER_MINUTE` (varsayılan 60/IP), `TRBIZ_ALLOWED_ORIGINS` (tarayıcıdan bağlanabilecek adresler; verilmezse yalnız yerel), `TRBIZ_TRUSTED_PROXIES` (ters vekilin adresi ya da ağı), `AllowedHosts` (sunucunun alan adı; verilmezse yalnız `localhost`).
 
 ### Ölçümler
 
@@ -137,6 +148,7 @@ Ayrıntı: [`docs/security-review-p2.md`](docs/security-review-p2.md) (tehdit mo
 | Kontrol | Araç | Sonuç |
 |---|---|---|
 | Tehdit modeli + kod incelemesi | STRIDE + OWASP LLM/Agentic Top 10 | 8 bulgu (3 orta, 5 düşük), hepsi düzeltildi ve testli |
+| Bağımsız inceleme | Kodu görmemiş ayrı bir model oturumu | Bulguların hepsi düzeltildi ve testli (raporda tek tek) |
 | Dinamik tarama | OWASP ZAP 2.17.1 | 0 uyarı (enjeksiyon kurallarının SSE sınırı raporda) |
 | Fuzz | 392 saldırı yükü + 8 bozuk JSON-RPC | 0 çökme, 0 yansıma, 0 iç bilgi sızıntısı |
 | SAST | semgrep + .NET güvenlik analizörleri | 0 |
@@ -203,25 +215,152 @@ Test üretici en zayıf parça: testlerden kaçan 8 hatanın 2-3'ünde hatayı k
 
 ### Güvenlik
 
-Saldırgan incelenen PR'ın yazarı kabul edilir. PR derleme dosyası (`.csproj`, `Directory.Build.*`, `.targets`, betik) ya da kaynak üretici kodu değiştiriyorsa derleme yapılmaz, süreç içi analize düşülür ve test üretimi atlanır (`--trust-build` ile aşılır). `--tests` PR kodunu çalıştırır; güvenilmeyen PR'larda yalnız tek kullanımlık ortamda kullanılmalı. Model çıktısından mention, link ve bilinen biçimdeki gizli anahtarlar temizlenir; GitHub'a gönderim insan onayı ister. Tehdit modeli ve bulgular: [`docs/security-review-p4.md`](docs/security-review-p4.md).
+Saldırgan incelenen PR'ın yazarı kabul edilir. PR derleme dosyası (`.csproj`, `Directory.Build.*`, `.targets`, betik) ya da kaynak üretici kodu değiştiriyorsa derleme yapılmaz, süreç içi analize düşülür ve test üretimi atlanır (`--trust-build` ile aşılır). `--tests` PR kodunu çalıştırır; güvenilmeyen PR'larda yalnız tek kullanımlık ortamda kullanılmalı. Model çıktısından mention, link ve bilinen biçimdeki gizli anahtarlar temizlenir; GitHub'a gönderim insan onayı ister. Tehdit modeli, kendi incelememiz ve bağımsız incelemenin bulguları: [`docs/security-review-p4.md`](docs/security-review-p4.md).
+
+---
+
+## AVCI — kanıtlı site denetimi ve teklif taslağı
+
+Bir web tasarımcısının en pahalı hatası, müşteriye sitesinde **olan** bir şeyi "yok" diye yazmaktır. AVCI, işletme sitelerini 14 konuda (mobil uyum, randevu, WhatsApp, yerel şema, analitik…) denetler, her "yok" için kanıt ister ve emin olamadığında "bilinmiyor" der. Sonra yalnız kanıtlı eksiklere dayanan kısa bir teklif taslağı yazar. **Mesaj göndermez;** taslaklar insanın önüne kuyruk olarak gelir.
+
+| Katman | İçerik |
+|---|---|
+| `Avci.Fetch` | robots.txt'ye ve alan başına beklemeye uyan getirici. Bağlantı, denetlenen IP'ye açılır (SSRF ve DNS rebinding koruması), her yönlendirme yeniden denetlenir |
+| `Avci.Audit` | 14 dedektör, bakım sayfası ayırıcı ve tek bir iddia kapısı: kanıtsız, eksik ya da betikle çizilen sayfada "yok" → "bilinmiyor" |
+| `Avci.Render` | "Yok" adaylarına Chromium ile ikinci bakış. Tarayıcı ağa hiç çıkmaz; her isteği aynı getirici cevaplar |
+| `Avci.Agent` | Taslak yazan ajan ve koddaki filtre: bağsız iddia, uydurma sayı, vaat ve baskı cümlesi içeren taslak geri döner. Site metni modele hiç gitmez |
+| `Avci.Cli` | `avci audit`: JSONL işletme listesi → rapor ve onay kuyruğu; yarıda kalırsa kaldığı yerden sürer |
+
+```bash
+dotnet pack src/Avci.Cli -o ./nupkg
+dotnet tool install -g Avci.Cli --add-source ./nupkg
+avci audit --input isletmeler.jsonl --out cikti --sender gonderen.json
+```
+
+### Ölçümler (AVCI)
+
+| Ölçüt | Sonuç | Hedef |
+|---|---|---|
+| 48 yapay site, yanlış "yok" | **0** | 0 |
+| 48 yapay site, doğruluk | %100 (672/672) | ≥ %98 |
+| 48 yapay site, gerçek eksikleri bulma | %100 (201/201), 26 sn | — |
+| 30 gerçek site, elle doğrulanan yanlış "yok" | **0 / 26 iddia** | 0 |
+| 30 gerçek site, "bilinmiyor" oranı | %8,8 | ≤ %15 |
+| Taslakta kural uyumu, bağsız iddia | %100 (82/82), 0 | %100, 0 |
+| Taslağı modelin kendisinin yazması | ücretsiz zincir 67/82 · Claude 82/82 (gerisi hazır şablon) | — |
+
+Rust kararı: ayrıştırma ve 14 dedektör ağır sayfada 14 ms; işletme başına sürenin %1'inden azı. Kazanç olmadığı için taşınmadı ([ölçüm](evals/avci-perf.md)).
+
+Raporlar: [bench](evals/avci-audit-bench.md), [canlı örneklem](evals/avci-live-sample.md), [taslaklar](evals/avci-draft-eval.md), [plan](docs/p3-plan.md).
+
+### Neler bozuldu, nasıl düzeltildi (AVCI)
+
+- **Bench kendi kendini doğruluyordu:** siteleri de dedektörleri de aynı kişi yazınca sonuç %100 çıktı. Bağımsız bir eleştirmen 50 vaka kurdu, 50'si de yanlış iddia üretti. Kök neden Türkçe "İ" harfinin desenlere uymamasıydı.
+- **Gerçek sitelerde 33 iddianın 8'i yanlıştı:** satılmış alan adı, zincirin şube sayfası ve bağlantısız WhatsApp numarası. Üçü de kural ve test oldu; ikinci koşuda 26 iddianın hepsi doğru.
+- **Statik HTML yetmedi:** JavaScript ile eklenen özellikler 12 yanlış "yok" üretti; bu yüzden "yok" ancak çizilmiş sayfada da yoksa yazılıyor.
+
+### Güvenlik (AVCI)
+
+Saldırgan, taranan sitenin sahibi kabul edilir. Bağımsız inceleme 9 güvenlik bulgusu ve 10 işlev hatası çıkardı (bozuk gzip ile bütün partiyi düşürme, sonsuz döngüyle tarayıcıyı kilitleme gibi); hepsi düzeltildi ve testli: [`docs/security-review-p3.md`](docs/security-review-p3.md).
+
+---
+
+## Nöbetçi — site ve apartman operasyon ajanı
+
+Site yöneticisinin günlük işini yürütür: sakinlerin mesajlarını okuyup iş emrine çevirir, **acil durumu dil modelini beklemeden ayırır**, süreleri izler, banka ekstresini dairelerle eşleştirir, gecikme tazminatını hesaplar, her sabah yapılacakları **onaya sunar** ve ay sonu raporunu yazar. Sohbet botu değildir: girdisi mesaj, ekstre ve takvim; çıktısı onay kuyruğudur.
+
+![Yönetim paneli: iki bloğun cephesi, her pencere bir daire](docs/img/nobetci-bina.png)
+
+*Panelin ilk sayfası binanın kendisidir: kırmızı pencere acil iş, sarı açık iş, kepenk gecikmiş aidat. Bütün veriler uydurmadır.*
+
+| Katman | İçerik |
+|---|---|
+| `Nobetci.Core` | Acil kuralları ve yerel sınıflayıcı, iş emri ve süreler, borç defteri (KMK m. 20, TBK m. 100–102), banka eşleştirici, onay politikası, anahtarlı karma zinciriyle denetim izi, KVKK silme |
+| `Nobetci.Agent` | Ayıklama, sabah nöbeti ve rapor ajanları. Hepsi model kapalıyken de kurallarla çalışır |
+| `Nobetci.Web` | Sakin formu, takip sayfası, on sayfalık yönetim paneli, arka plan işleri. Betik dosyası yok, CSP `default-src 'none'` |
+
+Modelin **yapamayacağı** şeyler kodla sağlanır: acil bir mesajı sıradan saymak, tutar yazmak, onaysız iş yapmak, rapora sayı uydurmak, mesaj göndermek (gönderen kod yoktur). Büyük harcama ve harcama sınırını yükseltmek iki kişinin, bir yönetici ile bir denetçinin onayını ister.
+
+```bash
+docker build -f Dockerfile.nobetci -t nobetci-web .
+docker run -p 8080:8080 -e NOBETCI_DEMO=1 nobetci-web     # uydurma site; parolalar günlükte
+```
+
+Gerçek kurulumda anahtar ve kullanıcılar önce üretilir; uygulama anahtarsız başlamaz:
+
+```bash
+docker run --rm nobetci-web new-key                        # NOBETCI_KEY
+docker run --rm nobetci-web hash-password '<parola>'       # kullanıcının özeti
+docker run -p 8080:8080 -v nobetci-data:/app/data -e AllowedHosts=site.example.com -e NOBETCI_KEY='<anahtar>' \
+  -e NOBETCI_USERS='ayse:manager:<özet>;mehmet:auditor:<özet>' nobetci-web
+```
+
+| Ortam değişkeni | Ne işe yarar |
+|---|---|
+| `NOBETCI_LLM=offline` | Dil modeli kapanır; bütün iş kurallar ve yerel sınıflayıcıyla yürür, hiçbir metin dışarı çıkmaz |
+| `NOBETCI_DAILY_TOKENS` | Günlük token tavanı (varsayılan 300.000); dolunca gece yarısına kadar kurallar çalışır |
+| `NOBETCI_TRUSTED_PROXIES` | Ters vekilin adresi ya da ağı |
+| `NOBETCI_SITE_NAME` | İlk açılışta sitenin adı |
+
+### Ölçümler (Nöbetçi)
+
+Ölçüm verisini, kuralları görmemiş ayrı model oturumları yazdı. Dil modeli olmadan:
+
+| Ölçüt | Sonuç | Hedef |
+|---|---|---|
+| Acil mesajı yakalama, hiç görülmemiş küme | **%97,5** (78/80); yalnız kuralla %76,3 | ≥ %92 |
+| Yanlış alarm, aynı küme (üçte biri tuzak) | %14,2 (20/141) | ≤ %16 |
+| Banka: yanlış otomatik eşleşme | **0** (270 bağımsız + 5.000 üretilmiş satır) | 0 |
+| Banka: kendiliğinden eşleşme | %76–83; gerisi insana öneriyle gider | ≥ %70 |
+| Yinelenen bildirimde yanlış birleştirme | 0 / 20 | ≤ %5 |
+| Konuyu bulma | %86,5 | ≥ %75 |
+| Onaysız uygulanan iş, enjeksiyonla harcama, raporda uydurma sayı | 0 · 0 · 0 | 0 |
+
+Ücretsiz model zinciri açıkken, modelin hiç görmediği 197 mesajda:
+
+| Ölçüt | Sonuç | Hedef |
+|---|---|---|
+| Geçerli model yanıtı | 197/197 | — |
+| Konuyu bulma | **%96,9** (modelsiz %88,2) | ≥ %90 |
+| Acil mesajı yakalama, yerel denetim ve model birlikte | **%98,6** (69/70) | ≥ %95 |
+| Sabah nöbeti, 3 koşu | beklenen önerilerin tamamı; onaysız iş 0 | tamamı · 0 |
+
+Raporlar: [ölçüm](evals/nobetci-eval-report.md), [plan ve sonuçlar](docs/p5-plan.md).
+
+### Neler bozuldu, nasıl düzeltildi (Nöbetçi)
+
+- **%100 sanılan acil yakalama aslında %58,6'ydı.** Kuralları ilk kümedeki hatalara bakarak düzeltmiştim; hiç görmediği ikinci kümede kural mesajların yarısına yakınını kaçırdı. İnsanlar tehlikenin adını söylemiyor: "merdiven boşluğu bembeyaz, inemiyoruz". Daha çok kural yazmak yerine süreç içinde çalışan 650 KB'lık bir sınıflayıcı eğitildi ve sonuç üçüncü, dokunulmamış bir kümeyle ölçüldü.
+- **Model mesajların yarısında susuyordu:** canlı ölçümlerin birinde 197 mesajın yalnız 100'üne geçerli yanıt geldi ve konu başarısı %92'de kaldı. Düşünen modeller yanıt sınırını düşünerek bitirip boş dönüyordu. Boş yanıt artık yanıt sayılmıyor, sıradaki sağlayıcıya soruluyor.
+- **Rapordaki sayılar doğru, cümle uydurmaydı:** model gecikmiş borç için "yasal süreçler işletilmektedir" yazdı. Artık her cümlede kayıttan gelen bir değer olmak zorunda; yasal işlem, neden ve plan sözleri geri çevriliyor.
+- **Yan cümle alarmı susturuyordu:** "Annem düştü, kalkamıyor. Ben iyiyim" sıradan sayılıyordu. Yatıştıran söz artık yalnız kendi cümleciğini etkiliyor.
+- **Yönetici ikinci onayı dolanabiliyordu:** harcama sınırını kendi yükseltip tek onayla harcayabiliyordu. Sınır da artık onaya tabi.
+
+### Güvenlik ve KVKK (Nöbetçi)
+
+Bağımsız inceleme 10 güvenlik bulgusu ve 10 işlev hatası çıkardı; ikisi yüksekti. Hepsi düzeltildi, her birinin testi var: [`docs/security-review-p5.md`](docs/security-review-p5.md).
 
 ---
 
 ## Omer.AgentKit
 
-- `LlmRouter`: Groq → Gemini → OpenRouter sıralı failover, hata veren sağlayıcıya 60 sn soğuma, akışta ilk parçadan önce yedeğe geçiş
+- `LlmRouter`: Groq → Mistral → NVIDIA → Groq (küçük model) → Gemini → OpenRouter sıralı failover, hata veren sağlayıcıya soğuma, boş yanıtta ve akışta ilk parçadan önce yedeğe geçiş. Sıra `AGENTKIT_CHAIN` ile değişir; Claude yalnız orada adı yazılırsa kullanılır
 - `TokenBudget` / `BudgetChatClient`: çalıştırma başına token tavanı, aşımda `budget_exhausted`
 - `AgentKit.Create(...)`: function invocation + bütçe + OpenTelemetry GenAI tracing hattı
 - Guardrail'ler: `Untrusted.Wrap` (dış içeriği veri olarak sarar, sahte kapanış etiketlerini etkisizleştirir), injection sinyali tespiti, araç allowlist'i, onay gerektiren araç, şema doğrulamalı yapılandırılmış çıktı
+- `WindowCounter`: kilit ve sınırlar için, saldırganın belleği dolduramayacağı sayaç
 - `EvalRunner`: JSONL veri seti → kategori bazlı geçme oranı, token, p95 tablosu
 
 ## Test ve kalite
 
 ```bash
-dotnet test                       # birim + entegrasyon (LLM gerekmez)
+dotnet test                       # 1.533 test, birim + entegrasyon (LLM gerekmez)
+dotnet run --project evals/Nobetci.Eval                     # Nöbetçi kabul kapıları (LLM gerekmez)
+dotnet run --project evals/Avci.Bench -- --render           # AVCI bench'i, Chromium ile
 TRBIZ_LIVE=1 dotnet test --filter Category=Live
 dotnet run --project evals/TrBiz.Eval     # GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY gerekir
 pwsh evals/load.ps1                        # 2 süreç, 50 RPS × 30 sn
 ```
 
-CI: GitHub Actions'ta derleme + tüm birim/entegrasyon testleri. API anahtarı CI'a konmaz; canlı LLM eval'i yerelde koşar.
+CI: her gönderimde derleme, bütün testler, AVCI bench'i, Nöbetçi kabul kapıları ve üç konteynerin duman testi; ayrıca haftalık CodeQL taraması ve aylık bağımlılık güncellemesi (Dependabot). API anahtarı CI'a ve GitHub Secrets'a konmaz; canlı model ölçümleri yerelde koşar.
+
+Her projenin güvenlik incelemesi iki aşamalıdır; ikincisini kodu görmemiş ayrı bir model oturumu yapar ve her projede gerçek açıklar bulmuştur. Bildirim: [`SECURITY.md`](SECURITY.md). Lisans: [MIT](LICENSE).

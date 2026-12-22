@@ -99,7 +99,7 @@ Gerçek banka bağlantısı (ekstre CSV olarak yüklenir), icra takibi, muhasebe
 - **F3:** ayıklama, sabah nöbeti ve rapor ajanları; model kapalıyken hepsi kurallarla çalışır.
 - **F4:** sakin formu, takip sayfası, on sayfalık panel, arka plan işleri, deneme kurulumu.
 - **F5:** bağımsız güvenlik incelemesi (20 bulgu, hepsi düzeltildi: `docs/security-review-p5.md`), CI, konteyner.
-- **Testler:** 369, anahtarsız.
+- **Testler:** 371, anahtarsız.
 
 ### %100 hedefi neden tutmadı
 Kuralları ben yazdım ve ilk ölçüm mesajlarında eksikleri kapatarak %100'e çıkardım. Ama bu, sınavın sorularını çalışmaktı. Kuralları hiç görmemiş bir oturuma ikinci bir küme yazdırınca aynı kurallar acil mesajların yalnız **%58,6**'sını yakaladı: insanlar tehlikenin adını söylemiyor ("merdiven boşluğu bembeyaz, inemiyoruz").
@@ -113,6 +113,11 @@ Kuralları ben yazdım ve ilk ölçüm mesajlarında eksikleri kapatarak %100'e 
 | 3 (her şey dondurulduktan sonra ilk kez açılan) | %76,3 (61/80) | **%97,5** (78/80) | %14,2 |
 
 Dürüst sayı üçüncü satırdır. İkinci kümenin kaçanlarına bakıldıktan sonra yatıştırıcı sözler sıkılaştırıldı, bu yüzden o satır artık tam bağımsız değil.
+
+### Dil modeliyle
+Ücretsiz zincirle, modelin hiç görmediği ikinci kümede (`evals/nobetci-eval-report.md`): konu %96,9 (123/127), acil yakalama yerel denetimle birlikte %98,6 (69/70), üç sabah nöbetinde beklenen 11 önerinin tamamı, onaysız iş ve harcama 0.
+
+Bu sayılara iki düzeltmeden sonra ulaşıldı. Üçüncü kümeyle yapılan ilk canlı ölçümde konu %87,9'da kaldı ve konu tanımları netleştirildi. İkinci kümeyle yapılan ölçümde 197 mesajın yalnız 100'üne yanıt geldi; sebep, düşünen modellerin 600 token'lık yanıt sınırını düşünerek bitirmesiydi. Sınır yükseltildi, boş yanıt sıradaki sağlayıcıya gönderilir oldu ve aynı küme yeniden ölçüldü. Arada konu tanımlarına dokunulmadı.
 
 ### Banka ve yinelenen bildirim
 Bağımsız 270 satır ve üretilmiş 5.000 satırda yanlış otomatik eşleşme 0; dairesi belli olanların %76–83'ü kendiliğinden eşleşiyor, gerisi insana öneriyle gidiyor. Yinelenen bildirimde yanlış birleştirme 0; sistem emin olmadığında birleştirmek yerine yöneticiye gösteriyor.
