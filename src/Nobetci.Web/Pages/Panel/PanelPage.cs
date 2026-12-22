@@ -54,7 +54,7 @@ public abstract class PanelPage(NobetciStore store, SiteContext site) : PageMode
         catch (FormatException)
         {
         }
-        throw new NobetciException("Tutar okunamadı. Örnek: 1.250,00");
+        throw new NobetciException(TrNumber.IsAmbiguous(text) ? TrNumber.Problem(text) : "Tutar okunamadı. Örnek: 1.250,00");
     }
 
     public static string Who(string actor) => actor switch { ProposalService.Agent => "Nöbetçi", "sistem" => "sistem", "sakin" => "sakin", _ => actor };

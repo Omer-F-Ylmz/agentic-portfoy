@@ -552,9 +552,27 @@ public class PanelWorkTests
         await using var db = h.Db();
         var open = await db.Transactions.AsNoTracking().SingleAsync(t => t.Reference == "R2");
         var id = ("transactionId", open.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Contains("Ödeme daireye yazıldı", await c.Do("/panel/banka", "/panel/banka?handler=Confirm", id, ("unitId", h.Unit("A-6").ToString(System.Globalization.CultureInfo.InvariantCulture))), StringComparison.Ordinal);
+        Assert.Contains("Ödeme daireye yazıldı", await c.Do("/panel/banka", "/panel/banka?handler=Confirm", id, ("flat", " a-6 ")), StringComparison.Ordinal);
+        Assert.Equal(h.Unit("A-6"), (await db.Transactions.AsNoTracking().SingleAsync(t => t.Reference == "R2")).UnitId);
         Assert.Contains("Karar geri alındı", await c.Do("/panel/banka", "/panel/banka?handler=Undo", id), StringComparison.Ordinal);
+        Assert.Contains("Bu kodla bir daire yok", await c.Do("/panel/banka", "/panel/banka?handler=Confirm", id, ("flat", "Z-99")), StringComparison.Ordinal);
+        Assert.Contains("Bu kodla bir daire yok", await c.Do("/panel/banka", "/panel/banka?handler=Confirm", id), StringComparison.Ordinal);
         Assert.Contains("aidat dışı", await c.Do("/panel/banka", "/panel/banka?handler=Ignore", id), StringComparison.Ordinal);
+    }
+
+    /// <summary>With a thousand flats and two hundred open rows the page carried two hundred thousand options.</summary>
+    [Fact]
+    public async Task The_bank_page_of_a_large_site_stays_small()
+    {
+        await using var h = new WebHost();
+        var c = await h.SignedIn();
+        await using var db = h.Db();
+        for (var no = 100; no < 700; no++) db.Units.Add(new Unit { SiteId = h.SiteId, Block = "Z", No = no });
+        for (var i = 0; i < 200; i++) db.Transactions.Add(new BankTransaction { SiteId = h.SiteId, Reference = $"X{i}", Date = new DateOnly(2026, 12, 1), Amount = new Money(100), Sender = "KİŞİ", Description = "havale", State = TransactionState.New, Reasons = "" });
+        await db.SaveChangesAsync();
+        var html = await c.Html("/panel/banka");
+        Assert.Equal(200, html.Split("handler=Confirm").Length - 1);
+        Assert.InRange(html.Length, 10_000, 400_000);
     }
 
     [Fact]

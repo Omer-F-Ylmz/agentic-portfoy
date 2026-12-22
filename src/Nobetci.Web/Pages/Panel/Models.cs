@@ -228,8 +228,10 @@ public sealed class ApprovalsModel(NobetciStore store, SiteContext site, Proposa
         var now = Store.Time.GetUtcNow();
         var units = (await db.Units.AsNoTracking().Where(u => u.SiteId == SiteId).ToListAsync(ct)).ToDictionary(u => u.Id, u => u.Code);
         var vendors = await db.Vendors.AsNoTracking().Where(v => v.SiteId == SiteId).ToDictionaryAsync(v => v.Id, v => v.Name, ct);
+        // One proposal can be closed by a colleague between two queries and would then be in both lists.
         var pending = await db.Proposals.AsNoTracking().Include(p => p.Approvals).Where(p => p.SiteId == SiteId && p.State == ProposalState.Pending).OrderBy(p => p.Kind).ThenBy(p => p.Id).Take(200).ToListAsync(ct);
-        var closed = await db.Proposals.AsNoTracking().Include(p => p.Approvals).Where(p => p.SiteId == SiteId && p.State != ProposalState.Pending).OrderByDescending(p => p.Id).Take(20).ToListAsync(ct);
+        var waiting = pending.Select(p => p.Id).ToHashSet();
+        var closed = await db.Proposals.AsNoTracking().Include(p => p.Approvals).Where(p => p.SiteId == SiteId && p.State != ProposalState.Pending && !waiting.Contains(p.Id)).OrderByDescending(p => p.Id).Take(20).ToListAsync(ct);
         var payloads = pending.Concat(closed).ToDictionary(p => p.Id, p => ProposalService.Read(p.Payload));
         var settings = await db.Sites.AsNoTracking().SingleAsync(s => s.Id == SiteId, ct);
         var ids = payloads.Values.Select(p => p switch { AssignVendor a => a.OrderId, Spend s => s.OrderId, _ => 0 }).Where(i => i > 0).Distinct().ToList();
@@ -392,9 +394,14 @@ public sealed class BankModel(NobetciStore store, SiteContext site, BankService 
                (r.Errors.Count > 0 ? $" {r.Errors.Count} satır atlandı ({string.Join("; ", r.Errors.Take(3))})." : "");
     });
 
-    public Task<IActionResult> OnPostConfirmAsync(int transactionId, int unitId, CancellationToken ct) => ActAsync(Back, async () =>
+    /// <summary>One list of flats serves every row. A list in each row made the page of a large site megabytes long.</summary>
+    public Task<IActionResult> OnPostConfirmAsync(int transactionId, string? flat, CancellationToken ct) => ActAsync(Back, async () =>
     {
-        await bank.ConfirmAsync(SiteId, transactionId, unitId, UserName, ct);
+        List<Unit> units;
+        await using (var db = Store.Read()) units = await db.Units.AsNoTracking().Where(u => u.SiteId == SiteId).ToListAsync(ct);
+        var wanted = TrFold.Fold(flat).Replace(" ", "", StringComparison.Ordinal);
+        var unit = units.Find(u => TrFold.Fold(u.Code) == wanted) ?? throw new NobetciException("Bu kodla bir daire yok. Listeden seçin ya da daireyi listedeki gibi yazın.");
+        await bank.ConfirmAsync(SiteId, transactionId, unit.Id, UserName, ct);
         return "Ödeme daireye yazıldı.";
     });
 

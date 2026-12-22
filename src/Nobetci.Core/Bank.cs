@@ -57,14 +57,15 @@ public static class StatementCsv
                 continue;
             }
             Money amount;
+            var written = Cell("amount", 40);
             try
             {
-                if (!TrNumber.TryParse(Cell("amount", 40), out var lira)) throw new FormatException();
+                if (!TrNumber.TryParse(written, out var lira)) throw new FormatException();
                 amount = Money.FromLira(lira);
             }
             catch (FormatException)
             {
-                errors.Add($"{n + 1}. satır: tutar okunamadı");
+                errors.Add($"{n + 1}. satır: tutar okunamadı" + (TrNumber.IsAmbiguous(written) ? $" ({TrNumber.Problem(written)})" : ""));
                 continue;
             }
             var iban = Cell("iban", 40).Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();

@@ -113,6 +113,23 @@ public class IntakeTests
         Assert.Equal(1, await db.Orders.CountAsync());
     }
 
+    /// <summary>One resident in thirteen pressed the button twice in the crowd test and an emergency then stood in the list twice.</summary>
+    [Theory]
+    [InlineData("Merdivende gaz kokusu var")]
+    [InlineData("Koridor lambası yanmıyor")]
+    public async Task The_same_words_sent_twice_are_one_message(string text)
+    {
+        using var f = new SiteFixture();
+        var first = await f.Orders.ReceiveAsync(f.SiteId, f.Unit("A-3"), text);
+        f.Time.Advance(OrderService.SameMessage - TimeSpan.FromSeconds(1));
+        Assert.Equal(first, await f.Orders.ReceiveAsync(f.SiteId, f.Unit("A-3"), text + " "));
+        Assert.NotEqual(first.MessageId, (await f.Orders.ReceiveAsync(f.SiteId, f.Unit("A-4"), text)).MessageId);
+        f.Time.Advance(TimeSpan.FromSeconds(1));
+        Assert.NotEqual(first.MessageId, (await f.Orders.ReceiveAsync(f.SiteId, f.Unit("A-3"), text)).MessageId);
+        await using var db = f.Db();
+        Assert.Equal(3, await db.Messages.CountAsync());
+    }
+
     [Fact]
     public async Task Joining_a_closed_order_opens_a_new_one()
     {

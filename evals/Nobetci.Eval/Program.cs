@@ -7,15 +7,15 @@ using Nobetci.Core;
 using Nobetci.Eval;
 using Omer.AgentKit;
 
-// Usage: Nobetci.Eval [--set 1,2,3] [--live] [--live-set 3] [--limit 20] [--parallel 4] [--show] [--trace] [--report <file>]
+// Usage: Nobetci.Eval [--set 1,2,3,4] [--live] [--live-set 3] [--limit 20] [--parallel 4] [--show] [--trace] [--report <file>]
 // Without --live nothing leaves the machine and no key is needed; that part is a gate in CI.
 Console.OutputEncoding = Encoding.UTF8;
 var live = args.Contains("--live");
 var show = args.Contains("--show");
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
-var sets = (Option("--set") ?? "1,2,3").Split(',');
-// A free model answers a few messages a minute, so by default it sees only the last set.
-var liveSets = (Option("--live-set") ?? sets[^1]).Split(',');
+var sets = (Option("--set") ?? "1,2,3,4").Split(',');
+// A free model answers a few messages a minute, so by default it sees one set only.
+var liveSets = (Option("--live-set") ?? (sets.Contains("3") ? "3" : sets[^1])).Split(',');
 var root = AppContext.BaseDirectory;
 while (!File.Exists(Path.Combine(root, "AgentKit.slnx"))) root = Path.GetDirectoryName(root)!;
 var data = Path.Combine(root, "evals", "Nobetci.Eval", "data");
@@ -133,7 +133,7 @@ foreach (var set in sets)
     // Free models answer slowly rather than seldom, so a few messages wait side by side.
     await Parallel.ForAsync(0, batch.Count, new ParallelOptions { MaxDegreeOfParallelism = int.TryParse(Option("--parallel"), out var width) ? width : 1 }, async (i, ct) =>
     {
-        outcomes[i] = await agent.DecideAsync(batch[i].Text, unit, [], now);
+        outcomes[i] = await agent.DecideAsync(batch[i].Text, unit, [], now, ct: ct);
         await Task.Delay(int.TryParse(Environment.GetEnvironmentVariable("EVAL_DELAY_MS"), out var ms) ? ms : 1200, ct);
     });
     foreach (var (m, o) in batch.Zip(outcomes))

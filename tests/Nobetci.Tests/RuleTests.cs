@@ -6,6 +6,10 @@ public class EmergencyTests
 {
     [Theory]
     [InlineData("Merdivende gaz kokusu var!!", EmergencyKind.Gas)]
+    [InlineData("YARDIM", EmergencyKind.Crime)]
+    [InlineData("yardıııım edin lütfen çabuk!!!", EmergencyKind.Crime)]
+    [InlineData("ACİL ACİL", EmergencyKind.Crime)]
+    [InlineData("bana yardım lazım", EmergencyKind.Crime)]
     [InlineData("B blok girişi doğalgaz kokuyor acil bakın", EmergencyKind.Gas)]
     [InlineData("mutfakta gaz kaçağı olabilir mi", EmergencyKind.Gas)]
     [InlineData("GAZ KOKUSU ALIYORUM", EmergencyKind.Gas)]
@@ -69,6 +73,9 @@ public class EmergencyTests
     [InlineData("merdiven ışığı gündüz de yanıyor")]
     [InlineData("asansör çalışmıyor, annem yaşlı çıkamıyor")]
     [InlineData("asansör yine bozuk, annem dışarı çıkamıyor")]
+    [InlineData("yardım kolisi dağıtımı hangi gün olacak")]
+    [InlineData("yardımınız için teşekkür ederim, lamba oldu")]
+    [InlineData("lütfen hemen")]
     [InlineData("")]
     public void Ordinary_requests_are_not_emergencies(string text) => Assert.Null(EmergencyRules.Check(text));
 

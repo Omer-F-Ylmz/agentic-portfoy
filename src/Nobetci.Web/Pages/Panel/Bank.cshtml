@@ -26,6 +26,15 @@
 }
 else
 {
+    @if (Model.CanEdit)
+    {
+        <datalist id="daireler">
+            @foreach (var u in Model.Units)
+            {
+                <option value="@u.Code"></option>
+            }
+        </datalist>
+    }
     <div class="scroll">
         <table>
             <thead><tr><th>Tarih</th><th class="num">Tutar</th><th>Gönderen ve açıklama</th><th>Neden belli değil</th><th>Karar</th></tr></thead>
@@ -45,13 +54,7 @@ else
                                     {
                                         <form method="post" asp-page-handler="Confirm" class="inline">
                                             <input type="hidden" name="transactionId" value="@t.Id" />
-                                            <select name="unitId" aria-label="Daire" required>
-                                                <option value="">Daire seçin</option>
-                                                @foreach (var u in Model.Units)
-                                                {
-                                                    <option value="@u.Id" selected="@(u.Id == t.UnitId)">@u.Code</option>
-                                                }
-                                            </select>
+                                            <input name="flat" list="daireler" aria-label="Daire" placeholder="Daire" size="7" maxlength="12" autocomplete="off" required value="@Model.Code(t.UnitId)" />
                                             <button type="submit" class="second">Daireye yaz</button>
                                         </form>
                                     }

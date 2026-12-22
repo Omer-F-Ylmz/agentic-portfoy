@@ -94,19 +94,23 @@ public sealed partial class TriageAgent(IChatClient? chat, NobetciStore store, O
 {
     public const int MaxFailures = 3;
 
+    /// <summary>After this many the caller looks at deadlines again before the next batch.</summary>
+    public const int Batch = 50;
+
     private sealed record Answer(string? Category, string? Priority, string? Title, string? Location);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { AllowTrailingCommas = true, ReadCommentHandling = JsonCommentHandling.Skip };
 
     /// <summary>
-    /// Triages every waiting message. One that fails goes to the end of the queue and does not hold up the others; after a few
-    /// failures it becomes a work order as it is, for a person to read.
+    /// Triages waiting messages, at most <see cref="Batch"/> in one go. None of them is an emergency by the rules: those became
+    /// work orders the moment they arrived. One that fails goes to the end of the queue and does not hold up the others; after a
+    /// few failures it becomes a work order as it is, for a person to read.
     /// </summary>
     public async Task<int> RunAsync(int siteId, CancellationToken ct = default)
     {
         List<int> waiting;
         await using (var db = store.Read())
-            waiting = await db.Messages.AsNoTracking().Where(m => m.SiteId == siteId && m.TriagedAtUtc == null).OrderBy(m => m.TriageFailures).ThenBy(m => m.Id).Select(m => m.Id).Take(50).ToListAsync(ct).ConfigureAwait(false);
+            waiting = await db.Messages.AsNoTracking().Where(m => m.SiteId == siteId && m.TriagedAtUtc == null).OrderBy(m => m.TriageFailures).ThenBy(m => m.Id).Select(m => m.Id).Take(Batch).ToListAsync(ct).ConfigureAwait(false);
         var done = 0;
         foreach (var id in waiting)
         {
@@ -121,6 +125,13 @@ public sealed partial class TriageAgent(IChatClient? chat, NobetciStore store, O
             }
         }
         return done;
+    }
+
+    /// <summary>True when a message is waiting that nobody has tried yet.</summary>
+    public async Task<bool> HasNewAsync(int siteId, CancellationToken ct = default)
+    {
+        await using var db = store.Read();
+        return await db.Messages.AsNoTracking().AnyAsync(m => m.SiteId == siteId && m.TriagedAtUtc == null && m.TriageFailures == 0, ct).ConfigureAwait(false);
     }
 
     /// <returns>True when the message was handed to a person.</returns>

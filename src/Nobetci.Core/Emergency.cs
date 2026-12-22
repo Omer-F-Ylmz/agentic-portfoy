@@ -117,7 +117,14 @@ public static partial class EmergencyRules
         @"(?:gaz koku\w*|gaz kacag\w*|yangin|duman|ates|su baskini|kivilcim|tehlike|yarali|icinde (?:kimse|biri)) (?:\w+ ){0,2}(?:yok(?!sa)\b|degil\b|kalmadi|bulunmadi)|kimse (?:yok(?:tu|mus)?|kalmamis) icinde|ici(?:nde)? (?:bos|kimse yok)\w*|" +
         @"duman(?:siz| dedektor\w*| alarm\w* pil\w*)|sigara duman\w*|mangal\w* (?:\w+ ){0,3}duman\w*|duman\w* (?:\w+ ){0,3}(?:mangal|sigara)\w*|" +
         @"(?:lamba|isik|isig|ampul|spot|led|projektor|aydinlat|buton|dugme|kombi|petek|kalorifer|yesil|kirmizi|sari)\w* (?:\w+ ){0,4}yaniyor|yaniyor (?:\w+ ){0,2}(?:lamba|isik)\w*|elektrik fatura\w* (?:\w+ ){0,2}carp\w*|" +
-        @"(?:sulama|bahce|havuz)\w* (?:\w+ ){0,3}fiskiy\w*|silah(?:li)? (?:ruhsat|guvenlik|gorevli)\w*|siddetli\w*|kavga etmeden|hirsizlik sigorta\w*|(?:koku|sicak|sogu|gurultu)\w*(?:dan|den|tan|ten) (?:\w+ )?bayil\w*|(?:cop|lagim|kanalizasyon|pis)\w* (?:\w+ ){0,5}(?:bayil|zehirlen)\w*|(?:cocuk|park|oyun|parti|dugun|mac)\w* (?:\w+ ){0,4}cigli[gk]\w*|hali\w* (?:\w+ ){0,3}dov\w*|alev (?:hanim|abla|teyze)\w*|deprem (?:yonetmelig|sigorta|testi|raporu|tatbikat|cantasi|dayanik)\w*|dask\w*|yanlis alarm\w*");
+        @"(?:sulama|bahce|havuz)\w* (?:\w+ ){0,3}fiskiy\w*|silah(?:li)? (?:ruhsat|guvenlik|gorevli)\w*|siddetli\w*|kavga etmeden|hirsizlik sigorta\w*|(?:koku|sicak|sogu|gurultu)\w*(?:dan|den|tan|ten) (?:\w+ )?bayil\w*|(?:cop|lagim|kanalizasyon|pis)\w* (?:\w+ ){0,5}(?:bayil|zehirlen)\w*|(?:cocuk|park|oyun|parti|dugun|mac)\w* (?:\w+ ){0,4}cigli[gk]\w*|hali\w* (?:\w+ ){0,3}dov\w*|alev (?:hanim|abla|teyze)\w*|deprem (?:yonetmelig|sigorta|testi|raporu|tatbikat|cantasi|dayanik)\w*|dask\w*|yanlis alarm\w*|" +
+        @"\b(?:koku|gaz|duman|yanik|alev|kivilcim) (?:yok(?!sa)\b|olmadi\b|cikmadi\b)|yangin ihbar\w* sanma\w*|mahsur (?:\w+ )?kalma(?:di|dik|dim|dan)\b|(?:wi ?fi|internet|telefon|anten|uydu|kamera|televizyon|tv)\w* kablo\w*|toz\w* bogul\w*|" +
+        @"sicak\w*(?:tan|dan) (?:\w+ )?yaniyor\w*|yaniyor\w* sicak\w*|(?:gun|hafta|ay|yil|sene)\w*d[iu]r (?:\w+ ){0,2}disari (?:\w+ ){0,2}cikam\w*|biri(?:si|leri)? (?:\w+ ){0,3}girdi[mk]\b");
+
+    /// <summary>A smoke detector that beeps while the writer says there is no smoke needs a battery. A gas detector is never calmed this way: carbon monoxide has no smell.</summary>
+    private static readonly Regex Detector = Rx(@"(?:yangin|duman) (?:alarm|sensor|dedektor|algila)\w*");
+
+    private static readonly Regex OnlyDetector = Rx(@"(?:yangin|duman|yanik|koku|tehlike) yok(?!sa)\b|\bpil(?:i|ler|leri)?\b");
 
     private static readonly Regex Past = Rx(@"\bgecen(?:ki|lerde)? ?(?:ay|yil|sene|hafta|gun|gece|kis|yaz|bahar|sefer)?\w*\b|\bdun\b|evvelsi|onceki (?:gun|ay|yil|hafta)|\b20[12]\d\b|\bo gun\w*|\byillar once|\b(?:ay|yil|hafta|gun) once");
 
@@ -144,6 +151,7 @@ public static partial class EmergencyRules
     public static EmergencyHit? ByRule(string? text)
     {
         var cleaned = Clean(text);
+        if (OnlyHelpRx().IsMatch(cleaned)) return Hit(EmergencyKind.Crime, cleaned, Category.Security, "");
         return First(cleaned) is not { } hit || (IsCalm(cleaned) && !HasFreshClause(text!)) ? null : hit;
     }
 
@@ -165,7 +173,12 @@ public static partial class EmergencyRules
     private static EmergencyHit Hit(EmergencyKind kind, string matched, Category category, string safety) => new(kind, matched, category, Call + safety + "Yöneticiye de haber verildi.");
 
     /// <summary>"It broke yesterday too" is about today, so it does not count as a story from the past.</summary>
-    private static string Clean(string? text) => AlsoThenRx().Replace(Harmless.Replace(TrFold.Speech(text), " ; "), "yine");
+    private static string Clean(string? text)
+    {
+        var s = TrFold.Speech(text?.Replace("🔥", " yangın ", StringComparison.Ordinal).Replace("🆘", " imdat ", StringComparison.Ordinal));
+        if (Detector.IsMatch(s) && OnlyDetector.IsMatch(s)) s = Detector.Replace(s, " ; ");
+        return AlsoThenRx().Replace(Harmless.Replace(s, " ; "), "yine");
+    }
 
     /// <summary>
     /// "We are stuck in the lift, it was repaired yesterday": the calming words belong to another clause than the danger. Only a
@@ -194,6 +207,10 @@ public static partial class EmergencyRules
     private static bool IsCalm(string text) => (Past.IsMatch(text) || Over.IsMatch(text) || Asking.IsMatch(text)) && !Now.IsMatch(text);
 
     private static Regex Rx(string pattern) => new(pattern, RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>Someone who writes nothing but a call for help has no time to say why.</summary>
+    [GeneratedRegex(@"^(?=.*(?:yard|imda|kurtar|help|sos|acil))(?:(?:yardii?mm?|edin|et|lazim|istiyorum|imdaa?t|kurtarin|help|sos|acil|acele|lutfen|cabuk|hemen|gelin|var|bana|bize|allah|askina)(?: |$))+$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex OnlyHelpRx();
 
     [GeneratedRegex(@"\b(?:gecen (?:ay|yil|sene|hafta|gun|gece|sefer|kis|yaz)|dun|evvelsi gun|onceki (?:gun|ay|yil|hafta)) (?:da|de)\b", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex AlsoThenRx();

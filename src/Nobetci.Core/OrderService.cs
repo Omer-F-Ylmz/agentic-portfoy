@@ -14,9 +14,12 @@ public sealed class OrderService(NobetciStore store)
 {
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
+    /// <summary>A second click on the button, or a page sent again on a bad line, comes within this time.</summary>
+    public static readonly TimeSpan SameMessage = TimeSpan.FromMinutes(2);
+
     /// <summary>
     /// Saves a message. An emergency gets its work order in the same transaction, before any model is asked; anything else
-    /// waits for triage.
+    /// waits for triage. The same words from the same flat within <see cref="SameMessage"/> are the same message.
     /// </summary>
     public Task<IntakeResult> ReceiveAsync(int siteId, int unitId, string text, CancellationToken ct = default)
     {
@@ -26,6 +29,9 @@ public sealed class OrderService(NobetciStore store)
         return store.WriteAsync("sakin", async w =>
         {
             var unit = await w.Db.Units.SingleOrDefaultAsync(u => u.Id == unitId && u.SiteId == siteId, ct).ConfigureAwait(false) ?? throw new NobetciException("Daire bulunamadı.");
+            var since = w.Now - SameMessage;
+            var twin = await w.Db.Messages.AsNoTracking().Where(m => m.UnitId == unitId && m.Text == clean && m.ReceivedAtUtc > since).OrderBy(m => m.Id).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+            if (twin is not null) return new IntakeResult(twin.Id, twin.TrackingCode, hit, twin.WorkOrderId);
             var message = new ResidentMessage { SiteId = siteId, UnitId = unitId, Text = clean, ReceivedAtUtc = w.Now, TrackingCode = RandomNumberGenerator.GetString(CodeAlphabet, 10) };
             w.Db.Messages.Add(message);
             WorkOrder? order = null;

@@ -149,17 +149,25 @@ public sealed class Watch(NobetciStore store, SiteContext site, TriageAgent tria
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await StepAsync(stoppingToken).ConfigureAwait(false);
+            // The rest of a long queue must not wait a minute after every batch.
+            if (await StepAsync(stoppingToken).ConfigureAwait(false)) continue;
             await _wake.WaitAsync(TimeSpan.FromMinutes(1), stoppingToken).ConfigureAwait(false);
         }
     }
 
-    public async Task StepAsync(CancellationToken ct = default)
+    /// <returns>True when new messages are still waiting and the last batch got somewhere, so the next step should follow at once.</returns>
+    public async Task<bool> StepAsync(CancellationToken ct = default)
     {
-        await TryAsync("ayıklama", async () => await triage.RunAsync(site.Id, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+        var more = false;
+        await TryAsync("ayıklama", async () =>
+        {
+            var done = await triage.RunAsync(site.Id, ct).ConfigureAwait(false);
+            more = done > 0 && await triage.HasNewAsync(site.Id, ct).ConfigureAwait(false);
+            return done;
+        }, ct).ConfigureAwait(false);
         await TryAsync("süre kontrolü", async () => await orders.MarkBreachesAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         var local = Deadlines.ToLocal(store.Time.GetUtcNow());
-        if (TimeOnly.FromDateTime(local.DateTime) < RoundTime) return;
+        if (TimeOnly.FromDateTime(local.DateTime) < RoundTime) return more;
         var day = DateOnly.FromDateTime(local.DateTime);
         await TryAsync("sabah nöbeti", () => OnceAsync($"round:{site.Id}:{day:yyyy-MM-dd}", async () =>
         {
@@ -173,6 +181,7 @@ public sealed class Watch(NobetciStore store, SiteContext site, TriageAgent tria
             var (seq, hash) = await store.AuditHeadAsync(ct).ConfigureAwait(false);
             return $"denetim izi {seq} kayıt, son özet {hash}";
         }, ct), ct).ConfigureAwait(false);
+        return more;
     }
 
     /// <summary>

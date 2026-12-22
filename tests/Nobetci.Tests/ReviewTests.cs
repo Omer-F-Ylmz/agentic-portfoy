@@ -545,6 +545,32 @@ public class WebFindings
         Assert.InRange(html.IndexOf("önce 112'yi", StringComparison.Ordinal), 0, html.IndexOf("<form", StringComparison.Ordinal));
     }
 
+    /// <summary>After every fifty messages the rest used to wait a minute, so the last of a busy evening waited for many.</summary>
+    [Fact]
+    public async Task A_long_queue_is_worked_off_without_pauses()
+    {
+        await using var h = new WebHost();
+        await using var db = h.Db();
+        while (await h.Get<Watch>().StepAsync()) { }
+        var unit = h.Unit("A-1");
+        for (var i = 0; i < 2 * TriageAgent.Batch + 1; i++) db.Messages.Add(new ResidentMessage { SiteId = h.SiteId, UnitId = unit, Text = $"{i}. kat lambası yanmıyor", ReceivedAtUtc = h.Time.GetUtcNow(), TrackingCode = $"KOD{i:D7}" });
+        await db.SaveChangesAsync();
+        Assert.Equal((true, true, false), (await h.Get<Watch>().StepAsync(), await h.Get<Watch>().StepAsync(), await h.Get<Watch>().StepAsync()));
+        Assert.Equal(0, await db.Messages.CountAsync(m => m.TriagedAtUtc == null));
+    }
+
+    [Fact]
+    public async Task A_queue_that_only_fails_is_left_alone_for_a_minute()
+    {
+        await using var h = new WebHost();
+        await using var db = h.Db();
+        while (await h.Get<Watch>().StepAsync()) { }
+        for (var i = 0; i <= TriageAgent.Batch; i++) db.Messages.Add(new ResidentMessage { SiteId = h.SiteId, UnitId = h.Unit("A-1"), Text = "zil bozuk", ReceivedAtUtc = h.Time.GetUtcNow(), TrackingCode = $"KOD{i:D7}" });
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER boom BEFORE UPDATE OF WorkOrderId ON Messages BEGIN SELECT RAISE(ABORT, 'bozuk'); END");
+        Assert.False(await h.Get<Watch>().StepAsync());
+    }
+
     [Fact]
     public async Task A_job_that_was_cut_off_is_taken_over()
     {
