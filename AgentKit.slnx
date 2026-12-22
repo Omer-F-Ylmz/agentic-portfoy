@@ -11,16 +11,6 @@
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
     <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
   </Folder>
-  <Folder Name="/samples/">
-    <Project Path="samples/AvciSmoke/Avci.Smoke.csproj" />
-    <Project Path="samples/PrReviewSmoke/PrReview.Smoke.csproj" />
-  </Folder>
-  <Folder Name="/samples/EsnafSmoke/">
-    <Project Path="samples/EsnafSmoke/Esnaf.Smoke.csproj" />
-  </Folder>
-  <Folder Name="/samples/Smoke/">
-    <Project Path="samples/Smoke/Omer.AgentKit.Smoke.csproj" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Avci.Agent/Avci.Agent.csproj" />
     <Project Path="src/Avci.Audit/Avci.Audit.csproj" />

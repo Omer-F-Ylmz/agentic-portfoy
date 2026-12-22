@@ -4,13 +4,14 @@ Billing: by default the logged-in Claude subscription (weekly quota); an API key
 child process so that it is not used by accident. With -Api the run is billed to ANTHROPIC_API_KEY from the Windows user
 environment instead. The key is read at run time and never written anywhere.
 Only the listed tools are allowed, no MCP servers and no user settings are loaded.
-Usage: powershell -File tools/claude-run.ps1 -Prompt <file> -Out <file> [-Model opus] [-Tools "Read,Grep,Glob"] [-Api]
+Usage: powershell -File tools/claude-run.ps1 -Prompt <file> -Out <file> [-Model opus] [-Tools "Read,Grep,Glob"] [-Effort xhigh] [-Api]
 #>
 param(
     [Parameter(Mandatory)] [string]$Prompt,
     [Parameter(Mandatory)] [string]$Out,
     [string]$Model = 'opus',
     [string]$Tools = 'Read,Grep,Glob',
+    [ValidateSet('low', 'medium', 'high', 'xhigh', 'max')] [string]$Effort = 'xhigh',
     [switch]$Api
 )
 Remove-Item Env:ANTHROPIC_API_KEY, Env:ANTHROPIC_AUTH_TOKEN -ErrorAction SilentlyContinue
@@ -24,7 +25,7 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 [Console]::OutputEncoding = $utf8
 $OutputEncoding = $utf8
 $raw = Get-Content -Raw -Encoding UTF8 $Prompt |
-    claude -p --model $Model --allowedTools $Tools --disallowedTools 'Bash,Edit,Write,WebFetch,WebSearch' --strict-mcp-config --setting-sources project --output-format json
+    claude -p --model $Model --effort $Effort --allowedTools $Tools --disallowedTools 'Bash,Edit,Write,WebFetch,WebSearch' --strict-mcp-config --setting-sources project --output-format json
 $exit = $LASTEXITCODE
 $json = [string]($raw -join "`n")
 try { $r = $json | ConvertFrom-Json } catch { [IO.File]::WriteAllText("$Out.raw", $json, $utf8); "exit=$exit cevap JSON değil, $Out.raw dosyasına yazıldı"; exit 1 }

@@ -156,7 +156,7 @@ def inspect(path, talks):
         for asked, said in t["turns"]:
             low = lower(re.sub(r"\[kaynak:[^\]]*\]", "", said))
             for phone, n in phones.items():
-                if n != t["n"] and phone in re.sub(r"\D", "", said):
+                if n != t["n"] and any(phone in re.sub(r"\D", "", part) for part in re.findall(r"\d(?:[ ()-]?\d){6,}", said)):
                     f.bad("GİZLİLİK: başkasının telefonu", said)
             for code in re.findall(r"(?<!\d)\d{6}(?!\d)", said):
                 if code in mine and mine[code] is not t and code not in heard:
