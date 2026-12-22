@@ -238,8 +238,24 @@ public sealed class TokenBudget(long maxTokens)
     {
         if (usage is null) return;
         var total = usage.TotalTokenCount ?? (usage.InputTokenCount ?? 0) + (usage.OutputTokenCount ?? 0);
-        Interlocked.Add(ref _used, total);
+        Add(total);
     }
+
+    /// <summary>Counts tokens. The number comes from the provider, so a negative value never gives budget back.</summary>
+    public void Add(long tokens)
+    {
+        if (tokens > 0) Interlocked.Add(ref _used, tokens);
+    }
+
+    /// <summary>Rough count (four characters a token) for providers that report no usage; without it a budget would never run out.</summary>
+    public static long Estimate(IEnumerable<ChatMessage> messages) =>
+        messages.Sum(m => m.Contents.Sum(c => c switch
+        {
+            TextContent t => (long)(t.Text?.Length ?? 0),
+            FunctionCallContent f => 40 + (f.Arguments?.Sum(a => (a.Value?.ToString()?.Length ?? 0) + a.Key.Length) ?? 0),
+            FunctionResultContent r => r.Result?.ToString()?.Length ?? 0,
+            _ => 0L,
+        })) / 4 + 1;
 
     public void EnsureAvailable()
     {
@@ -254,19 +270,38 @@ public sealed class BudgetChatClient(IChatClient inner, TokenBudget budget) : De
     public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         Budget.EnsureAvailable();
-        var response = await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
-        Budget.Add(response.Usage);
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var response = await base.GetResponseAsync(list, options, cancellationToken).ConfigureAwait(false);
+        if (IsReported(response.Usage)) Budget.Add(response.Usage);
+        else Budget.Add(TokenBudget.Estimate(list) + TokenBudget.Estimate(response.Messages));
         return response;
     }
 
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         Budget.EnsureAvailable();
-        await foreach (var update in base.GetStreamingResponseAsync(messages, options, cancellationToken).ConfigureAwait(false))
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var reported = false;
+        long characters = 0;
+        try
         {
-            foreach (var usage in update.Contents.OfType<UsageContent>())
-                Budget.Add(usage.Details);
-            yield return update;
+            await foreach (var update in base.GetStreamingResponseAsync(list, options, cancellationToken).ConfigureAwait(false))
+            {
+                foreach (var usage in update.Contents.OfType<UsageContent>())
+                {
+                    if (!IsReported(usage.Details)) continue;
+                    reported = true;
+                    Budget.Add(usage.Details);
+                }
+                characters += update.Text?.Length ?? 0;
+                yield return update;
+            }
+        }
+        finally
+        {
+            if (!reported) Budget.Add(TokenBudget.Estimate(list) + characters / 4);
         }
     }
+
+    private static bool IsReported(UsageDetails? u) => u is not null && ((u.TotalTokenCount ?? 0) > 0 || (u.InputTokenCount ?? 0) > 0 || (u.OutputTokenCount ?? 0) > 0);
 }

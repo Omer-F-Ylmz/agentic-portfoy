@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Esnaf.Agent;
@@ -21,6 +23,98 @@ public sealed class EsnafWebOptions
     public TimeSpan ConversationIdle { get; set; } = TimeSpan.FromMinutes(30);
     public long ConversationTokenBudget { get; set; } = 60_000;
     public int MaxTurnsPerConversation { get; set; } = 40;
+
+    /// <summary>New conversations per visitor address and hour. Every per-conversation limit is worthless without it.</summary>
+    public int ConversationsPerHour { get; set; } = 30;
+
+    /// <summary>Tokens all visitors together may use in a day, so that many addresses cannot empty the provider quota.</summary>
+    public long DailyTokenBudget { get; set; } = 3_000_000;
+}
+
+public static class ClientAddress
+{
+    /// <summary>One IPv6 customer owns a whole /64, so limits count the network and not the single address.</summary>
+    public static string Key(IPAddress? address)
+    {
+        if (address is null) return "unknown";
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (address.AddressFamily != AddressFamily.InterNetworkV6) return address.ToString();
+        var b = address.GetAddressBytes();
+        Array.Clear(b, 8, 8);
+        return new IPAddress(b) + "/64";
+    }
+}
+
+public sealed class DailyBudgetException() : Exception("Günlük token sınırı doldu.");
+
+public sealed class DailyTokenBudget(Microsoft.Extensions.Options.IOptions<EsnafWebOptions> options, TimeProvider time)
+{
+    private readonly Lock _gate = new();
+    private DateOnly _day;
+    private long _used;
+
+    public void EnsureAvailable()
+    {
+        lock (_gate)
+        {
+            Roll();
+            if (_used >= options.Value.DailyTokenBudget) throw new DailyBudgetException();
+        }
+    }
+
+    public void Add(long tokens)
+    {
+        lock (_gate)
+        {
+            Roll();
+            if (tokens > 0) _used += tokens;
+        }
+    }
+
+    private void Roll()
+    {
+        var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        if (today == _day) return;
+        _day = today;
+        _used = 0;
+    }
+}
+
+/// <summary>Charges every model call to the conversation and to the shared daily budget.</summary>
+public sealed class DailyBudgetChatClient(IChatClient inner, DailyTokenBudget daily) : DelegatingChatClient(inner)
+{
+    public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        daily.EnsureAvailable();
+        var list = messages as IList<ChatMessage> ?? messages.ToList();
+        var response = await base.GetResponseAsync(list, options, cancellationToken);
+        var reported = response.Usage?.TotalTokenCount ?? 0;
+        daily.Add(reported > 0 ? reported : Omer.AgentKit.TokenBudget.Estimate(list) + Omer.AgentKit.TokenBudget.Estimate(response.Messages));
+        return response;
+    }
+}
+
+/// <summary>Deletes expired personal data every day; a server that runs for months would otherwise never do it.</summary>
+public sealed class RetentionWorker(PrivacyService privacy, TimeProvider time, ILogger<RetentionWorker> log) : BackgroundService
+{
+    public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval, time);
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                var n = await privacy.PurgeExpiredAsync(ct: stoppingToken);
+                if (n > 0) log.LogInformation("Saklama süresi dolan {Count} müşteri anonimleştirildi", n);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Saklama süresi temizliği başarısız");
+            }
+        }
+    }
 }
 
 public static class PasswordHash
@@ -90,14 +184,18 @@ public sealed class ConversationStore(
     KnowledgeService knowledge,
     Func<EsnafDb> dbFactory,
     TimeProvider time,
-    Microsoft.Extensions.Options.IOptions<EsnafWebOptions> options)
+    Microsoft.Extensions.Options.IOptions<EsnafWebOptions> options,
+    VerificationGuard guard,
+    DailyTokenBudget daily)
 {
     private readonly ConcurrentDictionary<string, Conversation> _items = new();
+    private readonly ConcurrentDictionary<string, (int Count, DateTimeOffset Since)> _opened = new(StringComparer.Ordinal);
     private readonly EsnafWebOptions _o = options.Value;
 
     public int Count => _items.Count;
 
-    public async Task<(string Id, Conversation Conversation)> GetOrCreateAsync(string? id, CancellationToken ct)
+    /// <summary>The conversation, or null when this visitor has opened too many new ones in the last hour.</summary>
+    public async Task<(string Id, Conversation Conversation)?> GetOrCreateAsync(string? id, string client, CancellationToken ct)
     {
         Sweep();
         var now = time.GetUtcNow();
@@ -106,6 +204,7 @@ public sealed class ConversationStore(
             existing.LastUsed = now;
             return (id, existing);
         }
+        if (!MayOpen(client, now)) return null;
         if (_items.Count >= _o.MaxConversations)
         {
             var oldest = _items.OrderBy(kv => kv.Value.LastUsed).Take(_items.Count - _o.MaxConversations + 1).Select(kv => kv.Key).ToList();
@@ -113,13 +212,22 @@ public sealed class ConversationStore(
         }
         await using var db = dbFactory();
         var business = await db.Businesses.AsNoTracking().OrderBy(b => b.Id).FirstAsync(ct);
-        var session = new EsnafSession(business.Id);
-        var tools = new EsnafTools(session, new BookingService(dbFactory, time), knowledge.Base, dbFactory, time);
-        var budgeted = new ChatClientBuilder(chat).Use(inner => new Omer.AgentKit.BudgetChatClient(inner, new Omer.AgentKit.TokenBudget(_o.ConversationTokenBudget))).Build();
+        var session = new EsnafSession(business.Id, client);
+        var tools = new EsnafTools(session, new BookingService(dbFactory, time), knowledge.Base, dbFactory, time, guard);
+        var budgeted = new ChatClientBuilder(chat).Use(inner => new DailyBudgetChatClient(inner, daily)).Use(inner => new Omer.AgentKit.BudgetChatClient(inner, new Omer.AgentKit.TokenBudget(_o.ConversationTokenBudget))).Build();
         var conversation = new Conversation(new EsnafAgent(budgeted, tools, session, business.Name, time), session) { LastUsed = now };
         var newId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
         _items[newId] = conversation;
         return (newId, conversation);
+    }
+
+    private bool MayOpen(string client, DateTimeOffset now)
+    {
+        var hour = TimeSpan.FromHours(1);
+        var v = _opened.AddOrUpdate(client, (1, now), (_, old) => now - old.Since >= hour ? (1, now) : (old.Count + 1, old.Since));
+        if (_opened.Count > 10_000)
+            foreach (var kv in _opened.Where(kv => now - kv.Value.Since >= hour).ToList()) _opened.TryRemove(kv.Key, out _);
+        return v.Count <= _o.ConversationsPerHour;
     }
 
     public void Sweep()
@@ -136,7 +244,7 @@ public static class Startup
         var factory = sp.GetRequiredService<Func<EsnafDb>>();
         await using (var db = factory())
         {
-            await db.Database.EnsureCreatedAsync();
+            await db.EnsureSchemaAsync();
             if (!await db.Businesses.AnyAsync())
             {
                 db.Businesses.Add(DemoSeed.Create());
@@ -158,7 +266,7 @@ public static class Startup
 
 public sealed class OfflineChatClient : IChatClient
 {
-    public const string Reply = "Asistan \u015fu an //u00e7evrimd/u0131/u015f/u0131 modda; randevu i/u00e7in salonu arayabilirsiniz.";
+    public const string Reply = "Asistan şu an çevrimdışı modda; randevu için salonu arayabilirsiniz.";
 
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Reply)));

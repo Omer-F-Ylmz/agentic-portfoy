@@ -26,7 +26,7 @@ public sealed record SourceLoadOptions(int MaxFiles = 5_000, long MaxFileBytes =
     public static SourceLoadOptions Default { get; } = new();
 }
 
-public sealed class CodeContext : IDisposable
+public sealed partial class CodeContext : IDisposable
 {
     private static readonly string[] SkippedDirectories = ["bin", "obj", ".git", "node_modules", ".vs", "packages"];
     private const string ImplicitUsings =
@@ -279,9 +279,12 @@ public sealed class CodeContext : IDisposable
     public static bool IsTestPath(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return DiffIndex.Normalize(path).Split('/').Any(seg =>
-            seg.Contains("test", StringComparison.OrdinalIgnoreCase) || seg.Contains("spec", StringComparison.OrdinalIgnoreCase));
+        return DiffIndex.Normalize(path).Split('/').Any(seg => TestWord().IsMatch(seg));
     }
+
+    /// <summary>"Test" and "Spec" as words: Shop.Tests, MoneyTests.cs, tests; but not Latest, Contest, Inspector or Spectre.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?:(?:^|[._\- ])[Tt]|(?<=[a-z0-9])T)ests?(?:$|[._\- ]|(?=[A-Z0-9]))|(?:(?:^|[._\- ])[Ss]|(?<=[a-z0-9])S)pecs?(?:$|[._\- ]|(?=[A-Z0-9]))|^(?:unit|integration)tests?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex TestWord();
 
     public async Task<string?> SnippetAsync(string path, int startLine, int endLine, CancellationToken ct = default)
     {

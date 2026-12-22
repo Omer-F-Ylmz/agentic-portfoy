@@ -45,7 +45,7 @@ public sealed class TrBizTools(ITcmbClient tcmb)
     private const string TcmbSource = "TCMB gösterge niteliğindeki döviz kurları (tcmb.gov.tr/kurlar)";
 
     [McpServerTool(Name = "get_exchange_rate", ReadOnly = true, UseStructuredContent = true)]
-    [Description("Official Central Bank of Turkey (TCMB) exchange rate for a currency against TRY (döviz kuru). Returns forex/banknote buying and selling rates and the bulletin date. Weekends and holidays return the previous published bulletin.")]
+    [Description("Official Central Bank of Turkey (TCMB) exchange rate for a currency against TRY (döviz kuru). Returns forex/banknote buying and selling rates and the bulletin date. Weekends and holidays return the previous published bulletin. TCMB publishes at 15:30, so earlier in the day today returns the previous business day; bulletinDate says which day the rate belongs to.")]
     public async Task<ExchangeRateResult> GetExchangeRate(
         [Description("ISO currency code, e.g. USD, EUR, GBP, JPY")] string currency,
         [Description("Optional date: yyyy-MM-dd or dd.MM.yyyy. Omit for today.")] string? date = null,
@@ -58,7 +58,7 @@ public sealed class TrBizTools(ITcmbClient tcmb)
     });
 
     [McpServerTool(Name = "convert_currency", ReadOnly = true, UseStructuredContent = true)]
-    [Description("Convert an amount between TRY and foreign currencies (or between two foreign currencies) using official TCMB rates (kur çevirme). Default rate is forex buying (döviz alış), as used for invoices under Turkish tax law.")]
+    [Description("Convert an amount between TRY and foreign currencies (or between two foreign currencies) using official TCMB rates (kur çevirme). Default rate is forex buying (döviz alış), as used for invoices under Turkish tax law. Uses the bulletin of the given date; for an invoice pass the date whose bulletin applies and show bulletinDate to the user.")]
     public async Task<ConvertResult> ConvertCurrency(
         [Description("Amount exactly as the user wrote it; Turkish format allowed, e.g. \"12.500,50\" or \"1000\"")] string amount,
         [Description("Source currency code, e.g. USD or TRY")] string from,

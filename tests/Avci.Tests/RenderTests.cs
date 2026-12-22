@@ -185,6 +185,44 @@ public class RenderTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixtu
     }
 
     [Fact]
+    public async Task Page_that_never_stops_running_cannot_hang_the_batch()
+    {
+        await using var quick = (await PlaywrightRenderer.TryCreateAsync(chromium.Fetcher, new RenderOptions { Timeout = TimeSpan.FromSeconds(4), Settle = TimeSpan.FromMilliseconds(200) })).Renderer!;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var (audit, server) = await RunAsync(Page("<script>addEventListener('load',function(){setTimeout(function(){for(;;){}},10)});</script>"), renderer: quick);
+        await using var _ = server;
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(40), sw.Elapsed.ToString());
+        Assert.False(audit.Rendered && audit.RenderFailure is null);
+        Assert.Equal(Presence.Unknown, audit.Report.Get("whatsapp")!.Presence);
+    }
+
+    [Fact]
+    public async Task Script_cut_short_on_the_way_never_becomes_a_missing_feature()
+    {
+        var (audit, server) = await RunAsync(Page("<script src=\"/w.js\"></script>"), setup: s => s.Route("/w.js", new FixtureRoute(ContentType: "application/javascript", Body: "var a=1;", CutShort: true)));
+        await using var _ = server;
+        Assert.True(audit.Render!.BudgetExhausted);
+        Assert.Equal(Presence.Unknown, audit.Report.Get("whatsapp")!.Presence);
+        Assert.Equal(Presence.Unknown, audit.Report.Get("social")!.Presence);
+    }
+
+    [Fact]
+    public async Task Script_that_moves_the_visitor_to_another_domain_blocks_every_claim()
+    {
+        var target = new FakeRenderer(new Uri("https://baska-firma.example/"), Page(""));
+        var (audit, server) = await RunAsync(Page("").Replace("<meta name=\"viewport\" content=\"width=device-width\">", ""), renderer: target);
+        await using var _ = server;
+        Assert.NotNull(audit.Report.Blocker);
+        Assert.DoesNotContain(audit.Report.Findings, f => f.Presence == Presence.Absent && f.Detector != Auditor.MaintenanceId);
+        Assert.Equal(Presence.Unknown, audit.Report.Get("mobile")!.Presence);
+    }
+
+    private sealed class FakeRenderer(Uri final, string html) : IPageRenderer
+    {
+        public Task<RenderResult> RenderAsync(Uri url, CancellationToken ct = default) => Task.FromResult(new RenderResult(final, html, [], 0, false, null));
+    }
+
+    [Fact]
     public async Task Robots_disallow_stops_rendering()
     {
         var server = await FixtureServer.StartAsync();

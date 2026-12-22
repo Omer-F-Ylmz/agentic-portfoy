@@ -32,6 +32,7 @@ public static partial class TrNumber
     [GeneratedRegex(@"[\s₺%]|TL$|tl$", RegexOptions.CultureInvariant)]
     private static partial Regex Noise();
 
-    [GeneratedRegex(@"^-?\d{1,3}(\.\d{3})+$", RegexOptions.CultureInvariant)]
+    /// <summary>"12.500" is twelve thousand five hundred, but "0.500" can only be a half.</summary>
+    [GeneratedRegex(@"^-?[1-9]\d{0,2}(\.\d{3})+$", RegexOptions.CultureInvariant)]
     private static partial Regex ThousandsOnly();
 }

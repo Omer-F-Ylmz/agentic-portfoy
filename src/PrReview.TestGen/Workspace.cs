@@ -1,12 +1,11 @@
-using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using PrReview.Core;
 
 namespace PrReview.TestGen;
 
-public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<string, string> Files)
+public sealed partial record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<string, string> Files)
 {
     private static readonly string[] Skipped = ["bin", "obj", ".git", ".vs", "node_modules", "TestResults"];
 
@@ -21,7 +20,7 @@ public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<str
     {
         ArgumentException.ThrowIfNullOrEmpty(repoRoot);
         ArgumentException.ThrowIfNullOrEmpty(projectPath);
-        var root = Path.GetFullPath(repoRoot);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot));
         string Rel(string full) => Path.GetRelativePath(root, full).Replace('\\', '/');
         bool Inside(string full) => full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         string Read(string full) => overrides is not null && overrides.TryGetValue(Rel(full), out var o) ? o : File.ReadAllText(full);
@@ -72,7 +71,7 @@ public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<str
             foreach (var f in Directory.EnumerateFiles(d))
             {
                 var info = new FileInfo(f);
-                if (info.Length > maxFileBytes || f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                if (info.Length > maxFileBytes || info.Name.Equals("nuget.config", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
                 files[rel(f)] = File.ReadAllText(f).Replace("\r\n", "\n", StringComparison.Ordinal);
             }
             foreach (var sub in Directory.EnumerateDirectories(d))
@@ -82,24 +81,40 @@ public sealed record ProjectSnapshot(string ProjectPath, IReadOnlyDictionary<str
         }
     }
 
+    /// <summary>From the project file, or from the nearest Directory.Build.props when the repository sets it centrally.</summary>
     public string TargetFramework()
     {
-        if (!Files.TryGetValue(ProjectPath, out var xml)) return "net10.0";
-        try
+        var dir = Path.GetDirectoryName(ProjectPath)?.Replace('\\', '/') ?? "";
+        var candidates = new List<string> { ProjectPath };
+        for (var d = dir; ; d = Path.GetDirectoryName(d)?.Replace('\\', '/') ?? "")
         {
-            var tf = XDocument.Parse(xml).Descendants().FirstOrDefault(e => e.Name.LocalName is "TargetFramework")?.Value;
-            return string.IsNullOrWhiteSpace(tf) ? "net10.0" : tf.Trim();
+            candidates.Add(d.Length == 0 ? "Directory.Build.props" : d + "/Directory.Build.props");
+            if (d.Length == 0) break;
         }
-        catch (System.Xml.XmlException)
+        foreach (var file in candidates)
         {
-            return "net10.0";
+            if (!Files.TryGetValue(file, out var xml)) continue;
+            try
+            {
+                var values = XDocument.Parse(xml).Descendants().Where(e => e.Name.LocalName is "TargetFramework" or "TargetFrameworks").SelectMany(e => e.Value.Split(';'))
+                    .Select(v => v.Trim()).Where(v => PlainFramework().IsMatch(v)).ToList();
+                if (values.Count > 0) return values.MaxBy(v => double.Parse(v[3..], CultureInfo.InvariantCulture))!;
+            }
+            catch (System.Xml.XmlException)
+            {
+            }
         }
+        return "net10.0";
     }
+
+    [GeneratedRegex(@"^net\d{1,2}\.\d$", RegexOptions.CultureInvariant)]
+    private static partial Regex PlainFramework();
 }
 
-public sealed record ProcessResult(int ExitCode, bool TimedOut, string Output, TimeSpan Elapsed);
-
-/// <summary>A temp copy of a project closure for an analyzer build; restore uses only the local NuGet cache.</summary>
+/// <summary>
+/// A temp copy of a project closure for an analyzer build. Restore uses only the local NuGet cache: the repository's own
+/// NuGet settings are not copied, so no feed is contacted and none of its credentials are needed.
+/// </summary>
 public sealed class AnalysisWorkspace : IDisposable
 {
     private AnalysisWorkspace(string root) => Root = root;
@@ -137,74 +152,6 @@ public sealed class AnalysisWorkspace : IDisposable
     }
 }
 
-public static partial class ProcessRunner
-{
-    public static IReadOnlyDictionary<string, string> SafeEnvironment()
-    {
-        var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (System.Collections.DictionaryEntry e in Environment.GetEnvironmentVariables())
-        {
-            var name = (string)e.Key;
-            if (SecretName().IsMatch(name)) continue;
-            env[name] = (string?)e.Value ?? "";
-        }
-        env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-        env["DOTNET_NOLOGO"] = "1";
-        env["MSBUILDDISABLENODEREUSE"] = "1";
-        env["DOTNET_CLI_UI_LANGUAGE"] = "en";
-        return env;
-    }
-
-    public static async Task<ProcessResult> RunAsync(string workingDirectory, IEnumerable<string> args, TimeSpan timeout, CancellationToken ct = default)
-    {
-        var psi = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            UseShellExecute = false,
-        };
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        psi.Environment.Clear();
-        foreach (var (k, v) in SafeEnvironment()) psi.Environment[k] = v;
-        var sw = Stopwatch.StartNew();
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("dotnet başlatılamadı");
-        p.StandardInput.Close();
-        var output = new StringBuilder();
-        var outTask = PumpAsync(p.StandardOutput, output);
-        var errTask = PumpAsync(p.StandardError, output);
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeout);
-        var timedOut = false;
-        try
-        {
-            await p.WaitForExitAsync(cts.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            timedOut = true;
-            try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-            await p.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-        }
-        await Task.WhenAll(outTask, errTask).ConfigureAwait(false);
-        string text;
-        lock (output) text = output.ToString();
-        return new ProcessResult(timedOut ? -1 : p.ExitCode, timedOut, text.Length > 20_000 ? text[^20_000..] : text, sw.Elapsed);
-    }
-
-    private static async Task PumpAsync(StreamReader reader, StringBuilder sink)
-    {
-        var buffer = new char[4096];
-        int n;
-        while ((n = await reader.ReadAsync(buffer).ConfigureAwait(false)) > 0)
-            lock (sink) sink.Append(buffer, 0, n);
-    }
-
-    [GeneratedRegex("(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|_PAT$|CONNECTIONSTRING)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex SecretName();
-}
-
 public sealed record TestRunResult(bool Built, bool TimedOut, int Total, int Passed, int Failed, string Log)
 {
     public bool AllPassed => Built && !TimedOut && Total > 0 && Failed == 0 && Passed == Total;
@@ -217,7 +164,19 @@ public sealed record TestRunResult(bool Built, bool TimedOut, int Total, int Pas
 /// </summary>
 public sealed partial class TestWorkspace : IDisposable
 {
-    public const string TestProjectDir = "prr-tests";
+    public const string TestProjectDir = "t";
+    private const string SourceDir = "r";
+
+    /// <summary>
+    /// Settings given on the command line win over every file of the repository, so its own Directory.Build and central
+    /// package version files stay in place and the project still builds the way it does at home.
+    /// </summary>
+    private static readonly string[] BuildSettings =
+    [
+        "-p:RunAnalyzers=false", "-p:EnableNETAnalyzers=false", "-p:TreatWarningsAsErrors=false", "-p:NuGetAudit=false",
+        "-p:GenerateDocumentationFile=false", "-p:UseSharedCompilation=false",
+    ];
+
     private readonly ProjectSnapshot _project;
 
     private TestWorkspace(string root, ProjectSnapshot project)
@@ -236,22 +195,12 @@ public sealed partial class TestWorkspace : IDisposable
         Directory.CreateDirectory(root);
         var ws = new TestWorkspace(root, project);
         foreach (var (rel, content) in project.Files) ws.WriteFile(rel, content);
-        ws.WriteFile("Directory.Build.props", """
-            <Project>
-              <PropertyGroup>
-                <RunAnalyzers>false</RunAnalyzers>
-                <EnableNETAnalyzers>false</EnableNETAnalyzers>
-                <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-                <NuGetAudit>false</NuGetAudit>
-                <GenerateDocumentationFile>false</GenerateDocumentationFile>
-              </PropertyGroup>
-            </Project>
-            """);
-        ws.WriteFile("Directory.Build.targets", "<Project />");
-        ws.WriteFile("Directory.Packages.props", "<Project><PropertyGroup><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>");
-        ws.WriteFile("nuget.config", OfflineNuGetConfig());
-        var projectRef = Path.GetRelativePath(Path.Combine(root, TestProjectDir), Path.Combine(root, project.ProjectPath)).Replace('/', '\\');
-        ws.WriteFile($"{TestProjectDir}/PrrTests.csproj", $"""
+        ws.WriteTestFile("../nuget.config", OfflineNuGetConfig());
+        ws.WriteTestFile("Directory.Build.props", "<Project />");
+        ws.WriteTestFile("Directory.Build.targets", "<Project />");
+        ws.WriteTestFile("Directory.Packages.props", "<Project />");
+        var projectRef = Path.GetRelativePath(Path.Combine(root, TestProjectDir), Path.Combine(root, SourceDir, project.ProjectPath)).Replace('/', '\\');
+        ws.WriteTestFile("PrrTests.csproj", $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>{project.TargetFramework()}</TargetFramework>
@@ -272,7 +221,7 @@ public sealed partial class TestWorkspace : IDisposable
               </ItemGroup>
             </Project>
             """);
-        ws.WriteFile($"{TestProjectDir}/GeneratedTests.cs", testCode);
+        ws.WriteTests(testCode);
         return ws;
     }
 
@@ -291,10 +240,17 @@ public sealed partial class TestWorkspace : IDisposable
             """;
     }
 
-    public void WriteFile(string relativePath, string content)
+    /// <summary>Writes a file of the copied repository; the path is relative to the repository root.</summary>
+    public void WriteFile(string relativePath, string content) => Write(Path.Combine(Root, SourceDir), relativePath, content);
+
+    public void WriteTests(string testCode) => WriteTestFile("GeneratedTests.cs", testCode);
+
+    private void WriteTestFile(string name, string content) => Write(Root, Path.Combine(TestProjectDir, name), content);
+
+    private static void Write(string root, string relativePath, string content)
     {
-        var full = Path.GetFullPath(Path.Combine(Root, relativePath));
-        if (!full.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        var full = Path.GetFullPath(Path.Combine(root, relativePath));
+        if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("Çalışma alanı dışına yazma reddedildi: " + relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllText(full, content);
@@ -307,13 +263,13 @@ public sealed partial class TestWorkspace : IDisposable
 
     public async Task<TestRunResult> BuildAndTestAsync(TimeSpan buildTimeout, TimeSpan testTimeout, CancellationToken ct = default)
     {
-        var build = await ProcessRunner.RunAsync(Root,
-            ["build", $"{TestProjectDir}/PrrTests.csproj", "-nologo", "-v", "q", "--disable-build-servers", "-p:UseSharedCompilation=false"],
+        var build = await ChildProcess.DotnetAsync(Root,
+            ["build", $"{TestProjectDir}/PrrTests.csproj", "-nologo", "-v", "q", "--disable-build-servers", "-p:RestoreConfigFile=" + Path.Combine(Root, "nuget.config"), .. BuildSettings],
             buildTimeout, ct).ConfigureAwait(false);
         if (build.TimedOut || build.ExitCode != 0)
             return new TestRunResult(false, build.TimedOut, 0, 0, 0, Errors(build.Output));
         var results = Path.Combine(Root, "results-" + Guid.NewGuid().ToString("N")[..6]);
-        var test = await ProcessRunner.RunAsync(Root,
+        var test = await ChildProcess.DotnetAsync(Root,
             ["test", $"{TestProjectDir}/PrrTests.csproj", "--no-build", "-nologo", "-v", "q", "--logger", "trx;LogFileName=r.trx", "--results-directory", results],
             testTimeout, ct).ConfigureAwait(false);
         if (test.TimedOut) return new TestRunResult(true, true, 0, 0, 0, "test timeout");

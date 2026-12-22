@@ -22,6 +22,7 @@ public enum FetchFailure
     TooManyRedirects,
     HttpError,
     NotHtml,
+    BrokenResponse,
 }
 
 public sealed record FetchResult(Uri RequestedUrl, PageSnapshot? Page, FetchFailure Failure, string? Detail = null)
@@ -145,7 +146,14 @@ public sealed class PoliteFetcher : IDisposable
         {
             return new FetchResult(url, null, Classify(ex), ex.Message);
         }
+        catch (Exception ex) when (IsBrokenResponse(ex))
+        {
+            return new FetchResult(url, null, FetchFailure.BrokenResponse, ex.Message);
+        }
     }
+
+    /// <summary>The server cut the body short, sent corrupt compressed data or an unusable redirect address.</summary>
+    private static bool IsBrokenResponse(Exception ex) => ex is IOException or InvalidDataException or UriFormatException;
 
     /// <summary>
     /// Fetches one resource on behalf of a rendering browser: same address checks, connect-time IP validation and body cap as
@@ -178,6 +186,10 @@ public sealed class PoliteFetcher : IDisposable
         catch (HttpRequestException ex)
         {
             return new ResourceResult(url, 0, "", empty, [], false, Classify(ex), ex.Message);
+        }
+        catch (Exception ex) when (IsBrokenResponse(ex))
+        {
+            return new ResourceResult(url, 0, "", empty, [], false, FetchFailure.BrokenResponse, ex.Message);
         }
     }
 
@@ -358,7 +370,11 @@ public sealed class PoliteFetcher : IDisposable
             if (robots.CrawlDelay is { } d) _gates.GetOrAdd(HostKey(robotsUrl), _ => new HostGate()).Delay = d > _o.MaxCrawlDelay ? _o.MaxCrawlDelay : d;
             return robots;
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            return RobotsTxt.DisallowAll;
+        }
+        catch (Exception ex) when (ex is HttpRequestException || IsBrokenResponse(ex))
         {
             return RobotsTxt.AllowAll;
         }

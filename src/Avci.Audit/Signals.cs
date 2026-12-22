@@ -100,11 +100,12 @@ internal static partial class Signals
     }
 
     /// <summary>What a visitor perceives as the element's label: text, image alt, aria-label, title, value and the link path.</summary>
-    public static string Label(IElement e)
+    public static string Label(IElement e, int maxChars = 4000, int maxNodes = 2000)
     {
-        var parts = new List<string> { e.TextContent, e.GetAttribute("aria-label") ?? "", e.GetAttribute("title") ?? "", e.GetAttribute("value") ?? "" };
-        parts.AddRange(e.QuerySelectorAll("img[alt]").Select(i => i.GetAttribute("alt")!));
-        parts.AddRange(e.QuerySelectorAll("[aria-label]").Select(i => i.GetAttribute("aria-label")!));
+        var parts = new List<string> { HtmlPage.ShortText(e, maxChars, maxNodes), e.GetAttribute("aria-label") ?? "", e.GetAttribute("title") ?? "", e.GetAttribute("value") ?? "" };
+        var inside = HtmlPage.Walk(e, maxNodes).OfType<IElement>().ToList();
+        parts.AddRange(inside.Where(i => i.LocalName == "img").Select(i => i.GetAttribute("alt") ?? ""));
+        parts.AddRange(inside.Select(i => i.GetAttribute("aria-label")).OfType<string>());
         if (e.GetAttribute("href") is { } href && !href.StartsWith('#')) parts.Add(Uri.UnescapeDataString(href.Split('?')[0]).Replace('-', ' ').Replace('_', ' ').Replace('/', ' '));
         return HtmlPage.Squash(string.Join(' ', parts));
     }
@@ -154,7 +155,7 @@ internal static partial class Signals
     {
         if (page.VisibleText.Length >= 400) return false;
         var mount = page.Document.QuerySelector("#root, #app, #__next, #__nuxt, #___gatsby, [data-reactroot], app-root, #svelte") is IElement m
-                    && HtmlPage.Squash(m.TextContent).Length < 200;
+                    && HtmlPage.Squash(HtmlPage.ShortText(m, 2000)).Length < 200;
         var noscript = page.Document.QuerySelectorAll("noscript").Any(n => JsWarning().IsMatch(n.TextContent));
         var bundles = page.ScriptSources.Count(s => s.AbsolutePath.EndsWith(".js", StringComparison.OrdinalIgnoreCase)) >= 1;
         return mount || noscript || (bundles && page.VisibleText.Length < 120);

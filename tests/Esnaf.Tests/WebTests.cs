@@ -24,7 +24,9 @@ public sealed class EsnafWebFactory : WebApplicationFactory<Program>
     public int ChatPerMinute { get; init; } = 100;
     public Func<IChatClient>? ChatOverride { get; init; }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => Configure(builder);
+
+    internal void Configure(IWebHostBuilder builder)
     {
         builder.UseSetting("ESNAF_DB", _db);
         builder.UseSetting("ESNAF_KNOWLEDGE_DB", $"file:kbweb-{Guid.NewGuid():N}?mode=memory&cache=shared");

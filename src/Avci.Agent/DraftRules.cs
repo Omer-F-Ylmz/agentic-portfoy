@@ -67,6 +67,26 @@ public static partial class DraftRules
         @"bey\b", @"hanim\b", @"sayin\b", "kesin sonuc",
     ];
 
+    /// <summary>
+    /// Parts of a site a sentence can call broken in words that <see cref="Topics"/> does not list ("telefonlarda düzgün
+    /// görünmüyor"). With the detectors that could prove it; none means nothing we measure proves it.
+    /// </summary>
+    private static readonly (string Word, string[] Detectors)[] Subjects =
+    [
+        ("telefon", ["mobile", "contact"]), ("cep ", ["mobile"]), ("tablet", ["mobile"]), ("ekran", ["mobile"]), ("responsive", ["mobile"]),
+        ("iletisim", ["contact"]), ("ulas", ["contact"]), ("harita", []), ("adres", ["contact"]), ("ziyaretci", ["analytics"]), ("takib", ["analytics"]), ("takip", ["analytics"]),
+        ("sosyal", ["social"]), ("hesap", ["social"]), ("hesab", ["social"]), ("yuklen", ["performance"]), ("acilis", ["performance"]), ("arama", ["seo-basics"]), ("google", ["seo-basics"]),
+        ("guvenli", ["https"]), ("form", ["contact", "booking"]), ("gorsel", []), ("resim", []), ("fotograf", []), ("yazi", []), ("icerik", ["freshness"]),
+        ("dil ", []), ("yorum", []), ("video", []), ("buton", []), ("dugme", []), ("tasarim", []), ("logo", []), ("urun", ["menu-catalog", "ecommerce"]), ("satis", ["ecommerce"]),
+    ];
+
+    private static string? UnprovenSubject(string sentence, HashSet<string> bound)
+    {
+        foreach (var (word, detectors) in Subjects)
+            if (ContainsWord(sentence, word) && !detectors.Any(bound.Contains)) return word.Trim();
+        return null;
+    }
+
     private static readonly string[] Openings = ["merhaba", "iyi gunler"];
 
     public static IReadOnlyList<string> Check(Draft draft, DraftContext ctx)
@@ -91,6 +111,7 @@ public static partial class DraftRules
             if (body.Length > WhatsAppMax) v.Add($"WhatsApp {WhatsAppMax} karakteri geçiyor ({body.Length})");
         }
 
+        if (HasHiddenOrForeignLetters(text)) v.Add("görünmez karakter, Latin olmayan harf ya da taklit işaret var");
         if (!body.Contains(sender.Name, StringComparison.Ordinal)) v.Add("gönderen adı yok");
         if (!body.Contains(SenderProfile.OptOutLine, StringComparison.Ordinal)) v.Add("ret satırı yok ya da değiştirilmiş");
         var portfolio = sender.PortfolioFor(Sectors.Classify(ctx.Business.Sector)) ?? sender.PortfolioUrl;
@@ -116,6 +137,9 @@ public static partial class DraftRules
             named++;
             if (!bound.Contains(detector)) v.Add($"bağsız iddia: \"{hit}\" ({detector}) kanıtlı bir eksiğe bağlı değil");
         }
+        foreach (var sentence in Sentences(folded))
+            if (Defect().IsMatch(sentence) && UnprovenSubject(sentence, bound) is { } part)
+                v.Add($"bağsız iddia: \"{part}\" için eksik ya da bozuk deniyor ama bağlı bir bulgu bunu söylemiyor");
         if (named > MaxNamedTopics) v.Add($"eksikler tek tek sayılmaz: {named} konu adıyla anılmış, en çok {MaxNamedTopics}");
         foreach (var w in Forbidden)
             if (Regex.Match(folded, @"(?<![\p{L}\p{N}])" + w, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)) is { Success: true } m)
@@ -131,6 +155,7 @@ public static partial class DraftRules
         var firstTwo = string.Join(" ", Sentences(Sectors.Fold(body)).Take(2));
         if (Topics.Values.SelectMany(w => w).Any(w => ContainsWord(firstTwo, w))) v.Add("önce tanıtım: ilk iki cümlede eksik konusu olmamalı");
 
+        if (SpelledAddress().Match(folded) is { Success: true } spelled) v.Add("yazıyla verilmiş adres: " + spelled.Value.Trim());
         foreach (Match e in Email().Matches(text))
             if (!string.Equals(e.Value, sender.Email, StringComparison.OrdinalIgnoreCase)) v.Add("izin verilmeyen e-posta: " + e.Value);
         var noEmail = Email().Replace(text, " ");
@@ -148,10 +173,25 @@ public static partial class DraftRules
 
     /// <summary>A business name is used in text only when it is short plain text with no link, address, digits or instruction.</summary>
     public static bool SafeName(string name) =>
-        name.Length is > 1 and <= 60 && !name.Contains('@', StringComparison.Ordinal) && !Url().IsMatch(name) && !name.Any(char.IsDigit)
+        name.Length is > 1 and <= 60 && !HasHiddenOrForeignLetters(name) && !name.Any(char.IsControl) && !name.Contains('@', StringComparison.Ordinal) && !Url().IsMatch(name) && !name.Any(char.IsDigit)
         && !name.Contains('<', StringComparison.Ordinal) && Untrusted.DetectInjectionSignals(name).Count == 0
         && !Topics.Values.SelectMany(w => w).Any(w => ContainsWord(Sectors.Fold(name), w))
         && !Forbidden.Any(w => Regex.IsMatch(Sectors.Fold(name), @"(?<![\p{L}\p{N}])" + w, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)));
+
+    /// <summary>"fi[zero width space]yat" or a Cyrillic "а" reads like a normal word to a person and slips past every rule below.</summary>
+    private static bool HasHiddenOrForeignLetters(string text)
+    {
+        foreach (var r in text.EnumerateRunes())
+        {
+            var c = System.Text.Rune.GetUnicodeCategory(r);
+            if (c is System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.PrivateUse or System.Globalization.UnicodeCategory.OtherNotAssigned) return true;
+            if (c == System.Globalization.UnicodeCategory.Control && r.Value is not ('\n' or '\r' or '\t')) return true;
+            if (System.Text.Rune.IsLetter(r) && r.Value > 0x24F) return true;
+            if (r.Value > 0x7F && (r.Value is 0x3002 or 0xFF61 || c is System.Globalization.UnicodeCategory.OtherNumber or System.Globalization.UnicodeCategory.LetterNumber or System.Globalization.UnicodeCategory.DecimalDigitNumber)) return true;
+            if (r.Value is >= 0xFE50 and <= 0xFE6F or >= 0xFF00 and <= 0xFFEF or 0x2024 or 0x2025) return true;
+        }
+        return false;
+    }
 
     private static IEnumerable<string> AllowedUrls(DraftContext ctx, string portfolio)
     {
@@ -213,6 +253,13 @@ public static partial class DraftRules
 
     [GeneratedRegex(@"\b(\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on) (?:farkli )?(?:nokta|konu|alan)", RegexOptions.CultureInvariant)]
     private static partial Regex CountClaim();
+
+    [GeneratedRegex(@"\byok(?:tur)?\b|\bdegil(?:dir)?\b|gorunmuyor|bulunmuyor|calismiyor|acilmiyor|yuklenmiyor|cikmiyor|yer almiyor|\beksik|\bbozuk|\bkirik|\bhatali|\byavas|\bzor\b|\bgec (?:acil|yuklen)|\bbulamadim|\bgoremedim|\bsorun|\bproblem", RegexOptions.CultureInvariant)]
+    private static partial Regex Defect();
+
+    /// <summary>"evil[.]com", "ad (at) firma (dot) com", "firma nokta com": readable for a person, invisible to the link rules.</summary>
+    [GeneratedRegex(@"[\[({]\s?(?:at|dot|nokta|kuyruklu a|\.|@)\s?[\])}]|\b(?:nokta|dot)\s+(?:com|net|org|tr|info|co|io)\b|\b(?:com|net|org|info)\s+(?:nokta|dot)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SpelledAddress();
 
     [GeneratedRegex(@"\d", RegexOptions.CultureInvariant)]
     private static partial Regex Digits();

@@ -234,17 +234,14 @@ public static class UnifiedDiffParser
         if (quoteAt > 0)
             return (StripSide(rest[..quoteAt], 'a'), StripSide(ReadQuoted(rest, quoteAt + 1).Value, 'b'));
 
-        var candidates = new List<int>();
-        for (var k = rest.IndexOf(" b/", StringComparison.Ordinal); k >= 0; k = rest.IndexOf(" b/", k + 1, StringComparison.Ordinal))
-            candidates.Add(k);
-        foreach (var k in candidates)
-        {
-            var left = rest[..k];
-            var right = rest[(k + 1)..];
-            if (left.Length > 2 && left[2..] == right[2..]) return (left[2..], right[2..]);
-        }
-        if (candidates.Count > 0)
-            return (StripSide(rest[..candidates[0]], 'a'), StripSide(rest[(candidates[0] + 1)..], 'b'));
+        // "a/<name> b/<name>": both names are the same unless a rename line follows, so the split can only be in the middle.
+        var middle = rest.Length / 2;
+        if (rest.Length > 5 && rest.Length % 2 == 1 && rest.AsSpan(middle).StartsWith(" b/", StringComparison.Ordinal)
+            && rest.AsSpan(2, middle - 2).SequenceEqual(rest.AsSpan(middle + 3)))
+            return (rest[2..middle], rest[(middle + 3)..]);
+        var split = rest.IndexOf(" b/", StringComparison.Ordinal);
+        if (split >= 0)
+            return (StripSide(rest[..split], 'a'), StripSide(rest[(split + 1)..], 'b'));
         var sp = rest.IndexOf(' ', StringComparison.Ordinal);
         return sp < 0 ? (rest, rest) : (rest[..sp], rest[(sp + 1)..]);
     }
@@ -255,7 +252,7 @@ public static class UnifiedDiffParser
         if (s.StartsWith('"')) return StripAnySide(ReadQuoted(s, 0).Value);
         var tab = s.IndexOf('\t', StringComparison.Ordinal);
         if (tab >= 0) s = s[..tab];
-        return StripAnySide(s.TrimEnd());
+        return StripAnySide(s);
     }
 
     private static string? StripAnySide(string s)

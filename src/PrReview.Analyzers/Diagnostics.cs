@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using PrReview.Core;
@@ -105,9 +104,6 @@ public sealed record BuildResult(bool Succeeded, bool TimedOut, TimeSpan Elapsed
 /// </summary>
 public static class BuildRunner
 {
-    private static readonly System.Text.RegularExpressions.Regex SecretName = new("(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|_PAT$|CONNECTIONSTRING)",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
     internal const string SarifProps = """
         <Project>
           <PropertyGroup Condition="'$(PrrSarifDir)' != ''">
@@ -124,38 +120,14 @@ public static class BuildRunner
         Directory.CreateDirectory(work);
         var props = System.IO.Path.Combine(work, "prr.props");
         await File.WriteAllTextAsync(props, SarifProps, ct).ConfigureAwait(false);
-        var psi = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = repoRoot,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-            UseShellExecute = false,
-        };
-        foreach (var a in new[] { "build", projectOrSolution, "--no-incremental", "-nologo", "-v", "q", "--disable-build-servers", "-p:PrrSarifDir=" + work, "-p:CustomBeforeMicrosoftCommonProps=" + props })
-            psi.ArgumentList.Add(a);
-        foreach (var key in psi.Environment.Keys.Where(k => SecretName.IsMatch(k)).ToList()) psi.Environment.Remove(key);
-        psi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-        psi.Environment["DOTNET_NOLOGO"] = "1";
-        psi.Environment["MSBUILDDISABLENODEREUSE"] = "1";
-        var sw = Stopwatch.StartNew();
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("dotnet başlatılamadı");
-        p.StandardInput.Close();
-        var stdout = p.StandardOutput.ReadToEndAsync(ct);
-        var stderr = p.StandardError.ReadToEndAsync(ct);
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeout);
-        var timedOut = false;
-        try { await p.WaitForExitAsync(cts.Token).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            timedOut = true;
-            p.Kill(entireProcessTree: true);
-        }
-        var output = (await stdout.ConfigureAwait(false)) + (await stderr.ConfigureAwait(false));
+        var args = new List<string> { "build", projectOrSolution, "--no-incremental", "-nologo", "-v", "q", "--disable-build-servers", "-p:PrrSarifDir=" + work, "-p:CustomBeforeMicrosoftCommonProps=" + props };
+        var offline = System.IO.Path.Combine(repoRoot, "nuget.config");
+        if (File.Exists(offline)) args.Add("-p:RestoreConfigFile=" + offline);
         var diags = new List<AnalyzerDiagnostic>();
+        ProcessResult run;
         try
         {
+            run = await ChildProcess.DotnetAsync(repoRoot, args, timeout, ct).ConfigureAwait(false);
             foreach (var file in Directory.EnumerateFiles(work, "*.sarif").Order(StringComparer.Ordinal))
                 diags.AddRange(SarifReader.Read(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false), repoRoot));
         }
@@ -164,8 +136,8 @@ public static class BuildRunner
             Directory.Delete(work, recursive: true);
         }
         diags = [.. diags.DistinctBy(d => (d.Id, d.Path, d.Line))];
-        var tail = output.Length > 4000 ? output[^4000..] : output;
-        return new BuildResult(!timedOut && p.ExitCode == 0, timedOut, sw.Elapsed, diags, tail);
+        var tail = run.Output.Length > 4000 ? run.Output[^4000..] : run.Output;
+        return new BuildResult(!run.TimedOut && run.ExitCode == 0, run.TimedOut, run.Elapsed, diags, tail);
     }
 }
 

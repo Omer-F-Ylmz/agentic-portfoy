@@ -15,6 +15,8 @@ public class TrNumberTests
     [InlineData("₺ 3.400 TL", 3400)]
     [InlineData("%20", 20)]
     [InlineData("-1.000", -1000)]
+    [InlineData("0.500", 0.5)]
+    [InlineData("0.125", 0.125)]
     public void Parses_turkish_and_invariant_formats(string input, decimal expected)
     {
         Assert.True(TrNumber.TryParse(input, out var value));

@@ -185,6 +185,26 @@ public sealed class CliTests : IAsyncLifetime
     }
 
     [Fact]
+    public void Contact_page_is_read_before_pages_that_say_less()
+    {
+        var home = Fixtures.Page(new Uri("https://ornek.example/"), "<html><body><a href=\"/hakkimizda\">h</a><a href=\"/hizmetlerimiz\">s</a><a href=\"/urunler\">u</a><a href=\"/menu\">m</a><a href=\"/iletisim\">i</a></body></html>");
+        Assert.Equal(["/iletisim", "/menu", "/urunler"], BatchRunner.InnerLinks(home).Take(3).Select(u => u.AbsolutePath));
+    }
+
+    [Theory]
+    [InlineData(500, "Unknown")]
+    [InlineData(404, "Absent")]
+    public async Task Contact_page_that_cannot_be_read_leaves_contact_open(int status, string expected)
+    {
+        _server.Html("/a/", Page("Ayna Kuaför", "<a href=\"/a/iletisim\">İletişim</a>"));
+        _server.Route("/a/iletisim", new FixtureRoute(Status: status, Body: "<html><body>x</body></html>"));
+        Assert.Equal(0, (await Run("--offline")).Code);
+        var a = Results().Single(r => r.GetProperty("id").GetString() == "a");
+        Assert.Equal(expected, Finding(a, "contact").GetProperty("presence").GetString());
+        Assert.Equal("Absent", Finding(a, "local-schema").GetProperty("presence").GetString());
+    }
+
+    [Fact]
     public void Inner_links_stay_on_the_site_and_pick_useful_pages()
     {
         var home = Fixtures.Page(new Uri("https://ornek.example/"), "<html><body><a href=\"/iletisim\">i</a><a href=\"/blog/yazi\">b</a><a href=\"https://www.ornek.example/menu?x=1\">m</a>" +

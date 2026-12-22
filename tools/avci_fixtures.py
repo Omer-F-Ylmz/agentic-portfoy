@@ -13,7 +13,7 @@ YEAR = 2026
 
 DETECTORS = ["maintenance", "https", "mobile", "seo-basics", "local-schema", "analytics", "booking", "contact", "whatsapp",
              "social", "menu-catalog", "ecommerce", "performance", "freshness"]
-SCRIPT_SENSITIVE = {"analytics", "booking", "contact", "whatsapp", "social", "menu-catalog", "ecommerce"}
+SCRIPT_SENSITIVE = {"analytics", "booking", "contact", "whatsapp", "social", "menu-catalog", "ecommerce", "freshness"}
 BOOKING_SECTORS = {"beauty", "health", "food", "lodging"}
 
 SECTOR_NAME = {"beauty": "Bayan Kuaförü", "health": "Diş Kliniği", "food": "Pastane", "retail": "Butik Giyim", "service": "Muhasebe Bürosu",
@@ -69,7 +69,7 @@ def footer(year):
     if year is None:
         return "<footer><p>İstanbul</p></footer>"
     if year == "js":
-        return "<footer><p>© <span id=\"y\"></span> Tüm hakları saklıdır.</p><script>document.getElementById('y').textContent=new Date().getFullYear()</script></footer>"
+        return "<footer><p>© <span id=\"y\"></span> Tüm hakları saklıdır.</p><script>document.getElementById('y').textContent=new Date(2026, 5, 1).getFullYear()</script></footer>"
     if isinstance(year, tuple):
         return f"<footer><p>© {year[0]} - {year[1]} Tüm hakları saklıdır.</p></footer>"
     return f"<footer><p>© {year} Tüm hakları saklıdır.</p></footer>"
@@ -235,6 +235,8 @@ def static_view(s):
 def reality_view(s):
     v = {k: x for k, x in s.items() if k not in ("js", "spa_render")}
     v.update(s.get("js") or {})
+    if v.get("year") == "js":
+        v["year"] = YEAR
     return v
 
 

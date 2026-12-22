@@ -1,3 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.nupkg binary
 bench/** text eol=lf
 *.patch text eol=lf
 *.sarif text eol=lf

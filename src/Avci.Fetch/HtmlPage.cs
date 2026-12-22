@@ -23,23 +23,75 @@ public sealed class HtmlPage
         Title = document.Title?.Trim() ?? "";
         Lang = document.DocumentElement.GetAttribute("lang")?.Trim() ?? "";
         Links = [.. document.QuerySelectorAll("a[href], area[href]")
-            .Select(a => (Href: a.GetAttribute("href")!, Text: Squash(a.TextContent), Rel: a.GetAttribute("rel")))
-            .Select(x => Resolve(x.Href) is { } u ? new PageLink(u, x.Text, x.Rel) : null)
+            .Select(a => Resolve(a.GetAttribute("href")!) is { } u ? new PageLink(u, Squash(ShortText(a, 500)), a.GetAttribute("rel")) : null)
             .OfType<PageLink>()
-            .Take(2000)];
+            .Take(MaxLinks)];
         Embeds = [.. EmbeddedUrls(document).Take(1000)];
         ScriptSources = [.. document.QuerySelectorAll("script[src]").Select(s => Resolve(s.GetAttribute("src")!)).OfType<Uri>().Take(500)];
         InlineScripts = [.. document.QuerySelectorAll("script:not([src])")
-            .Where(s => s.GetAttribute("type") is null or "" or "text/javascript" or "module" or "application/javascript")
+            .Where(s => !(s.GetAttribute("type") ?? "").Contains("json", StringComparison.OrdinalIgnoreCase))
             .Select(s => s.TextContent)
             .Where(t => t.Length > 0)
             .Select(t => t.Length > 100_000 ? t[..100_000] : t)
             .Take(200)];
         JsonLd = [.. ParseJsonLd(document)];
-        VisibleText = Squash(string.Join(' ', document.Body?.Descendants<IText>()
-            .Where(t => t.ParentElement?.Closest("script, style, noscript, template, svg") is null)
-            .Select(t => t.Data) ?? []));
-        if (VisibleText.Length > 200_000) VisibleText = VisibleText[..200_000];
+        VisibleText = TextOf(document.Body);
+    }
+
+    private const int MaxText = 200_000;
+    private const int MaxLinks = 5000;
+
+    /// <summary>More links than are kept: a link missing from <see cref="Links"/> may still be on the page.</summary>
+    public bool LinksCut => Links.Count >= MaxLinks;
+
+    /// <summary>
+    /// Text of an element, read no further than a label needs. Elements can be nested thousands deep, and reading the whole
+    /// subtree of each one would cost quadratic time.
+    /// </summary>
+    public static string ShortText(INode root, int maxChars, int maxNodes = 2000)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        var sb = new System.Text.StringBuilder();
+        foreach (var node in Walk(root, maxNodes))
+        {
+            if (node is IText t) sb.Append(t.Data);
+            if (sb.Length > maxChars) return sb.ToString(0, maxChars);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Descendants in document order without recursion, at most <paramref name="maxNodes"/> of them.</summary>
+    public static IEnumerable<INode> Walk(INode root, int maxNodes = int.MaxValue, Func<INode, bool>? enter = null)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        var node = root.FirstChild;
+        for (var n = 0; node is not null && n < maxNodes; n++)
+        {
+            yield return node;
+            var next = enter is null || enter(node) ? node.FirstChild : null;
+            while (next is null && node is not null && node != root)
+            {
+                next = node.NextSibling;
+                if (next is null) node = node.Parent;
+            }
+            node = next;
+        }
+    }
+
+    private static readonly HashSet<string> NotShown = new(StringComparer.OrdinalIgnoreCase) { "script", "style", "noscript", "template", "svg" };
+
+    /// <summary>Text a visitor sees, in one pass over the tree. Asking every text node for its ancestors is quadratic on deeply nested markup.</summary>
+    private static string TextOf(INode? root)
+    {
+        if (root is null) return "";
+        var sb = new System.Text.StringBuilder();
+        foreach (var node in Walk(root, enter: n => n is not IElement e || !NotShown.Contains(e.LocalName)))
+        {
+            if (node is IText t) sb.Append(' ').Append(t.Data);
+            if (sb.Length > MaxText * 4) break;
+        }
+        var text = Squash(sb.ToString());
+        return text.Length > MaxText ? text[..MaxText] : text;
     }
 
     public PageSnapshot Snapshot { get; }
@@ -81,7 +133,7 @@ public sealed class HtmlPage
     {
         foreach (var e in doc.QuerySelectorAll("iframe[src], iframe[data-src], embed[src], object[data], form[action], [data-href], [onclick]"))
         {
-            var label = Squash((e.GetAttribute("title") ?? "") + " " + (e.GetAttribute("aria-label") ?? "") + " " + e.TextContent);
+            var label = Squash((e.GetAttribute("title") ?? "") + " " + (e.GetAttribute("aria-label") ?? "") + " " + ShortText(e, 400));
             foreach (var raw in new[] { e.GetAttribute("src"), e.GetAttribute("data-src"), e.GetAttribute("data"), e.GetAttribute("action"), e.GetAttribute("data-href") })
                 if (!string.IsNullOrWhiteSpace(raw) && Resolve(raw) is { } u) yield return new PageLink(u, label.Length > 200 ? label[..200] : label, e.LocalName);
             if (e.GetAttribute("onclick") is { } click)

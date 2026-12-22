@@ -7,15 +7,18 @@ namespace Esnaf.Tests;
 
 public sealed class HashEmbedder : IEmbedder
 {
-    public int Dimensions => 256;
+    public int Dimensions => 1024;
 
     public float[] Embed(string text)
     {
         var v = new float[Dimensions];
         foreach (var t in TrText.Terms(text))
-            v[(int)((uint)StringComparer.Ordinal.GetHashCode(t) % Dimensions)] += 1;
+            v[(int)(Hash(t) % (uint)Dimensions)] += 1;
         return VectorMath.Normalize(v);
     }
+
+    /// <summary>FNV-1a. string.GetHashCode changes from one process to the next, which made ranking tests fail at random.</summary>
+    private static uint Hash(string s) => s.Aggregate(2166136261u, (h, c) => (h ^ c) * 16777619u);
 }
 
 public class DocumentTests

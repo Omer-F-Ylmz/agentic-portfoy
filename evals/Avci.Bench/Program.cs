@@ -159,7 +159,7 @@ static HtmlPage Page(Uri url, string html, int status, bool truncated) =>
     HtmlPage.Parse(new PageSnapshot(url, url, status, "text/html", new Dictionary<string, string>(), html, [], TimeSpan.FromMilliseconds(120), Encoding.UTF8.GetByteCount(html), truncated));
 
 static Task<IPAddress[]> OfflineResolve(string host, CancellationToken ct) =>
-    host.EndsWith(".ornek.test", StringComparison.OrdinalIgnoreCase)
+    System.Text.RegularExpressions.Regex.IsMatch(host, @"^s\d\d\.ornek\.test$")
         ? Task.FromResult(new[] { IPAddress.Loopback })
         : throw new SocketException((int)SocketError.HostNotFound);
 

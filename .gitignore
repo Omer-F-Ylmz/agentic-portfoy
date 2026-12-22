@@ -503,3 +503,6 @@ evals/security/zap-esnaf-plan.runtime.yaml
 avci-local/
 *.avci-out/
 .swarm/
+/sender.json
+results.jsonl
+kuyruk.md

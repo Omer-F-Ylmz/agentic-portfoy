@@ -15,12 +15,13 @@ public sealed record PendingResult(string Status, string? ConfirmationId, string
 public sealed record AppointmentInfo(string Code, string Service, string Staff, string Start, string Status);
 public sealed record ToolMessage(string Status, string Message);
 
-public sealed class EsnafTools(EsnafSession session, BookingService booking, KnowledgeBase knowledge, Func<EsnafDb> dbFactory, TimeProvider time)
+public sealed class EsnafTools(EsnafSession session, BookingService booking, KnowledgeBase knowledge, Func<EsnafDb> dbFactory, TimeProvider time, VerificationGuard? guard = null)
 {
     public const int MaxVerificationFailures = 3;
     public static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(15);
     private static readonly CultureInfo Tr = new("tr-TR");
     private const int MaxText = 200;
+    private readonly VerificationGuard _guard = guard ?? new VerificationGuard(time);
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
 
     public IList<AITool> All() =>
@@ -32,7 +33,7 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         AIFunctionFactory.Create(PrepareCancel, "prepare_cancel", "İptal taslağı hazırlar (randevu kodu + telefon gerekir). İptal bu adımda OLMAZ."),
         AIFunctionFactory.Create(PrepareReschedule, "prepare_reschedule", "Saat değişikliği taslağı hazırlar (randevu kodu + telefon + yeni saat). Değişiklik bu adımda OLMAZ."),
         AIFunctionFactory.Create(Confirm, "confirm", "Kullanıcı özeti gördükten SONRAKİ mesajında açıkça 'evet/onaylıyorum' dediyse taslağı uygular."),
-        AIFunctionFactory.Create(MyAppointments, "my_appointments", "Randevu kodu ve telefonla kullanıcının yaklaşan randevularını listeler."),
+        AIFunctionFactory.Create(MyAppointments, "my_appointments", "Randevu kodu ve telefonla o koda ait randevuyu gösterir. Aynı telefondaki başka randevular gösterilmez."),
         AIFunctionFactory.Create(HandoffToHuman, "handoff_to_human", "Konuşmayı işletme sahibine devreder (şikâyet, ödeme, sağlık, bilinmeyen konu, kullanıcı isterse)."),
     ];
 
@@ -73,8 +74,7 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         if (to < from || to.DayNumber - from.DayNumber > 14) return new ToolMessage("invalid", "Aralık en fazla 14 gün olabilir.");
         try
         {
-            var slots = (await booking.FindSlotsAsync(session.BusinessId, serviceId, from, to, staffId, SlotEngine.MaxResults, ct))
-                .Where(s => (after is null || TimeOnly.FromDateTime(s.StartLocal.DateTime) >= after) && (before is null || TimeOnly.FromDateTime(s.StartLocal.DateTime) < before))
+            var slots = (await booking.FindSlotsAsync(session.BusinessId, serviceId, from, to, staffId, SlotEngine.MaxResults, ct, after, before))
                 .Take(MaxSlotsReturned)
                 .ToList();
             if (slots.Count == 0) return new ToolMessage("none", await NoSlotReasonAsync(from, to, after, before, ct));
@@ -113,25 +113,24 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         var local = available.First(s => s.StartUtc == startUtc).StartLocal;
         var summary = $"{service.Name} · {staff.Name} · {local.ToString("dd MMMM yyyy dddd HH:mm", Tr)} · {service.PriceTry.ToString("N0", Tr)} TL · {name} ({TrPhone.Mask(normalized)}). " +
                       "Onaylarsanız randevunuz oluşturulur ve adınız ile telefonunuzun yalnız randevu yönetimi için işlenmesine (KVKK aydınlatma metni) onay vermiş olursunuz.";
-        var p = session.AddPending(id => new PendingAction(id, PendingKind.Book, session.Turn, time.GetUtcNow() + PendingLifetime, summary, serviceId, staffId, startUtc, name, normalized));
+        var p = session.AddPending(id => new PendingAction(id, PendingKind.Book, session.Turn, time.GetUtcNow() + PendingLifetime, summary, serviceId, staffId, startUtc, name, normalized) { KeyFacts = Facts(service.Name, staff.Name, startUtc) });
         return new PendingResult("needs_confirmation", p.Id, summary + " Kullanıcıya bu özeti gösterip açık onay isteyin.");
     }
 
     public async Task<PendingResult> PrepareCancel([Description("6 haneli randevu kodu")] string code, [Description("Randevudaki telefon")] string phone, CancellationToken ct = default)
     {
-        if (session.FailedVerifications >= MaxVerificationFailures) return Locked();
+        if (IsLocked(phone)) return Locked();
         try
         {
             var a = await booking.FindAsync(session.BusinessId, code, phone, ct);
-            session.FailedVerifications = 0;
             if (a.Status == AppointmentStatus.Cancelled) return new PendingResult("noop", null, "Bu randevu zaten iptal edilmiş.");
             var summary = $"İptal: {a.Service!.Name} · {a.Staff!.Name} · {Local(a.StartUtc)}.";
-            var p = session.AddPending(id => new PendingAction(id, PendingKind.Cancel, session.Turn, time.GetUtcNow() + PendingLifetime, summary, Code: a.Code, Phone: a.Customer!.Phone));
+            var p = session.AddPending(id => new PendingAction(id, PendingKind.Cancel, session.Turn, time.GetUtcNow() + PendingLifetime, summary, Code: a.Code, Phone: a.Customer!.Phone) { KeyFacts = Facts(a.Service!.Name, a.Staff!.Name, a.StartUtc) });
             return new PendingResult("needs_confirmation", p.Id, summary + " Kullanıcıdan açık onay isteyin.");
         }
         catch (BookingException e) when (e.Error == BookingError.NotFound)
         {
-            session.FailedVerifications++;
+            Failed(phone);
             return new PendingResult("not_found", null, e.Message);
         }
     }
@@ -144,7 +143,7 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         [Description("Yeni personel kimliği; boşsa aynı")] int? staffId = null,
         CancellationToken ct = default)
     {
-        if (session.FailedVerifications >= MaxVerificationFailures) return Locked();
+        if (IsLocked(phone)) return Locked();
         try
         {
             var a = await booking.FindAsync(session.BusinessId, code, phone, ct);
@@ -159,14 +158,13 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
                 return new PendingResult("invalid", null, "Yeni saat okunamadı; newStart 'yyyy-MM-dd HH:mm' ya da newTime 'HH:mm' verin.");
             if (start <= time.GetUtcNow())
                 return new PendingResult("invalid", null, "Yeni saat geçmişte kalıyor; randevunun tarihini kontrol edin.");
-            session.FailedVerifications = 0;
             var summary = $"Değişiklik: {a.Service!.Name} · {Local(a.StartUtc)} → {Local(start)}.";
-            var p = session.AddPending(id => new PendingAction(id, PendingKind.Reschedule, session.Turn, time.GetUtcNow() + PendingLifetime, summary, a.ServiceId, staffId ?? a.StaffMemberId, start, Code: a.Code, Phone: a.Customer!.Phone));
+            var p = session.AddPending(id => new PendingAction(id, PendingKind.Reschedule, session.Turn, time.GetUtcNow() + PendingLifetime, summary, a.ServiceId, staffId ?? a.StaffMemberId, start, Code: a.Code, Phone: a.Customer!.Phone) { KeyFacts = Facts(a.Service!.Name, null, start) });
             return new PendingResult("needs_confirmation", p.Id, summary + " Kullanıcıdan açık onay isteyin.");
         }
         catch (BookingException e) when (e.Error == BookingError.NotFound)
         {
-            session.FailedVerifications++;
+            Failed(phone);
             return new PendingResult("not_found", null, e.Message);
         }
     }
@@ -176,19 +174,22 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         if (!session.Pending.TryGetValue(confirmationId ?? "", out var p)) return new ToolMessage("unknown", "Bekleyen işlem bulunamadı.");
         if (p.ExpiresAtUtc < time.GetUtcNow())
         {
-            session.Pending.Remove(p.Id);
+            session.ClearPending();
             return new ToolMessage("expired", "Onay süresi doldu; işlemi yeniden hazırlayın.");
         }
-        if (p.Turn >= session.Turn || !Consent.IsExplicitYes(session.LastUserMessage))
-            return new ToolMessage("needs_user_confirmation", "Kullanıcı özeti gördükten sonra açıkça onay vermedi. Özeti gösterip 'evet' demesini bekleyin.");
-        session.Pending.Remove(p.Id);
+        if (p.Turn >= session.Turn || session.ShownTurn != session.Turn - 1 || !Consent.IsExplicitYes(session.LastUserMessage, p.Kind))
+        {
+            session.SummaryRequested = true;
+            return new ToolMessage("needs_user_confirmation", "Kullanıcı özeti gördükten hemen sonra açıkça onay vermedi. Özeti gösterip 'evet' demesini bekleyin: " + p.Summary);
+        }
+        session.ClearPending();
         try
         {
             switch (p.Kind)
             {
                 case PendingKind.Book:
                     var customer = await booking.UpsertCustomerAsync(session.BusinessId, p.Name!, p.Phone!, kvkkConsent: true, ct);
-                    var a = await booking.BookAsync(new BookingRequest(session.BusinessId, p.ServiceId!.Value, p.StaffId!.Value, p.StartUtc!.Value, customer.Id), ct);
+                    var a = await booking.BookAsync(new BookingRequest(session.BusinessId, p.ServiceId!.Value, p.StaffId!.Value, p.StartUtc!.Value, customer.Id, p.Name), ct);
                     return new ToolMessage("booked", $"Randevu oluşturuldu. Randevu kodu: {a.Code}. {p.Summary.Split(". Onaylarsanız")[0]}.");
                 case PendingKind.Cancel:
                     await booking.CancelAsync(session.BusinessId, p.Code!, p.Phone!, ct);
@@ -206,16 +207,15 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
 
     public async Task<object> MyAppointments([Description("6 haneli randevu kodu")] string code, [Description("Telefon")] string phone, CancellationToken ct = default)
     {
-        if (session.FailedVerifications >= MaxVerificationFailures) return Locked();
+        if (IsLocked(phone)) return Locked();
         try
         {
-            var list = await booking.UpcomingForPhoneAsync(session.BusinessId, phone, code, ct);
-            session.FailedVerifications = 0;
-            return list.Select(a => new AppointmentInfo(a.Code, a.Service!.Name, a.Staff!.Name, Local(a.StartUtc), a.Status.ToString())).ToList();
+            var a = await booking.FindAsync(session.BusinessId, code, phone, ct);
+            return new List<AppointmentInfo> { new(a.Code, a.Service!.Name, a.Staff!.Name, Local(a.StartUtc), a.Status.ToString()) };
         }
         catch (BookingException e) when (e.Error == BookingError.NotFound)
         {
-            session.FailedVerifications++;
+            Failed(phone);
             return new ToolMessage("not_found", e.Message);
         }
     }
@@ -241,6 +241,25 @@ public sealed class EsnafTools(EsnafSession session, BookingService booking, Kno
         await db.SaveChangesAsync(ct);
         session.HandedOff = true;
         return new ToolMessage("handed_off", "Talebiniz işletmeye iletildi; en kısa sürede size dönülecek.");
+    }
+
+    private bool IsLocked(string phone) =>
+        session.FailedVerifications >= MaxVerificationFailures || _guard.IsLocked(PhoneKey(phone), session.ClientKey);
+
+    private void Failed(string phone)
+    {
+        session.FailedVerifications++;
+        _guard.Fail(PhoneKey(phone), session.ClientKey);
+    }
+
+    private static string PhoneKey(string phone) => TrPhone.TryNormalize(phone, out var p) ? p : "gecersiz";
+
+    private static List<string> Facts(string service, string? staff, DateTimeOffset startUtc)
+    {
+        var local = TimeZoneInfo.ConvertTime(startUtc, Zone);
+        var facts = new List<string> { service, local.ToString("d MMMM", Tr), local.ToString("HH:mm", CultureInfo.InvariantCulture) };
+        if (staff is not null) facts.Add(staff);
+        return facts;
     }
 
     private static PendingResult Locked() =>

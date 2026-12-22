@@ -32,6 +32,8 @@ public class DetectorTests
     [InlineData("<script defer src=\"https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe\" data-cf-beacon='{\"token\":\"x\"}'></script>")]
     [InlineData("<script src=\"/_vercel/insights/script.js\" defer></script>")]
     [InlineData("<script async src=\"https://olcum.ornek.test/gtm.js?id=GTM-XYZ9876\"></script>")]
+    [InlineData("<script type=\"rocketlazyloadscript\">(function(c){c.clarity=c.clarity||function(){};c.clarity('set','x','y');})(window);</script>")]
+    [InlineData("<script type=\"text/plain\" data-cookieconsent=\"statistics\">ym(12345678, 'init', {});</script>")]
     [InlineData("<script>var _paq = window._paq = window._paq || []; _paq.push(['trackPageView']);</script>")]
     [InlineData("<script src=\"https://static.parastorage.com/services/wix-thunderbolt/dist/main.js\"></script>")]
     public void Analytics_is_found_however_it_is_loaded(string snippet) => Assert.Equal(Presence.Present, P(Run(Html(snippet)), "analytics"));

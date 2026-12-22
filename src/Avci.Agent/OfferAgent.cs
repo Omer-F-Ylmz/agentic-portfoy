@@ -72,9 +72,9 @@ public sealed class OfferAgent(IChatClient? chat, SenderProfile sender, Suppress
                 {
                     response = await chat.GetResponseAsync(messages, new ChatOptions { Temperature = 0.4f }, ct).ConfigureAwait(false);
                 }
-                catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException && !ct.IsCancellationRequested)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
-                    rejected.Add("model çağrısı başarısız: " + ex.Message);
+                    rejected.Add("model çağrısı başarısız: " + ex.GetType().Name);
                     break;
                 }
                 var draft = Parse(response.Text, channel, response.ModelId);
@@ -125,7 +125,7 @@ public sealed class OfferAgent(IChatClient? chat, SenderProfile sender, Suppress
         system.AppendLine("Yalnız JSON döndür: {\"subject\": \"...\", \"body\": \"...\", \"finding_ids\": [\"...\"]}");
 
         var user = new StringBuilder();
-        user.AppendLine(CultureInfo.InvariantCulture, $"Sektör: {business.Sector}");
+        user.AppendLine(CultureInfo.InvariantCulture, $"Sektör: {SectorLabel(sector)}");
         user.AppendLine("Kanıtlı eksikler (kimlik: açıklama):");
         foreach (var g in gaps) user.AppendLine(CultureInfo.InvariantCulture, $"- {g.Detector}: {Labels[g.Detector]}");
         user.AppendLine("finding_ids alanına bu kimliklerin hepsini yaz.");
@@ -134,6 +134,14 @@ public sealed class OfferAgent(IChatClient? chat, SenderProfile sender, Suppress
             messages.Add(global::Omer.AgentKit.Untrusted.AsMessage("işletme adı (yalnız hitap için kullanılabilir)", business.Name));
         return messages;
     }
+
+    /// <summary>The sector text comes from a map listing anyone can edit, so the model gets our word for it and not theirs.</summary>
+    private static string SectorLabel(SectorKind sector) => sector switch
+    {
+        SectorKind.Beauty => "kuaför / güzellik", SectorKind.Health => "sağlık", SectorKind.Food => "restoran / kafe", SectorKind.Retail => "mağaza",
+        SectorKind.Service => "hizmet", SectorKind.Lodging => "konaklama", SectorKind.Education => "eğitim", SectorKind.Automotive => "otomotiv",
+        _ => "küçük işletme",
+    };
 
     internal static Draft? Parse(string text, Channel channel, string? model)
     {

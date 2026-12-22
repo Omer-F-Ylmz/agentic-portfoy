@@ -23,6 +23,14 @@ public class SectorTests
     [InlineData("", SectorKind.Unknown)]
     [InlineData(null, SectorKind.Unknown)]
     [InlineData("Uzay ajansı", SectorKind.Unknown)]
+    [InlineData("Diş", SectorKind.Health)]
+    [InlineData("Diş Hekimi", SectorKind.Health)]
+    [InlineData("Dış Cephe Kaplama", SectorKind.Unknown)]
+    [InlineData("Dış Ticaret", SectorKind.Unknown)]
+    [InlineData("Dış Giyim Mağazası", SectorKind.Retail)]
+    [InlineData("SPA", SectorKind.Beauty)]
+    [InlineData("Otobüs firması", SectorKind.Unknown)]
+    [InlineData("Oto Yıkama", SectorKind.Automotive)]
     public void Classifies_sectors_by_word_start(string? sector, SectorKind expected) => Assert.Equal(expected, Sectors.Classify(sector));
 
     [Fact]
@@ -129,6 +137,13 @@ public class IpPolicyTests
     [InlineData("2002:808:808::", true)]
     [InlineData("2606:4700:4700::1111", true)]
     [InlineData("::127.0.0.1", false)]
+    [InlineData("2001::1", false)]
+    [InlineData("2001:0:a00:1::1", false)]
+    [InlineData("2001:20::1", false)]
+    [InlineData("3fff::1", false)]
+    [InlineData("64:ff9b:1::808:808", false)]
+    [InlineData("64:ff9b::1:0:808:808", false)]
+    [InlineData("2001:4860:4860::8888", true)]
     public void Only_public_unicast_passes(string address, bool expected) => Assert.Equal(expected, IpPolicy.IsPublic(IPAddress.Parse(address)));
 }
 

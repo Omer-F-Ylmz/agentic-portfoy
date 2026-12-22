@@ -69,7 +69,7 @@ public sealed class TestGenerator(IChatClient model, TestGenOptions? options = n
     {
         if (_workspaces.TryGetValue(project, out var ws))
         {
-            ws.WriteFile($"{TestWorkspace.TestProjectDir}/GeneratedTests.cs", code);
+            ws.WriteTests(code);
             return ws;
         }
         ws = TestWorkspace.Create(project, code);

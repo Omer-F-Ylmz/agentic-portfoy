@@ -59,8 +59,10 @@ public static class SlotEngine
         DateTimeOffset nowUtc,
         DateOnly from,
         DateOnly to,
-        int max = 10) =>
-        FindCore(rules, durationMinutes, staff, busy, nowUtc, from, to, Math.Clamp(max, 1, MaxResults));
+        int max = 10,
+        TimeOnly? after = null,
+        TimeOnly? before = null) =>
+        FindCore(rules, durationMinutes, staff, busy, nowUtc, from, to, Math.Clamp(max, 1, MaxResults), after, before);
 
     private static List<Slot> FindCore(
         SlotRules rules,
@@ -70,7 +72,9 @@ public static class SlotEngine
         DateTimeOffset nowUtc,
         DateOnly from,
         DateOnly to,
-        int max)
+        int max,
+        TimeOnly? after = null,
+        TimeOnly? before = null)
     {
         if (durationMinutes is <= 0 or > 12 * 60) throw new ArgumentOutOfRangeException(nameof(durationMinutes));
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(nowUtc, rules.Zone).DateTime);
@@ -101,6 +105,7 @@ public static class SlotEngine
                         var start = startLocal.ToUniversalTime();
                         var end = start + duration;
                         if (start < earliest) continue;
+                        if ((after is { } a && t < a) || (before is { } b4 && t >= b4)) continue;
                         if (OverlapsBreak(h, t, durationMinutes)) continue;
                         if (busyByStaff[s.StaffId].Any(b => start < b.EndUtc + buffer && b.StartUtc - buffer < end)) continue;
                         daySlots.Add(new Slot(s.StaffId, s.StaffName, start, end, startLocal));

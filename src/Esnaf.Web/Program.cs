@@ -3,6 +3,8 @@ using Esnaf.Core;
 using Esnaf.Knowledge;
 using Esnaf.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -30,7 +32,24 @@ builder.Services.Configure<EsnafWebOptions>(o =>
     o.AdminUser = c["ESNAF_ADMIN_USER"] ?? o.AdminUser;
     o.AdminPasswordHash = c["ESNAF_ADMIN_HASH"];
     if (int.TryParse(c["ESNAF_CHAT_PER_MINUTE"], out var perMin) && perMin > 0) o.ChatPerMinute = perMin;
+    if (int.TryParse(c["ESNAF_CONVERSATIONS_PER_HOUR"], out var perHour) && perHour > 0) o.ConversationsPerHour = perHour;
+    if (long.TryParse(c["ESNAF_DAILY_TOKENS"], out var daily) && daily > 0) o.DailyTokenBudget = daily;
 });
+
+var trustedProxies = (builder.Configuration["ESNAF_TRUSTED_PROXIES"] ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(System.Net.IPAddress.Parse)
+    .ToList();
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var ip in trustedProxies) o.KnownProxies.Add(ip);
+    o.ForwardLimit = 1;
+});
+if (builder.Configuration["ESNAF_KEYS_DIR"] is { Length: > 0 } keysDir)
+    builder.Services.AddDataProtection().SetApplicationName("esnaf").PersistKeysToFileSystem(Directory.CreateDirectory(keysDir));
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Func<EsnafDb>>(sp =>
@@ -52,7 +71,10 @@ builder.Services.AddSingleton<IChatClient>(_ => string.Equals(builder.Configurat
     ? new OfflineChatClient()
     : Omer.AgentKit.AgentKit.CreateChatClient());
 builder.Services.AddSingleton<ConversationStore>();
+builder.Services.AddSingleton<Esnaf.Agent.VerificationGuard>();
+builder.Services.AddSingleton<DailyTokenBudget>();
 builder.Services.AddSingleton<PrivacyService>();
+builder.Services.AddHostedService<RetentionWorker>();
 builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
@@ -81,7 +103,7 @@ builder.Services.AddAntiforgery(o =>
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    static string Ip(HttpContext c) => ClientAddress.Key(c.Connection.RemoteIpAddress);
     o.GlobalLimiter = PartitionedRateLimiter.CreateChained(
         PartitionedRateLimiter.Create<HttpContext, string>(c =>
             RateLimitPartition.GetFixedWindowLimiter(Ip(c), _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) })),
@@ -97,6 +119,7 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+if (trustedProxies.Count > 0) app.UseForwardedHeaders();
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {
     ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
@@ -122,11 +145,13 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
-app.MapPost("/api/chat", async (ChatRequest req, ConversationStore store, IOptions<EsnafWebOptions> opt, CancellationToken ct) =>
+app.MapPost("/api/chat", async (ChatRequest req, HttpContext http, ConversationStore store, IOptions<EsnafWebOptions> opt, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(req.Message)) return Results.BadRequest(new { error = "Mesaj boş olamaz." });
     if (req.Message.Length > Esnaf.Agent.EsnafAgent.MaxUserMessageLength) return Results.BadRequest(new { error = "Mesaj en fazla 1000 karakter olabilir." });
-    var (id, conversation) = await store.GetOrCreateAsync(req.ConversationId, ct);
+    if (await store.GetOrCreateAsync(req.ConversationId, ClientAddress.Key(http.Connection.RemoteIpAddress), ct) is not { } found)
+        return Results.Json(new { error = "Çok fazla yeni konuşma açıldı. Lütfen daha sonra tekrar deneyin ya da salonu arayın." }, statusCode: StatusCodes.Status429TooManyRequests);
+    var (id, conversation) = found;
     if (!await conversation.Gate.WaitAsync(TimeSpan.FromSeconds(1), ct)) return Results.Conflict(new { error = "Önceki mesaj hâlâ işleniyor." });
     try
     {
@@ -134,6 +159,10 @@ app.MapPost("/api/chat", async (ChatRequest req, ConversationStore store, IOptio
             return Results.Ok(new ChatResponseDto(id, LimitMessage, conversation.Session.HandedOff));
         var reply = await conversation.Agent.RespondAsync(req.Message.Trim(), ct);
         return Results.Ok(new ChatResponseDto(id, reply.Text, conversation.Session.HandedOff));
+    }
+    catch (DailyBudgetException)
+    {
+        return Results.Ok(new ChatResponseDto(id, DailyLimitMessage, conversation.Session.HandedOff));
     }
     catch (Omer.AgentKit.BudgetExhaustedException)
     {
@@ -160,6 +189,7 @@ app.Run();
 public partial class Program
 {
     public const string LimitMessage = "Bu konuşma uzunluk sınırına ulaştı. Sayfayı yenileyip yeni bir konuşma başlatabilir ya da salonu arayabilirsiniz.";
+    public const string DailyLimitMessage = "Asistan bugünlük yoğunluk sınırına ulaştı. Randevu için lütfen salonu arayın.";
 }
 
 public sealed record ChatRequest(string? ConversationId, string Message);

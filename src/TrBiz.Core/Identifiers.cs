@@ -31,7 +31,7 @@ public static class Identifiers
 
     public static string Mask(IdentifierType type, string raw)
     {
-        if (raw.Length <= 4) return new string('*', raw.Length);
+        if (raw.Length <= 8) return new string('*', raw.Length);
         return type == IdentifierType.Iban
             ? raw[..4] + new string('*', raw.Length - 8) + raw[^4..]
             : raw[..2] + new string('*', raw.Length - 4) + raw[^2..];

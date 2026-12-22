@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Avci.Tests;
 
 public sealed record FixtureRoute(int Status = 200, string ContentType = "text/html; charset=utf-8", string Body = "", byte[]? Bytes = null,
-    IReadOnlyDictionary<string, string>? Headers = null, TimeSpan? Delay = null);
+    IReadOnlyDictionary<string, string>? Headers = null, TimeSpan? Delay = null, bool CutShort = false);
 
 /// <summary>Real Kestrel server on 127.0.0.1 with scripted routes, for end-to-end fetcher tests.</summary>
 public sealed class FixtureServer : IAsyncDisposable
@@ -66,6 +66,14 @@ public sealed class FixtureServer : IAsyncDisposable
         ctx.Response.ContentType = r.ContentType;
         if (r.Headers is not null)
             foreach (var (k, v) in r.Headers) ctx.Response.Headers[k] = v;
+        if (r.CutShort)
+        {
+            ctx.Response.ContentLength = 100_000;
+            await ctx.Response.WriteAsync(r.Body, ctx.RequestAborted);
+            await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
+            ctx.Abort();
+            return;
+        }
         if (r.Bytes is not null) await ctx.Response.Body.WriteAsync(r.Bytes, ctx.RequestAborted);
         else await ctx.Response.WriteAsync(r.Body, ctx.RequestAborted);
     }

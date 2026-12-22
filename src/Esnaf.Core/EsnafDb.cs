@@ -32,6 +32,7 @@ public sealed class EsnafDb(DbContextOptions<EsnafDb> options) : DbContext(optio
         m.Entity<Customer>().Property(x => x.Phone).HasMaxLength(16);
         m.Entity<Customer>().HasIndex(x => new { x.BusinessId, x.Phone }).IsUnique();
         m.Entity<Appointment>().Property(x => x.Code).HasMaxLength(6);
+        m.Entity<Appointment>().Property(x => x.ContactName).HasMaxLength(120);
         m.Entity<Appointment>().HasIndex(x => new { x.BusinessId, x.Code }).IsUnique();
         m.Entity<Appointment>().HasIndex(x => new { x.StaffMemberId, x.StartUtc });
         m.Entity<Appointment>().HasOne(x => x.Staff).WithMany().HasForeignKey(x => x.StaffMemberId);
@@ -39,6 +40,15 @@ public sealed class EsnafDb(DbContextOptions<EsnafDb> options) : DbContext(optio
         m.Entity<Appointment>().HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId);
         m.Entity<Handoff>().Property(x => x.Summary).HasMaxLength(2000);
         m.Entity<Handoff>().Property(x => x.Reason).HasMaxLength(200);
+    }
+
+    /// <summary>Creates the database, and adds columns that newer versions need to one that already exists.</summary>
+    public async Task EnsureSchemaAsync(CancellationToken ct = default)
+    {
+        if (await Database.EnsureCreatedAsync(ct)) return;
+        var columns = await Database.SqlQuery<string>($"SELECT name AS Value FROM pragma_table_info('Appointments')").ToListAsync(ct);
+        if (!columns.Contains("ContactName", StringComparer.OrdinalIgnoreCase))
+            await Database.ExecuteSqlAsync($"ALTER TABLE Appointments ADD COLUMN ContactName TEXT NULL", ct);
     }
 
     private sealed class UtcTicksConverter() : ValueConverter<DateTimeOffset, long>(

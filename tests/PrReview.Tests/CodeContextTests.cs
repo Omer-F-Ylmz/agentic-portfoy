@@ -186,7 +186,15 @@ public class CodeContextTests
     [Theory]
     [InlineData("tests/A/B.cs", true)]
     [InlineData("src/Shop.Tests/X.cs", true)]
-    [InlineData("src/Contest/X.cs", true)]
+    [InlineData("src/Shop/MoneyTests.cs", true)]
+    [InlineData("src/Shop/MoneyTest.cs", true)]
+    [InlineData("src/Shop.UnitTests/X.cs", true)]
+    [InlineData("unittests/x.cs", true)]
+    [InlineData("src/TestHelpers/X.cs", true)]
+    [InlineData("src/Shop.Specs/X.cs", true)]
+    [InlineData("src/Contest/X.cs", false)]
+    [InlineData("src/Latest/Attestation.cs", false)]
+    [InlineData("src/Inspector/Spectre.Console.cs", false)]
     [InlineData("src/Shop/OrderService.cs", false)]
     public void Test_path_heuristic(string path, bool expected) => Assert.Equal(expected, CodeContext.IsTestPath(path));
 

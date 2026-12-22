@@ -102,7 +102,7 @@
         "menu-catalog": "n/a",
         "ecommerce": "n/a",
         "performance": "Present",
-        "freshness": "Absent"
+        "freshness": "Unknown"
       },
       "expected_render": {
         "maintenance": "Absent",
@@ -162,7 +162,7 @@
         "menu-catalog": "n/a",
         "ecommerce": "n/a",
         "performance": "Present",
-        "freshness": "Absent"
+        "freshness": "Unknown"
       },
       "expected_render": {
         "maintenance": "Absent",
@@ -402,7 +402,7 @@
         "menu-catalog": "Unknown",
         "ecommerce": "n/a",
         "performance": "Present",
-        "freshness": "Absent"
+        "freshness": "Unknown"
       },
       "expected_render": {
         "maintenance": "Absent",
@@ -1062,7 +1062,7 @@
         "menu-catalog": "n/a",
         "ecommerce": "n/a",
         "performance": "Present",
-        "freshness": "Absent"
+        "freshness": "Unknown"
       },
       "expected_render": {
         "maintenance": "Absent",
@@ -1858,7 +1858,7 @@
         "menu-catalog": "n/a",
         "ecommerce": "n/a",
         "performance": "Present",
-        "freshness": "Unknown"
+        "freshness": "Present"
       }
     },
     {
@@ -2383,7 +2383,7 @@
         "menu-catalog": "n/a",
         "ecommerce": "n/a",
         "performance": "Present",
-        "freshness": "Absent"
+        "freshness": "Unknown"
       },
       "expected_render": {
         "maintenance": "Absent",

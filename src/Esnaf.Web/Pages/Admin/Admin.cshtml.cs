@@ -61,7 +61,7 @@ public sealed class IndexModel(Func<EsnafDb> dbFactory, TimeProvider time) : Pag
             .ToListAsync(ct);
         Appointments = list.OrderBy(a => a.StartUtc).Select(a => new AppointmentRow(
             a.Id, TimeZoneInfo.ConvertTime(a.StartUtc, Zone).ToString("dd MMM ddd HH:mm", Tr), a.Service!.Name, a.Staff!.Name,
-            a.Customer!.Name, a.Customer.Phone, a.Code)).ToList();
+            a.ContactName ?? a.Customer!.Name, a.Customer!.Phone, a.Code)).ToList();
         var handoffs = await db.Handoffs.AsNoTracking().Where(h => h.ResolvedAtUtc == null).ToListAsync(ct);
         Handoffs = handoffs.OrderByDescending(h => h.CreatedAtUtc).ToList();
     }

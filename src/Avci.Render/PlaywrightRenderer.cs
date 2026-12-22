@@ -21,6 +21,7 @@ public sealed record RenderOptions
     public IReadOnlySet<string> Downloaded { get; init; } = new HashSet<string>(StringComparer.Ordinal) { "document", "script", "xhr", "fetch", "stylesheet" };
 }
 
+/// <param name="BudgetExhausted">The browser did not get everything a visitor's browser would: the request, byte or size budget ran out, or a script was cut short or timed out. Nothing may be claimed absent from such a page.</param>
 public sealed record RenderResult(Uri Url, string? Html, IReadOnlyList<Uri> Requests, int Aborted, bool BudgetExhausted, string? Failure)
 {
     public bool Ok => Html is not null && Failure is null;
@@ -52,7 +53,11 @@ public sealed class PlaywrightRenderer : IPageRenderer, IAsyncDisposable
         "--no-pings",
         "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
         "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+        "--js-flags=--max-old-space-size=512",
     ];
+
+    /// <summary>Closing a page or context may never hold up the batch, whatever its script is doing.</summary>
+    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(10);
 
     private static readonly HashSet<string> DroppedHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -113,83 +118,124 @@ public sealed class PlaywrightRenderer : IPageRenderer, IAsyncDisposable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(_o.Timeout);
 
-        await using var context = await _browser.NewContextAsync(new()
-        {
-            UserAgent = _userAgent + " render",
-            JavaScriptEnabled = true,
-            ServiceWorkers = ServiceWorkerPolicy.Block,
-            AcceptDownloads = false,
-            Locale = "tr-TR",
-            ViewportSize = new() { Width = 1280, Height = 900 },
-        }).ConfigureAwait(false);
-
-        await context.RouteWebSocketAsync(new System.Text.RegularExpressions.Regex(".*"), ws => { _ = ws.CloseAsync(); }).ConfigureAwait(false);
-        await context.RouteAsync("**/*", async route =>
-        {
-            var request = route.Request;
-            if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var target) || (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps))
-            {
-                Interlocked.Increment(ref aborted);
-                await SafeAbort(route).ConfigureAwait(false);
-                return;
-            }
-            if (requests.Count < 500) requests.Enqueue(target);
-            if (request.Method != "GET" || !_o.Downloaded.Contains(request.ResourceType) || timeout.IsCancellationRequested)
-            {
-                Interlocked.Increment(ref aborted);
-                await SafeAbort(route).ConfigureAwait(false);
-                return;
-            }
-            if (Interlocked.Increment(ref count) > _o.MaxRequests || Interlocked.Read(ref bytes) > _o.MaxTotalBytes)
-            {
-                exhausted = true;
-                Interlocked.Increment(ref aborted);
-                await SafeAbort(route).ConfigureAwait(false);
-                return;
-            }
-            ResourceResult r;
-            try
-            {
-                r = await _fetcher.FetchResourceAsync(target, timeout.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                Interlocked.Increment(ref aborted);
-                await SafeAbort(route).ConfigureAwait(false);
-                return;
-            }
-            if (!r.Ok)
-            {
-                Interlocked.Increment(ref aborted);
-                await SafeAbort(route).ConfigureAwait(false);
-                return;
-            }
-            Interlocked.Add(ref bytes, r.Body.LongLength);
-            var headers = r.Headers.Where(h => !DroppedHeaders.Contains(h.Key)).ToDictionary(h => h.Key, h => h.Value, StringComparer.OrdinalIgnoreCase);
-            try
-            {
-                await route.FulfillAsync(new() { Status = r.Status, Headers = headers, BodyBytes = r.Body }).ConfigureAwait(false);
-            }
-            catch (PlaywrightException)
-            {
-            }
-        }).ConfigureAwait(false);
-
-        var page = await context.NewPageAsync().ConfigureAwait(false);
-        context.Page += (_, popup) => { if (popup != page) _ = popup.CloseAsync(); };
+        IBrowserContext context;
         try
         {
-            var remaining = (float)_o.Timeout.TotalMilliseconds;
-            await page.GotoAsync(url.ToString(), new() { WaitUntil = WaitUntilState.Load, Timeout = remaining }).ConfigureAwait(false);
-            await Task.Delay(_o.Settle, timeout.Token).ConfigureAwait(false);
-            var html = await page.ContentAsync().ConfigureAwait(false);
-            if (html.Length > _o.MaxHtmlChars) html = html[.._o.MaxHtmlChars];
-            return new RenderResult(new Uri(page.Url), html, [.. requests], aborted, exhausted, null);
+            context = await _browser.NewContextAsync(new()
+            {
+                UserAgent = _userAgent + " render",
+                JavaScriptEnabled = true,
+                ServiceWorkers = ServiceWorkerPolicy.Block,
+                AcceptDownloads = false,
+                Locale = "tr-TR",
+                ViewportSize = new() { Width = 1280, Height = 900 },
+            }).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is PlaywrightException or TimeoutException or OperationCanceledException)
+        catch (PlaywrightException ex)
         {
-            if (ct.IsCancellationRequested) throw;
-            return new RenderResult(url, null, [.. requests], aborted, exhausted, ex is OperationCanceledException ? "zaman aşımı" : ex.Message.Split('\n')[0]);
+            return new RenderResult(url, null, [], 0, false, "tarayıcı kullanılamıyor: " + ex.Message.Split('\n')[0]);
+        }
+
+        try
+        {
+            return await RenderInAsync(context).ConfigureAwait(false);
+        }
+        catch (PlaywrightException ex)
+        {
+            return new RenderResult(url, null, [.. requests], aborted, true, "tarayıcı kapandı: " + ex.Message.Split('\n')[0]);
+        }
+        finally
+        {
+            try
+            {
+                await context.CloseAsync().WaitAsync(CloseTimeout, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is PlaywrightException or TimeoutException)
+            {
+            }
+        }
+
+        async Task<RenderResult> RenderInAsync(IBrowserContext context)
+        {
+            await context.RouteWebSocketAsync(new System.Text.RegularExpressions.Regex(".*"), ws => { _ = ws.CloseAsync(); }).ConfigureAwait(false);
+            await context.RouteAsync("**/*", async route =>
+            {
+                var request = route.Request;
+                if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var target) || (target.Scheme != Uri.UriSchemeHttp && target.Scheme != Uri.UriSchemeHttps))
+                {
+                    Interlocked.Increment(ref aborted);
+                    await SafeAbort(route).ConfigureAwait(false);
+                    return;
+                }
+                if (requests.Count < 500) requests.Enqueue(target);
+                if (request.Method != "GET" || !_o.Downloaded.Contains(request.ResourceType) || timeout.IsCancellationRequested)
+                {
+                    Interlocked.Increment(ref aborted);
+                    await SafeAbort(route).ConfigureAwait(false);
+                    return;
+                }
+                if (Interlocked.Increment(ref count) > _o.MaxRequests || Interlocked.Read(ref bytes) > _o.MaxTotalBytes)
+                {
+                    exhausted = true;
+                    Interlocked.Increment(ref aborted);
+                    await SafeAbort(route).ConfigureAwait(false);
+                    return;
+                }
+                ResourceResult r;
+                try
+                {
+                    r = await _fetcher.FetchResourceAsync(target, timeout.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    Interlocked.Increment(ref aborted);
+                    await SafeAbort(route).ConfigureAwait(false);
+                    return;
+                }
+                if (!r.Ok)
+                {
+                    if (request.ResourceType is "script" or "document" && r.Failure is not (FetchFailure.DnsFailure or FetchFailure.BlockedAddress)) exhausted = true;
+                    if (r.Failure is FetchFailure.Timeout or FetchFailure.BrokenResponse) exhausted = true;
+                    Interlocked.Increment(ref aborted);
+                    await SafeAbort(route).ConfigureAwait(false);
+                    return;
+                }
+                if (r.Truncated || (request.ResourceType == "script" && r.Status is 401 or 403 or 429 or >= 500)) exhausted = true;
+                Interlocked.Add(ref bytes, r.Body.LongLength);
+                var headers = r.Headers.Where(h => !DroppedHeaders.Contains(h.Key)).ToDictionary(h => h.Key, h => h.Value, StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    await route.FulfillAsync(new() { Status = r.Status, Headers = headers, BodyBytes = r.Body }).ConfigureAwait(false);
+                }
+                catch (PlaywrightException)
+                {
+                }
+            }).ConfigureAwait(false);
+
+            var page = await context.NewPageAsync().ConfigureAwait(false);
+            context.Page += (_, popup) => { if (popup != page) _ = popup.CloseAsync(); };
+            try
+            {
+                var remaining = (float)_o.Timeout.TotalMilliseconds;
+                await page.GotoAsync(url.ToString(), new() { WaitUntil = WaitUntilState.Load, Timeout = remaining }).ConfigureAwait(false);
+                await Task.Delay(_o.Settle, timeout.Token).ConfigureAwait(false);
+                var size = await page.EvaluateAsync<double>("() => document.documentElement ? document.documentElement.innerHTML.length : 0").WaitAsync(timeout.Token).ConfigureAwait(false);
+                if (size > _o.MaxHtmlChars * 4d) return new RenderResult(url, null, [.. requests], aborted, true, "çizilen sayfa çok büyük");
+                var html = await page.ContentAsync().WaitAsync(timeout.Token).ConfigureAwait(false);
+                if (html.Length > _o.MaxHtmlChars)
+                {
+                    html = html[.._o.MaxHtmlChars];
+                    exhausted = true;
+                }
+                if (!Uri.TryCreate(page.Url, UriKind.Absolute, out var final) || (final.Scheme != Uri.UriSchemeHttp && final.Scheme != Uri.UriSchemeHttps))
+                    return new RenderResult(url, null, [.. requests], aborted, exhausted, "sayfa başka bir adrese geçti");
+                return new RenderResult(final, html, [.. requests], aborted, exhausted, null);
+            }
+            catch (Exception ex) when (ex is PlaywrightException or TimeoutException or OperationCanceledException)
+            {
+                if (ct.IsCancellationRequested) throw;
+                return new RenderResult(url, null, [.. requests], aborted, exhausted, ex is OperationCanceledException ? "zaman aşımı" : ex.Message.Split('\n')[0]);
+            }
         }
     }
 

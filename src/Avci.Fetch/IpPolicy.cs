@@ -42,7 +42,9 @@ public static class IpPolicy
         var b = a.GetAddressBytes();
         if ((b[0] & 0xFE) == 0xFC) return false;
         if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0D && b[3] == 0xB8) return false;
-        if (b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xFF && b[3] == 0x9B) return IsPublicV4(b[12..]);
+        if (b[0] == 0x20 && b[1] == 0x01 && b[2] <= 0x01) return false;
+        if (b[0] == 0x3F && b[1] == 0xFF && b[2] <= 0x0F) return false;
+        if (b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xFF && b[3] == 0x9B) return b.Skip(4).Take(8).All(x => x == 0) && IsPublicV4(b[12..]);
         if (b[0] == 0x20 && b[1] == 0x02) return IsPublicV4(b[2..6]);
         if (b.Take(12).All(x => x == 0)) return false;
         return (b[0] & 0xE0) == 0x20;

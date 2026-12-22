@@ -36,6 +36,8 @@ internal abstract class DetectorBase : IDetector
 
     public virtual bool ScriptSensitive => false;
 
+    public virtual bool ReadsInnerPages => false;
+
     public virtual bool AppliesTo(SectorKind sector) => true;
 
     public abstract Finding Detect(AuditInput input);
@@ -46,11 +48,14 @@ internal abstract class DetectorBase : IDetector
 
     protected Finding Unknown(string note) => new(Id, Presence.Unknown, [], note);
 
+    /// <summary>Labels are read from the whole subtree, so nested buttons on a hostile page would cost quadratic time without a cap.</summary>
+    protected const int MaxElements = 3000;
+
     /// <summary>First element (in document order) whose folded label matches; links to the given hosts/schemes are skipped.</summary>
     protected static (IElement El, HtmlPage Page)? FindCta(IEnumerable<HtmlPage> pages, Regex folded, string selector = "a[href], button, input[type=submit], input[type=button], [role=button]", Func<IElement, bool>? skip = null)
     {
         foreach (var page in pages)
-            foreach (var e in page.Document.QuerySelectorAll(selector))
+            foreach (var e in page.Document.QuerySelectorAll(selector).Take(MaxElements))
                 if ((skip is null || !skip(e)) && folded.IsMatch(Fold(Label(e)))) return (e, page);
         return null;
     }
@@ -83,7 +88,7 @@ internal sealed class MaintenanceDetector : DetectorBase
     {
         var home = input.Home;
         var url = home.Snapshot.FinalUrl.ToString();
-        var headings = string.Join(" | ", home.Document.QuerySelectorAll("h1, h2").Take(3).Select(h => h.TextContent));
+        var headings = string.Join(" | ", home.Document.QuerySelectorAll("h1, h2").Take(3).Select(h => HtmlPage.ShortText(h, 1000)));
         var top = home.Title + " | " + headings;
         var text = home.VisibleText.Length > 3000 ? home.VisibleText[..3000] : home.VisibleText;
         var foldedTop = Fold(top);
@@ -156,7 +161,20 @@ internal sealed class LocalSchemaDetector : DetectorBase
         "ExerciseGym", "SportsActivityLocation", "HealthClub", "SportsClub", "Library", "TravelAgency", "EntertainmentBusiness",
     };
 
-    private static string Bare(string t) => t.Trim().TrimEnd('/').Split('/', '#').Last();
+    private static string Bare(string t) => t.Trim().TrimEnd('/').Split('/', '#', ':').Last();
+
+    /// <summary>schema.org has more than a hundred kinds of LocalBusiness; the name of nearly all of them ends in one of these words.</summary>
+    private static bool IsLocal(string type)
+    {
+        var t = Bare(type);
+        return LocalTypes.Contains(t) || Endings.Any(e => t.EndsWith(e, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static readonly string[] Endings =
+    [
+        "Store", "Business", "Shop", "Contractor", "Salon", "Clinic", "Hospital", "Restaurant", "Office", "Laundry", "Repair", "Wash", "Rental", "Station",
+        "Agency", "Club", "Gym", "Center", "Bar", "Pub", "Brewery", "Distillery", "Theater", "Park", "Locksmith", "ChildCare", "SelfStorage", "Resort", "Organization",
+    ];
 
     public override Finding Detect(AuditInput input)
     {
@@ -164,9 +182,9 @@ internal sealed class LocalSchemaDetector : DetectorBase
         {
             foreach (var node in JsonLdNodes(page))
                 foreach (var t in Types(node))
-                    if (LocalTypes.Contains(Bare(t)))
+                    if (IsLocal(t))
                         return Present(new Evidence(EvidenceKind.Selector, page.Snapshot.FinalUrl.ToString(), "JSON-LD @type " + t));
-            var micro = page.Document.QuerySelectorAll("[itemtype]").FirstOrDefault(e => (e.GetAttribute("itemtype") ?? "").Split(' ').Any(t => LocalTypes.Contains(Bare(t))));
+            var micro = page.Document.QuerySelectorAll("[itemtype]").FirstOrDefault(e => (e.GetAttribute("itemtype") ?? "").Split(' ').Any(IsLocal));
             if (micro is not null)
                 return Present(new Evidence(EvidenceKind.Selector, page.Snapshot.FinalUrl.ToString(), "microdata itemtype " + micro.GetAttribute("itemtype")));
         }
@@ -184,7 +202,7 @@ internal sealed class AnalyticsDetector : DetectorBase
     [
         new("Google Tag Manager", Rx(@"googletagmanager\.com/(?:gtm\.js|ns\.html)|/gtm\.js\?id=GTM-|\bGTM-[A-Z0-9]{4,10}\b")),
         new("Google Analytics", Rx(@"googletagmanager\.com/gtag/js|gtag\(\s*['""]config['""]|google-analytics\.com/(?:analytics|ga|urchin|g/collect)|\bga\(\s*['""]create['""]")),
-        new("Meta Pixel", Rx(@"connect\.facebook\.net/[^""'\s]*/fbevents\.js|fbq\(\s*['""]init|facebook\.com/tr\?id=")),
+        new("Meta Pixel", Rx(@"connect\.facebook\.net/[^""'\s]{0,60}/fbevents\.js|fbq\(\s*['""]init|facebook\.com/tr\?id=")),
         new("Yandex Metrica", Rx(@"mc\.yandex\.(?:ru|com|com\.tr)/(?:metrika|watch)|\bym\(\s*\d{5,}")),
         new("Microsoft Clarity", Rx(@"clarity\.ms/tag|\bclarity\(\s*['""]")),
         new("Cloudflare Web Analytics", Rx(@"static\.cloudflareinsights\.com/beacon|data-cf-beacon")),
@@ -225,6 +243,8 @@ internal sealed class BookingDetector : DetectorBase
 
     public override bool ScriptSensitive => true;
 
+    public override bool ReadsInnerPages => true;
+
     public override bool AppliesTo(SectorKind sector) => Sectors.NeedsBooking(sector);
 
     private static readonly Signature[] Providers =
@@ -251,9 +271,9 @@ internal sealed class BookingDetector : DetectorBase
         var cta = input.Sector == SectorKind.Food ? new Regex(Booking + "|" + Order, Booking.Options, TimeSpan.FromMilliseconds(250)) : Booking;
         foreach (var page in input.Pages)
         {
-            foreach (var form in page.Document.QuerySelectorAll("form"))
+            foreach (var form in page.Document.QuerySelectorAll("form").Take(50))
             {
-                var text = Fold(Label(form) + " " + string.Join(' ', form.QuerySelectorAll("input,button,select,textarea,label").Select(e => (e.GetAttribute("name") ?? "") + " " + (e.GetAttribute("placeholder") ?? "") + " " + Label(e))));
+                var text = Fold(Label(form, 20_000, 20_000) + " " + string.Join(' ', form.QuerySelectorAll("input,button,select,textarea,label").Take(500).Select(e => (e.GetAttribute("name") ?? "") + " " + (e.GetAttribute("placeholder") ?? "") + " " + Label(e))));
                 if (Mention.IsMatch(text) && form.QuerySelector("input[type=date], input[type=datetime-local], input[type=time], select, input[name*=tarih i], input[name*=date i], input[name*=saat i]") is not null)
                     return Present(Element(page, form, "randevu/rezervasyon formu"));
             }
@@ -262,7 +282,7 @@ internal sealed class BookingDetector : DetectorBase
             return Present(Element(c.Page, c.El, "çağrı düğmesi"));
         foreach (var page in input.Pages)
         {
-            var folded = Fold(page.VisibleText + " " + string.Join(' ', page.Document.QuerySelectorAll("img[alt], [aria-label], [title]").Select(Label)));
+            var folded = Fold(page.VisibleText + " " + string.Join(' ', page.Document.QuerySelectorAll("img[alt], [aria-label], [title]").Take(MaxElements).Select(e => Label(e, 300, 200))));
             if (Mention.Match(folded) is { Success: true } m)
                 return Unknown("sayfada randevu/rezervasyon/sipariş geçiyor ama online araç bulunamadı: " + Trim(folded.Substring(Math.Max(0, m.Index - 30), Math.Min(80, folded.Length - Math.Max(0, m.Index - 30)))));
             foreach (var inline in page.InlineScripts)
@@ -278,13 +298,15 @@ internal sealed partial class ContactDetector : DetectorBase
 
     public override bool ScriptSensitive => true;
 
-    [GeneratedRegex(@"(?<![\w.+-])[\w.+-]+\s?@\s?[\w-]+(?:\.[\w-]+)+(?![\w-])", RegexOptions.CultureInvariant)]
+    public override bool ReadsInnerPages => true;
+
+    [GeneratedRegex(@"(?<![\w.+-])[\w.+-]{1,64}\s?@\s?[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}(?![\w-])", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Email();
 
-    [GeneratedRegex(@"(?:\+90[\s.-]?|0[\s.-]?)\(?[2-5]\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|\([2-5]\d{2}\)[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|(?<!\d)444[\s.-]?(?:\d[\s.-]?\d{3}|\d{2}[\s.-]?\d{2}|\d{4})\b|(?<!\d)(?:0[\s.-]?)?850[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?:\+90[\s.-]?|0[\s.-]?)\(?[2-5]\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|\([2-5]\d{2}\)[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|(?<!\d)444[\s.-]?(?:\d[\s.-]?\d{3}|\d{2}[\s.-]?\d{2}|\d{4})\b|(?<!\d)(?:0[\s.-]?)?850[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b|(?<![\d.,-])5\d{2}[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}(?![\d.,-]?\d)", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Phone();
 
-    [GeneratedRegex(@"\b[\w.+-]+\s*(?:\[at\]|\(at\)|\[@\])\s*[\w-]+\s*(?:\.|\[dot\]|\(dot\))\s*[a-z]{2,}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w.+-])[\w.+-]{1,64}\s{0,3}(?:\[at\]|\(at\)|\[@\])\s{0,3}[\w-]{1,63}\s{0,3}(?:\.|\[dot\]|\(dot\))\s{0,3}[a-z]{2,}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex ObfuscatedEmail();
 
     private static readonly Signature[] Forms = [new("form hizmeti", Rx(@"docs\.google\.com/forms|forms\.gle/|jotform\.com|typeform\.com|tally\.so|formspree\.io|forms\.office\.com"))];
@@ -323,9 +345,11 @@ internal sealed class WhatsAppDetector : DetectorBase
 
     public override bool ScriptSensitive => true;
 
+    public override bool ReadsInnerPages => true;
+
     private static readonly Signature[] Widgets =
     [
-        new("WhatsApp eklentisi", Rx(@"whatsapp-?(?:chat|widget|button|float|me)|getbutton\.io|elfsight[^""']*whatsapp|wa-widget|joinchat|click-to-chat|ht-ctc|wa\.link/|wati\.io|whatsapp\.com/send")),
+        new("WhatsApp eklentisi", Rx(@"whatsapp-?(?:chat|widget|button|float|me)|getbutton\.io|elfsight[^""']{0,200}whatsapp|wa-widget|joinchat|click-to-chat|ht-ctc|wa\.link/|wati\.io|whatsapp\.com/send")),
     ];
 
     public override Finding Detect(AuditInput input)
@@ -351,9 +375,11 @@ internal sealed class SocialDetector : DetectorBase
 
     public override bool ScriptSensitive => true;
 
+    public override bool ReadsInnerPages => true;
+
     private static readonly string[] Hosts = ["instagram.com", "facebook.com", "fb.com", "fb.me", "tiktok.com", "linkedin.com", "youtube.com", "youtu.be", "x.com", "twitter.com", "pinterest.com", "threads.net"];
 
-    private static readonly Signature[] Widgets = [new("Instagram/Facebook eklentisi", Rx(@"snapwidget\.com|lightwidget\.com|elfsight[^""']*instagram|instagram-feed|sbi_|facebook\.com/plugins/(?:page|likebox)"))];
+    private static readonly Signature[] Widgets = [new("Instagram/Facebook eklentisi", Rx(@"snapwidget\.com|lightwidget\.com|elfsight[^""']{0,200}instagram|instagram-feed|sbi_|facebook\.com/plugins/(?:page|likebox)"))];
 
     public override Finding Detect(AuditInput input)
     {
@@ -378,6 +404,8 @@ internal sealed class MenuDetector : DetectorBase
 
     public override bool ScriptSensitive => true;
 
+    public override bool ReadsInnerPages => true;
+
     public override bool AppliesTo(SectorKind sector) => Sectors.NeedsMenu(sector);
 
     private static readonly Regex Word = Rx(@"\bmenu(?:muz|ler|yu|su)?\b|\bqr ?menu|fiyat listesi|\bfiyatlar|urunler|cesitler|lezzetler|katalog|yemek listesi|yemeklerimiz|mutfagimiz|kahvalti|pastalarimiz|tatlilarimiz|icecekler|carte|\bmenu\b");
@@ -390,7 +418,7 @@ internal sealed class MenuDetector : DetectorBase
         if (FindInCode(input, Providers) is { } hit) return Present(hit.Ev);
         foreach (var page in input.Pages)
         {
-            var heading = page.Document.QuerySelectorAll("h1,h2,h3,h4").FirstOrDefault(h => Word.IsMatch(Fold(h.TextContent)));
+            var heading = page.Document.QuerySelectorAll("h1,h2,h3,h4").FirstOrDefault(h => Word.IsMatch(Fold(HtmlPage.ShortText(h, 500))));
             if (heading is not null && page.Document.QuerySelectorAll("li, tr, .price, [class*=fiyat i], [class*=price i]").Length >= 3)
                 return Present(Element(page, heading, "menü bölümü"));
             if (JsonLdNodes(page).Any(n => n.TryGetProperty("hasMenu", out _) || Types(n).Contains("Menu")))
@@ -406,6 +434,8 @@ internal sealed class EcommerceDetector : DetectorBase
 
     public override bool ScriptSensitive => true;
 
+    public override bool ReadsInnerPages => true;
+
     public override bool AppliesTo(SectorKind sector) => Sectors.NeedsShop(sector);
 
     private static readonly Signature[] Platforms =
@@ -415,7 +445,7 @@ internal sealed class EcommerceDetector : DetectorBase
         new("T-Soft", Rx(@"tsoftcdn|t-soft\.com\.tr")), new("Wix Stores", Rx(@"wix-?stores|wixstores")), new("OpenCart", Rx(@"route=checkout/|catalog/view/theme")),
         new("Magento", Rx(@"Magento_|mage/cookies")), new("PrestaShop", Rx(@"prestashop")),
         new("Pazaryeri mağazası", Rx(@"trendyol\.com/(?:magaza|sr\?mid)|hepsiburada\.com/magaza|n11\.com/magaza|shopier\.com/|etsy\.com/shop/|amazon\.com\.tr/(?:stores|shops)|ciceksepeti\.com/")),
-        new("Sepet adresi", Rx(@"action=[^\n]*/(?:sepet|cart|basket)(?:/|\b)")),
+        new("Sepet adresi", Rx(@"action=[^\n]{0,300}/(?:sepet|cart|basket)(?:/|\b)")),
     ];
 
     private static readonly Regex Cart = Rx(@"sepete ekle|sepetim|\bsepet\b|add to cart|\bcart\b|satin al\b|hemen al\b|alisverise basla|odemeye gec|odeme yap|checkout|siparisi tamamla");
@@ -456,7 +486,10 @@ internal sealed partial class FreshnessDetector : DetectorBase
 {
     public override string Id => "freshness";
 
-    [GeneratedRegex(@"(?:©|&copy;|\(c\)|telif|copyright|t[uü]m haklar[ıi])\D{0,40}?((?:19|20)\d{2})(?:\s*[-–]\s*((?:19|20)\d{2}))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    /// <summary>The year in a footer is often written by a script ("© 2018 - " and an empty span).</summary>
+    public override bool ScriptSensitive => true;
+
+    [GeneratedRegex(@"(?:©|&copy;|\(c\)|telif|copyright|t[uü]m haklar[ıi])\D{0,40}?((?:19|20)\d{2})(?:\s{0,3}[-–]\s{0,3}((?:19|20)\d{2}))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Copyright();
 
     [GeneratedRegex(@"\b(?:19|20)\d{2}\b", RegexOptions.CultureInvariant)]

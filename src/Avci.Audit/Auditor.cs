@@ -16,6 +16,9 @@ public interface IDetector
     /// <summary>True when JavaScript can add what this detector looks for, so a static page cannot prove absence.</summary>
     bool ScriptSensitive { get; }
 
+    /// <summary>True when the answer can also be on an inner page (contact, menu), so a page that could not be read leaves the question open.</summary>
+    bool ReadsInnerPages => false;
+
     bool AppliesTo(SectorKind sector);
 
     Finding Detect(AuditInput input);
@@ -44,7 +47,8 @@ public sealed class Auditor
 
     public Auditor(IReadOnlyList<IDetector>? detectors = null) => _detectors = detectors ?? Detectors.All;
 
-    public AuditReport Audit(Business business, IReadOnlyList<HtmlPage> pages, int? currentYear = null, bool rendered = false, IReadOnlyList<Uri>? requests = null)
+    /// <param name="unread">Detector id to reason: a page where the answer could be was not read, so no absence may be claimed.</param>
+    public AuditReport Audit(Business business, IReadOnlyList<HtmlPage> pages, int? currentYear = null, bool rendered = false, IReadOnlyList<Uri>? requests = null, IReadOnlyDictionary<string, string>? unread = null)
     {
         ArgumentNullException.ThrowIfNull(business);
         ArgumentNullException.ThrowIfNull(pages);
@@ -57,13 +61,13 @@ public sealed class Auditor
         else if (pages.Any(p => !p.Snapshot.Complete)) blocker = "bir iç sayfa eksik yüklendi";
         else if (NotOwnHome(home.Snapshot) is { } why) blocker = why;
 
-        var raw = _detectors.Where(d => d.AppliesTo(sector)).Select(d => (Detector: d, Finding: d.Detect(input))).ToList();
+        var raw = _detectors.Where(d => d.AppliesTo(sector)).Select(d => (Detector: d, Finding: Run(d, input))).ToList();
         var maintenance = raw.Any(r => r.Detector.Id == MaintenanceId && r.Finding.Presence == Presence.Present);
         var clientRendered = !rendered && Signals.LooksClientRendered(home);
 
         var homeOk = home.Snapshot.Status is >= 200 and < 300;
         var findings = raw.Select(r => homeOk
-            ? Gate(r.Detector, r.Finding, maintenance, clientRendered, blocker)
+            ? Gate(r.Detector, r.Finding, maintenance, clientRendered, blocker ?? Unread(r.Detector, pages, unread))
             : r.Finding with { Presence = Presence.Unknown, Note = blocker }).ToList();
         if (!homeOk) maintenance = false;
         return new AuditReport(business, sector, findings, maintenance, clientRendered, blocker);
@@ -95,6 +99,25 @@ public sealed class Auditor
         if (labels.Length <= 2) return string.Join('.', labels);
         var take = labels.Length >= 3 && labels[^1].Length == 2 && SecondLevel.Contains(labels[^2]) ? 3 : 2;
         return string.Join('.', labels[^take..]);
+    }
+
+    /// <summary>A page written to make a pattern slow costs that detector its answer, not the whole audit.</summary>
+    private static Finding Run(IDetector d, AuditInput input)
+    {
+        try
+        {
+            return d.Detect(input);
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return new Finding(d.Id, Presence.Unknown, [], "sayfa metni süre sınırında taranamadı");
+        }
+    }
+
+    private static string? Unread(IDetector d, IReadOnlyList<HtmlPage> pages, IReadOnlyDictionary<string, string>? unread)
+    {
+        if (unread is not null && unread.TryGetValue(d.Id, out var why)) return why;
+        return d.ReadsInnerPages && pages.Any(p => p.LinksCut) ? "sayfadaki bağlantıların hepsi okunamadı" : null;
     }
 
     private static Finding Gate(IDetector d, Finding f, bool maintenance, bool clientRendered, string? blocker)

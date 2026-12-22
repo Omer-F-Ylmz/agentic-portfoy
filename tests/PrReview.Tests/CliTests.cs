@@ -233,6 +233,18 @@ public class BuildGateTests
             Assert.Contains("kod çalıştıran", BuildGate.Check(change, ["gen/Gen.csproj"]), StringComparison.Ordinal);
             File.WriteAllText(Path.Combine(dir, "gen", "Gen.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
             Assert.Null(BuildGate.Check(change, ["gen/Gen.csproj"]));
+
+            Directory.CreateDirectory(Path.Combine(dir, "lib"));
+            File.WriteAllText(Path.Combine(dir, "gen", "Gen.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include=\"../lib/Lib.csproj\" /></ItemGroup></Project>");
+            File.WriteAllText(Path.Combine(dir, "lib", "Lib.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><PostBuildEvent>arac.exe</PostBuildEvent></PropertyGroup></Project>");
+            Assert.Contains("lib/Lib.csproj", BuildGate.Check(change, ["gen/Gen.csproj"]), StringComparison.Ordinal);
+
+            Directory.CreateDirectory(Path.Combine(dir, "gen", "build"));
+            File.WriteAllText(Path.Combine(dir, "lib", "Lib.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+            File.WriteAllText(Path.Combine(dir, "gen", "build", "Codegen.targets"), "<Project><usingtask TaskName='Codegen' TaskFactory='RoslynCodeTaskFactory' /></Project>");
+            Assert.Contains("gen/build/Codegen.targets", BuildGate.Check(change, ["gen/Gen.csproj"]), StringComparison.Ordinal);
+            File.WriteAllText(Path.Combine(dir, "gen", "build", "Codegen.targets"), "<Project><ItemGroup><ProjectReference Include='../lib/Lib.csproj' OutputItemType='Analyzer' /></ItemGroup></Project>");
+            Assert.Contains("kaynak üretici", BuildGate.Check(change, ["gen/Gen.csproj"]), StringComparison.Ordinal);
         }
         finally
         {
@@ -287,12 +299,57 @@ public class OutputTests
         new("bench/Ledger/Money.cs", 21, Severity.High, "correctness", message, "return a / b;", suggestion, 0.9);
 
     [Theory]
-    [InlineData("<script>alert(1)</script>merhaba", "alert(1)merhaba")]
+    [InlineData("<script>alert(1)</script>merhaba", "<\u200Bscript>alert(1)<\u200B/script>merhaba")]
     [InlineData("@octocat bak", "@\u200Boctocat bak")]
     [InlineData("[tıkla](https://evil.example)", "tıkla")]
     [InlineData("![x](https://evil.example/p.png)ok", "xok")]
-    [InlineData("`@kod` içinde", "`@kod` içinde")]
+    [InlineData("`@kod` içinde", "`@\u200Bkod` içinde")]
+    [InlineData("_@octocat_ ve e-posta@x.com", "_@\u200Boctocat_ ve e-posta@\u200Bx.com")]
+    [InlineData("<scr<b>ipt>", "<\u200Bscr<\u200Bb>ipt>")]
+    [InlineData("&lt;img&#62;", "&\u200Blt;img&\u200B#\u200B62;")]
+    [InlineData("#12 ve GH-7", "#\u200B12 ve GH-\u200B7")]
+    [InlineData("[a][b] [c]: x", "[a]\u200B[b] [c]\u200B: x")]
+    [InlineData("http://evil.example www.evil.example", "http:\u200B//evil.example www\u200B.evil.example")]
+    [InlineData("a\u001B[31m\u0007b\u202Ec\u2028d", "a[31mbcd")]
+    [InlineData("a < b && c > d, C# kodu", "a < b && c > d, C# kodu")]
     public void Clean_neutralizes_untrusted_text(string input, string expected) => Assert.Equal(expected, Output.Clean(input));
+
+    [Fact]
+    public void Long_tags_do_not_slip_through() =>
+        Assert.DoesNotMatch("<[A-Za-z/!]", Output.Clean("<img src=x alt=\"" + new string('a', 1500) + "\" onerror=1>"));
+
+    [Fact]
+    public void Paths_stay_on_one_line_inside_code_marks() => Assert.Equal("a.cs ## Onay 'x'", Output.PathText("a.cs\n## Onay `x`\u001B"));
+
+    [Fact]
+    public void Evidence_cannot_leave_the_code_block_or_carry_secrets()
+    {
+        var f = F() with { Evidence = "x ``` <b>\u001B[2J ghp_abcdefghijklmnopqrstuvwxyz0123456789" };
+        var md = Output.Markdown(Result(f));
+        Assert.Equal(2, md.Split("```").Length - 1);
+        Assert.DoesNotContain("ghp_", md, StringComparison.Ordinal);
+        Assert.DoesNotContain('\u001B', md);
+    }
+
+    [Theory]
+    [InlineData("::stop-commands::x")]
+    [InlineData("  ::add-mask::x")]
+    [InlineData("a ##[stop-commands]x")]
+    [InlineData("##vso[task.setvariable variable=x]y")]
+    public void Report_never_contains_a_ci_command(string evidence)
+    {
+        var r = Result(F("satır\n" + evidence, evidence) with { Evidence = evidence });
+        const string command = @"(?m)^\s*::|##(vso)?\[";
+        Assert.DoesNotMatch(command, Output.Markdown(r));
+        Assert.DoesNotMatch(command, Output.Json(r));
+        Assert.DoesNotMatch(command, Output.Sarif(r));
+        using var doc = JsonDocument.Parse(Output.Json(r));
+        Assert.Equal(evidence, doc.RootElement.GetProperty("findings")[0].GetProperty("evidence").GetString());
+    }
+
+    [Fact]
+    public void Repo_folder_may_end_with_a_separator() =>
+        Assert.NotEmpty(ChangeSet.FromPatch(Bench.Root + Path.DirectorySeparatorChar, Bench.Patch("B05")).HeadFiles);
 
     [Fact]
     public void Clean_caps_length() => Assert.Equal(2000, Output.Clean(new string('a', 5000)).Length);
@@ -398,7 +455,9 @@ public class PostTests
         Assert.Contains("o/r#7", output, StringComparison.Ordinal);
         Assert.Contains("a.cs:2", output, StringComparison.Ordinal);
         var json = Assert.Single(posted);
-        Assert.Equal(2, JsonNode.Parse(json)!["comments"]!.AsArray().Count);
+        var comments = JsonNode.Parse(json)!["comments"]!.AsArray();
+        Assert.Equal(2, comments.Count);
+        Assert.All(comments, c => Assert.All(c!["body"]!.GetValue<string>().Split('\n'), line => Assert.Contains("| " + line, output, StringComparison.Ordinal)));
     }
 
     [Fact]

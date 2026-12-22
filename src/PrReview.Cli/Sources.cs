@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using PrReview.Core;
 
 namespace PrReview.Cli;
 
@@ -22,7 +23,7 @@ public static partial class Sources
 
     public static async Task<(int Code, string Out, string Err)> RunAsync(string exe, string cwd, IEnumerable<string> args, string? stdin = null, CancellationToken ct = default)
     {
-        var psi = new ProcessStartInfo(exe)
+        var psi = new ProcessStartInfo(ChildProcess.Find(exe))
         {
             WorkingDirectory = cwd,
             RedirectStandardOutput = true,
@@ -49,10 +50,10 @@ public static partial class Sources
         var mergeBase = await RunAsync("git", repo, ["merge-base", baseRef, headRef], ct: ct).ConfigureAwait(false);
         if (mergeBase.Code != 0) throw new InvalidOperationException("git merge-base: " + mergeBase.Err.Trim());
         var mb = mergeBase.Out.Trim();
-        var diff = await RunAsync("git", repo, ["-c", "core.quotepath=true", "diff", "--no-color", "--no-ext-diff", "-M", mb, headRef], ct: ct).ConfigureAwait(false);
+        var diff = await RunAsync("git", repo, ["-c", "core.quotepath=true", "diff", "--no-color", "--no-ext-diff", "--no-textconv", "-M", mb, headRef], ct: ct).ConfigureAwait(false);
         if (diff.Code != 0) throw new InvalidOperationException("git diff: " + diff.Err.Trim());
         var worktree = Path.Combine(Path.GetTempPath(), "prr-wt-" + Guid.NewGuid().ToString("N")[..10]);
-        var add = await RunAsync("git", repo, ["worktree", "add", "--detach", worktree, mb], ct: ct).ConfigureAwait(false);
+        var add = await RunAsync("git", repo, ["-c", "core.hooksPath=", "worktree", "add", "--detach", worktree, mb], ct: ct).ConfigureAwait(false);
         if (add.Code != 0) throw new InvalidOperationException("git worktree add: " + add.Err.Trim());
         return (worktree, diff.Out);
     }

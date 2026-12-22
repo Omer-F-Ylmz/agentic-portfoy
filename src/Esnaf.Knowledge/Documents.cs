@@ -79,8 +79,58 @@ public static partial class DocumentLoader
     public const int MaxPdfPages = 200;
     public const int MaxTextChars = 1_000_000;
 
+    /// <summary>All compressed streams of a PDF together may not unpack to more than this.</summary>
+    public const long MaxPdfUnpackedBytes = 100L * 1024 * 1024;
+
+    /// <summary>
+    /// Unpacks every Flate stream to nowhere and counts. A few megabytes can hide gigabytes, and the PDF library would load
+    /// them into memory before any page or text limit applies.
+    /// </summary>
+    internal static void RejectCompressionBombs(byte[] pdf)
+    {
+        long total = 0;
+        var buffer = new byte[64 * 1024];
+        var at = 0;
+        while (at < pdf.Length)
+        {
+            var i = pdf.AsSpan(at).IndexOf("stream"u8);
+            if (i < 0) return;
+            var start = at + i + 6;
+            at = start;
+            if (i >= 3 && pdf.AsSpan(start - 9, 3).SequenceEqual("end"u8)) continue;
+            if (start < pdf.Length && pdf[start] == '\r') start++;
+            if (start < pdf.Length && pdf[start] == '\n') start++;
+            if (start + 2 > pdf.Length || (pdf[start] & 0x0F) != 8 || ((pdf[start] << 8) + pdf[start + 1]) % 31 != 0) continue;
+            Stream layer = new MemoryStream(pdf, start, pdf.Length - start, writable: false);
+            for (var depth = 0; depth < 4; depth++)
+            {
+                using var kept = new MemoryStream();
+                using (var zip = new System.IO.Compression.ZLibStream(layer, System.IO.Compression.CompressionMode.Decompress))
+                {
+                    try
+                    {
+                        int n;
+                        while ((n = zip.Read(buffer)) > 0)
+                        {
+                            total += n;
+                            if (total > MaxPdfUnpackedBytes) throw new InvalidDataException("PDF açıldığında izin verilen boyutu aşıyor.");
+                            if (kept.Length < MaxFileBytes * 2) kept.Write(buffer, 0, n);
+                        }
+                    }
+                    catch (InvalidDataException) when (total <= MaxPdfUnpackedBytes)
+                    {
+                    }
+                }
+                var inner = kept.ToArray();
+                if (inner.Length < 2 || (inner[0] & 0x0F) != 8 || ((inner[0] << 8) + inner[1]) % 31 != 0) break;
+                layer = new MemoryStream(inner, writable: false);
+            }
+        }
+    }
+
     public static SourceDocument FromPdf(string sourceId, string path)
     {
+        RejectCompressionBombs(File.ReadAllBytes(path));
         using var pdf = PdfDocument.Open(path);
         if (pdf.NumberOfPages > MaxPdfPages) throw new InvalidDataException($"PDF en fazla {MaxPdfPages} sayfa olabilir.");
         var sections = new List<Section>();

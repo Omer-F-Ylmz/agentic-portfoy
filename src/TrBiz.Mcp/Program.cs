@@ -53,6 +53,8 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 var apiKey = app.Configuration["TRBIZ_API_KEY"];
+var allowedOrigins = (app.Configuration["TRBIZ_ALLOWED_ORIGINS"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+if (string.IsNullOrEmpty(apiKey)) app.Logger.LogWarning("TRBIZ_API_KEY tanımlı değil: /mcp adresine ulaşan herkes araçları kullanabilir. İnternete açmadan önce tanımlayın.");
 if (trustedProxies.Count > 0) app.UseForwardedHeaders();
 
 app.Use(async (ctx, next) =>
@@ -66,8 +68,15 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
+app.UseRateLimiter();
+
 app.Use(async (ctx, next) =>
 {
+    if (ctx.Request.Path.StartsWithSegments("/mcp") && ctx.Request.Headers.Origin.ToString() is { Length: > 0 } origin && !OriginAllowed(origin))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
     if (!string.IsNullOrEmpty(apiKey) && ctx.Request.Path.StartsWithSegments("/mcp") && !KeyMatches(ctx.Request.Headers["X-Api-Key"].ToString(), apiKey))
     {
         ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -76,12 +85,26 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.UseRateLimiter();
 app.MapGet("/health", () => Results.Text("ok"));
 app.MapMcp("/mcp").RequireRateLimiting("mcp");
 app.Run();
 
-static string ClientKey(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+// A browser always sends Origin, MCP clients do not. A page the user happens to open must not drive a server on their machine,
+// also when DNS rebinding makes the page look like the same host.
+bool OriginAllowed(string origin) =>
+    allowedOrigins.Contains(origin) || (Uri.TryCreate(origin, UriKind.Absolute, out var u) && u.IsLoopback);
+
+// One IPv6 customer owns a whole /64, so the limit counts the network and not the single address.
+static string ClientKey(HttpContext ctx)
+{
+    var address = ctx.Connection.RemoteIpAddress;
+    if (address is null) return "unknown";
+    if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+    if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6) return address.ToString();
+    var b = address.GetAddressBytes();
+    Array.Clear(b, 8, 8);
+    return new IPAddress(b) + "/64";
+}
 
 static bool KeyMatches(string given, string expected) =>
     CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(given)), SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
@@ -92,7 +115,7 @@ namespace TrBiz.Mcp
 {
     public static class ServerInfo
     {
-        public static readonly ModelContextProtocol.Protocol.Implementation Implementation = new() { Name = "trbiz-mcp", Version = "0.1.0", Title = "TrBiz — Türkiye iş verisi" };
+        public static readonly ModelContextProtocol.Protocol.Implementation Implementation = new() { Name = "trbiz-mcp", Version = "0.5.0", Title = "TrBiz — Türkiye iş verisi" };
     }
 
     public static class ServiceRegistration

@@ -39,8 +39,8 @@ public static class Sectors
     [
         ("otel", SectorKind.Lodging), ("pansiyon", SectorKind.Lodging), ("hostel", SectorKind.Lodging),
         ("kuafor", SectorKind.Beauty), ("berber", SectorKind.Beauty), ("guzellik", SectorKind.Beauty), ("nail", SectorKind.Beauty),
-        ("spa", SectorKind.Beauty), ("dovme", SectorKind.Beauty), ("estetik", SectorKind.Beauty), ("hair", SectorKind.Beauty),
-        ("klinik", SectorKind.Health), ("dis", SectorKind.Health), ("veteriner", SectorKind.Health), ("fizyoterapi", SectorKind.Health),
+        ("=spa", SectorKind.Beauty), ("dovme", SectorKind.Beauty), ("estetik", SectorKind.Beauty), ("hair", SectorKind.Beauty),
+        ("klinik", SectorKind.Health), ("=dis", SectorKind.Health), ("dishek", SectorKind.Health), ("disci", SectorKind.Health), ("veteriner", SectorKind.Health), ("fizyoterapi", SectorKind.Health),
         ("psikolog", SectorKind.Health), ("diyetisyen", SectorKind.Health), ("optik", SectorKind.Health),
         ("restoran", SectorKind.Food), ("kafe", SectorKind.Food), ("cafe", SectorKind.Food), ("pastane", SectorKind.Food),
         ("firin", SectorKind.Food), ("burger", SectorKind.Food), ("pizza", SectorKind.Food), ("lokanta", SectorKind.Food), ("kebap", SectorKind.Food),
@@ -49,16 +49,23 @@ public static class Sectors
         ("tesisat", SectorKind.Service), ("temizlik", SectorKind.Service), ("nakliyat", SectorKind.Service), ("avukat", SectorKind.Service),
         ("muhasebe", SectorKind.Service), ("emlak", SectorKind.Service), ("fotograf", SectorKind.Service),
         ("kurs", SectorKind.Education), ("dershane", SectorKind.Education), ("anaokulu", SectorKind.Education),
-        ("oto", SectorKind.Automotive), ("lastik", SectorKind.Automotive), ("servis", SectorKind.Automotive),
+        ("=oto", SectorKind.Automotive), ("otomotiv", SectorKind.Automotive), ("otomobil", SectorKind.Automotive), ("lastik", SectorKind.Automotive), ("servis", SectorKind.Automotive),
     ];
 
     public static SectorKind Classify(string? sector)
     {
         var words = Fold(sector).Split([' ', '-', '/', ',', '.', '&', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
         foreach (var (key, kind) in Table)
-            if (words.Any(w => w.StartsWith(key, StringComparison.Ordinal))) return kind;
+            if (words.Any(w => key[0] == '=' ? w == key[1..] : w.StartsWith(key, StringComparison.Ordinal)))
+            {
+                if (key == "=dis" && words.Any(w => NotTeeth.Any(n => w.StartsWith(n, StringComparison.Ordinal)))) continue;
+                return kind;
+            }
         return SectorKind.Unknown;
     }
+
+    /// <summary>"diş" (tooth) and "dış" (outer) are the same word without accents: "dış cephe", "dış ticaret", "dış giyim".</summary>
+    private static readonly string[] NotTeeth = ["cephe", "ticaret", "giyim", "mekan", "kaplama", "cekim"];
 
     public static bool NeedsBooking(SectorKind k) => k is SectorKind.Beauty or SectorKind.Health or SectorKind.Food or SectorKind.Lodging;
 

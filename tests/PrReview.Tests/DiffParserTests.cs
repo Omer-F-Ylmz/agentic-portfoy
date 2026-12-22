@@ -39,6 +39,24 @@ public class DiffParserTests
     }
 
     [Fact]
+    public void Hostile_header_is_parsed_in_linear_time()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        UnifiedDiffParser.Parse("diff --git " + string.Concat(Enumerable.Repeat(" b/", 1_000_000)) + "\n");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5), sw.Elapsed.ToString());
+    }
+
+    [Theory]
+    [InlineData("a/x b/y.cs b/x b/y.cs", "x b/y.cs")]
+    [InlineData("a/a.cs b/a.cs", "a.cs")]
+    [InlineData("a/ b/ b/ b/", " b/")]
+    public void Header_with_the_same_name_twice_is_split_in_the_middle(string header, string name)
+    {
+        var f = Assert.Single(UnifiedDiffParser.Parse($"diff --git {header}\nold mode 100644\nnew mode 100755\n"));
+        Assert.Equal((name, name), (f.OldPath, f.NewPath));
+    }
+
+    [Fact]
     public void Empty_input_gives_no_files() => Assert.Empty(UnifiedDiffParser.Parse(""));
 
     [Fact]

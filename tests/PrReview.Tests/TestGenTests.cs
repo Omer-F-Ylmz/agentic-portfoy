@@ -95,7 +95,7 @@ public class TestGenSafetyTests
         Environment.SetEnvironmentVariable("PRR_TEST_TOKEN", "x");
         try
         {
-            var env = ProcessRunner.SafeEnvironment();
+            var env = ChildProcess.SafeEnvironment();
             Assert.DoesNotContain("PRR_TEST_API_KEY", env.Keys);
             Assert.DoesNotContain("PRR_TEST_TOKEN", env.Keys);
             Assert.Contains(env.Keys, k => string.Equals(k, "PATH", StringComparison.OrdinalIgnoreCase));
@@ -107,6 +107,88 @@ public class TestGenSafetyTests
             Environment.SetEnvironmentVariable("PRR_TEST_TOKEN", null);
         }
     }
+
+    [Fact]
+    public void Child_environment_is_a_list_of_what_is_needed()
+    {
+        string[] names = ["SSH_AUTH_SOCK", "DATABASE_URL", "VSS_NUGET_EXTERNAL_FEED_ENDPOINTS", "DOTNET_STARTUP_HOOKS", "PRR_X_DSN"];
+        var old = names.ToDictionary(n => n, Environment.GetEnvironmentVariable);
+        try
+        {
+            foreach (var n in names) Environment.SetEnvironmentVariable(n, "x");
+            Assert.Empty(ChildProcess.SafeEnvironment().Keys.Intersect(names));
+        }
+        finally
+        {
+            foreach (var (n, v) in old) Environment.SetEnvironmentVariable(n, v);
+        }
+    }
+
+    [Fact]
+    public void Programs_come_from_path_and_never_from_the_current_folder()
+    {
+        var name = "prr-sahte-" + Guid.NewGuid().ToString("N")[..8];
+        var file = name + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var here = Path.Combine(Environment.CurrentDirectory, file);
+        var dir = Directory.CreateTempSubdirectory("prr-path-").FullName;
+        File.WriteAllText(here, "x");
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() => ChildProcess.Find(name, string.Join(Path.PathSeparator, ".", "", "goreli")));
+            File.WriteAllText(Path.Combine(dir, file), "x");
+            Assert.Equal(Path.Combine(dir, file), ChildProcess.Find(name, string.Join(Path.PathSeparator, ".", dir)));
+        }
+        finally
+        {
+            File.Delete(here);
+            Directory.Delete(dir, true);
+        }
+        Assert.True(Path.IsPathFullyQualified(ChildProcess.Find("dotnet")));
+        Assert.True(Path.IsPathFullyQualified(ChildProcess.Find("git")));
+    }
+
+    [Fact]
+    public async Task Repository_with_central_settings_still_builds()
+    {
+        var snap = new ProjectSnapshot("App.csproj", new Dictionary<string, string>
+        {
+            ["App.csproj"] = "<Project Sdk=\"Microsoft.NET.Sdk\" />",
+            ["Directory.Build.props"] = "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>",
+            ["Directory.Packages.props"] = "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup></Project>",
+            ["Hesap.cs"] = "namespace App; public static class Hesap { public static int Topla(int a, int b) { int bos; return a + b; } }",
+        });
+        Assert.Equal("net10.0", snap.TargetFramework());
+        using var ws = TestWorkspace.Create(snap, "public class T { [Fact] public void Toplar() => Assert.Equal(5, App.Hesap.Topla(2, 3)); }");
+        var r = await ws.BuildAndTestAsync(TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(2));
+        Assert.True(r.AllPassed, r.Log);
+    }
+
+    [Fact]
+    public void Snapshot_leaves_the_repository_feeds_behind()
+    {
+        var dir = Directory.CreateTempSubdirectory("prr-feed-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "A.csproj"), "<Project />");
+            File.WriteAllText(Path.Combine(dir, "NuGet.Config"), "<configuration />");
+            Assert.Equal(["A.csproj"], ProjectSnapshot.FromDirectory(dir + Path.DirectorySeparatorChar, "A.csproj").Files.Keys);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("<Project><PropertyGroup><TargetFrameworks>net8.0;net10.0;netstandard2.0</TargetFrameworks></PropertyGroup></Project>", "net10.0")]
+    [InlineData("<Project><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>", "net9.0")]
+    [InlineData("<Project />", "net8.0")]
+    public void Target_framework_is_found_where_the_repository_sets_it(string project, string expected) =>
+        Assert.Equal(expected, new ProjectSnapshot("src/A/A.csproj", new Dictionary<string, string>
+        {
+            ["src/A/A.csproj"] = project,
+            ["Directory.Build.props"] = "<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>",
+        }).TargetFramework());
 
     [Fact]
     public void Snapshot_and_workspace_stay_inside_their_folders()
@@ -123,7 +205,7 @@ public class TestGenSafetyTests
             Assert.StartsWith(Path.GetTempPath(), root, StringComparison.OrdinalIgnoreCase);
             Assert.Throws<UnauthorizedAccessException>(() => ws.WriteFile("../escape.txt", "x"));
             Assert.Contains("<clear />", File.ReadAllText(Path.Combine(root, "nuget.config")), StringComparison.Ordinal);
-            Assert.True(File.Exists(Path.Combine(root, "bench", "Ledger", "Extra.cs")));
+            Assert.True(File.Exists(Path.Combine(root, "r", "bench", "Ledger", "Extra.cs")));
         }
         Assert.False(Directory.Exists(root));
         Assert.Equal("net10.0", new ProjectSnapshot("x.csproj", new Dictionary<string, string> { ["x.csproj"] = "<bozuk" }).TargetFramework());

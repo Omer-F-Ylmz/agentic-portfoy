@@ -165,7 +165,7 @@ namespace PrReview.Cli
             }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or DiffFormatException or ArgumentException or UnauthorizedAccessException)
             {
-                await stderr.WriteLineAsync("prr: " + ex.Message).ConfigureAwait(false);
+                await stderr.WriteLineAsync(Output.ForConsole("prr: " + Output.Printable(ex.Message))).ConfigureAwait(false);
                 return 1;
             }
             finally
@@ -193,8 +193,15 @@ namespace PrReview.Cli
                 return 3;
             }
             await stdout.WriteLineAsync($"{pr.Owner}/{pr.Repo}#{pr.Number} PR'ına {result.Review.Kept.Count} satır yorumu içeren bir inceleme (COMMENT, onay değil) gönderilecek:").ConfigureAwait(false);
-            foreach (var f in result.Review.Kept)
-                await stdout.WriteLineAsync($"  - {f.Path}:{f.Line} {f.Severity} {f.Category}").ConfigureAwait(false);
+            var review = Output.GitHubReview(result, headSha);
+            await stdout.WriteLineAsync("  " + review["body"]).ConfigureAwait(false);
+            foreach (var c in review["comments"]!.AsArray())
+            {
+                await stdout.WriteLineAsync($"\n  - {Output.PathText(c!["path"]!.GetValue<string>())}:{c["line"]}").ConfigureAwait(false);
+                foreach (var line in c["body"]!.GetValue<string>().Split('\n'))
+                    await stdout.WriteLineAsync("    | " + line).ConfigureAwait(false);
+            }
+            await stdout.WriteLineAsync().ConfigureAwait(false);
             await stdout.WriteAsync("Göndermek için 'evet' yazın: ").ConfigureAwait(false);
             var answer = (await stdin.ReadLineAsync().ConfigureAwait(false))?.Trim();
             if (!string.Equals(answer, "evet", StringComparison.OrdinalIgnoreCase))
@@ -202,8 +209,7 @@ namespace PrReview.Cli
                 await stdout.WriteLineAsync("Gönderilmedi.").ConfigureAwait(false);
                 return 0;
             }
-            var payload = Output.GitHubReview(result, headSha).ToJsonString();
-            await (post ?? ((r, p, j) => Sources.PostReviewAsync(r, p, j)))(repo, pr, payload).ConfigureAwait(false);
+            await (post ?? ((r, p, j) => Sources.PostReviewAsync(r, p, j)))(repo, pr, review.ToJsonString()).ConfigureAwait(false);
             await stdout.WriteLineAsync("İnceleme gönderildi.").ConfigureAwait(false);
             return 0;
         }

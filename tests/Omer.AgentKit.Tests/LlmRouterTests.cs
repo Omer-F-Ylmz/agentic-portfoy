@@ -139,3 +139,61 @@ public class LlmRouterTests
         public void Dispose() { }
     }
 }
+
+public class BudgetAccountingTests
+{
+    private sealed class Reports(UsageDetails? usage, string text) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, text)) { Usage = usage });
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            yield return new ChatResponseUpdate(ChatRole.Assistant, text);
+            if (usage is not null) yield return new ChatResponseUpdate(ChatRole.Assistant, [new UsageContent(usage)]);
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task Missing_usage_is_estimated_and_never_free()
+    {
+        var budget = new TokenBudget(100);
+        using var client = new BudgetChatClient(new Reports(null, new string('c', 400)), budget);
+        await client.GetResponseAsync(new string('q', 400));
+        Assert.InRange(budget.Used, 200, 210);
+        await Assert.ThrowsAsync<BudgetExhaustedException>(() => client.GetResponseAsync("daha"));
+    }
+
+    [Fact]
+    public async Task Negative_usage_never_gives_budget_back()
+    {
+        var budget = new TokenBudget(1000);
+        budget.Add(new UsageDetails { TotalTokenCount = 500 });
+        using var client = new BudgetChatClient(new Reports(new UsageDetails { TotalTokenCount = -400 }, "ok"), budget);
+        await client.GetResponseAsync("soru");
+        Assert.True(budget.Used > 500);
+    }
+
+    [Fact]
+    public async Task A_stream_without_usage_or_cut_short_is_counted()
+    {
+        var budget = new TokenBudget(10_000);
+        using var client = new BudgetChatClient(new Reports(null, new string('c', 400)), budget);
+        await foreach (var _ in client.GetStreamingResponseAsync(new string('q', 400))) break;
+        Assert.InRange(budget.Used, 200, 210);
+    }
+
+    [Fact]
+    public async Task Reported_stream_usage_is_counted_once()
+    {
+        var budget = new TokenBudget(10_000);
+        using var client = new BudgetChatClient(new Reports(new UsageDetails { TotalTokenCount = 42 }, new string('c', 400)), budget);
+        await foreach (var _ in client.GetStreamingResponseAsync("q")) { }
+        Assert.Equal(42, budget.Used);
+    }
+}

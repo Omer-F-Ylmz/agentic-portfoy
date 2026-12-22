@@ -1,4 +1,5 @@
 using PrReview.Core;
+using PrReview.TestGen;
 
 namespace PrReview.Cli;
 
@@ -9,8 +10,9 @@ namespace PrReview.Cli;
 public static class BuildGate
 {
     private static readonly string[] InertExtensions = [".cs", ".md", ".txt", ".sln", ".slnx"];
-    private static readonly string[] GeneratorMarkers = ["Microsoft.CodeAnalysis", "IsRoslynComponent", "OutputItemType=\"Analyzer\"", "<OutputItemType>Analyzer"];
-    private static readonly string[] CodeRunningMarkers = ["TaskFactory", "<Exec", "UsingTask"];
+    private static readonly string[] GeneratorMarkers = ["Microsoft.CodeAnalysis", "IsRoslynComponent", "OutputItemType", "<Analyzer "];
+    private static readonly string[] CodeRunningMarkers = ["TaskFactory", "<Exec", "UsingTask", "PreBuildEvent", "PostBuildEvent"];
+    private static readonly string[] BuildExtensions = [".csproj", ".props", ".targets", ".proj", ".projitems", ".tasks", ".fsproj", ".vbproj"];
 
     public static string? Check(ChangeSet change, IEnumerable<string> projects)
     {
@@ -25,29 +27,24 @@ public static class BuildGate
         }
         if (!changed.Any(p => p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))) return null;
 
-        foreach (var file in BuildFiles(change.BaseRoot, projects))
+        foreach (var (rel, text) in BuildFiles(change.BaseRoot, projects))
         {
-            var text = File.ReadAllText(file);
-            var rel = Path.GetRelativePath(change.BaseRoot, file).Replace('\\', '/');
-            if (GeneratorMarkers.Any(m => text.Contains(m, StringComparison.Ordinal))) return "analizör/kaynak üretici projesi: " + rel;
-            if (CodeRunningMarkers.Any(m => text.Contains(m, StringComparison.Ordinal))) return "derlemede kod çalıştıran hedef: " + rel;
+            if (GeneratorMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase))) return "analizör/kaynak üretici projesi: " + rel;
+            if (CodeRunningMarkers.Any(m => text.Contains(m, StringComparison.OrdinalIgnoreCase))) return "derlemede kod çalıştıran hedef: " + rel;
         }
         return null;
     }
 
-    private static IEnumerable<string> BuildFiles(string root, IEnumerable<string> projects)
+    /// <summary>
+    /// Every build file that the temporary copy will hold: the projects, all projects they reference and the files of the
+    /// folders above them. A step in a referenced project can run a tool whose source the PR changed.
+    /// </summary>
+    private static IEnumerable<(string Path, string Text)> BuildFiles(string root, IEnumerable<string> projects)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var project in projects)
-        {
-            var full = Path.GetFullPath(Path.Combine(root, project.Replace('/', Path.DirectorySeparatorChar)));
-            if (File.Exists(full) && seen.Add(full)) yield return full;
-            for (var dir = Path.GetDirectoryName(full); dir is not null && dir.StartsWith(root, StringComparison.OrdinalIgnoreCase); dir = Path.GetDirectoryName(dir))
-            {
-                foreach (var f in Directory.EnumerateFiles(dir, "Directory.Build.*").Concat(Directory.EnumerateFiles(dir, "*.targets")))
-                    if (seen.Add(f)) yield return f;
-                if (string.Equals(dir.TrimEnd(Path.DirectorySeparatorChar), root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)) break;
-            }
-        }
+            foreach (var (path, text) in ProjectSnapshot.FromDirectory(root, project).Files)
+                if (BuildExtensions.Any(e => path.EndsWith(e, StringComparison.OrdinalIgnoreCase)) && seen.Add(path))
+                    yield return (path, text);
     }
 }

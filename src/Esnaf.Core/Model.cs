@@ -84,6 +84,9 @@ public sealed class Appointment
     public DateTimeOffset EndUtc { get; set; }
     public AppointmentStatus Status { get; set; }
     public required string Code { get; set; }
+
+    /// <summary>Name given for this booking. Family members share a phone, so the customer's name is not always the visitor's.</summary>
+    public string? ContactName { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset? CancelledAtUtc { get; set; }
     public StaffMember? Staff { get; set; }

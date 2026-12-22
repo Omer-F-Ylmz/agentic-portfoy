@@ -37,7 +37,7 @@ public sealed class EsnafAgent(IChatClient chat, EsnafTools tools, EsnafSession 
         userMessage = userMessage.Length > MaxUserMessageLength ? userMessage[..MaxUserMessageLength] : userMessage;
         session.BeginTurn(userMessage);
         _history.Add(new ChatMessage(ChatRole.User, userMessage));
-        if (_history.Count > MaxHistoryMessages) _history.RemoveRange(0, _history.Count - MaxHistoryMessages);
+        TrimHistory();
 
         var messages = new List<ChatMessage> { new(ChatRole.System, SystemPrompt(businessName, time.GetUtcNow())) };
         messages.AddRange(_history);
@@ -60,6 +60,16 @@ public sealed class EsnafAgent(IChatClient chat, EsnafTools tools, EsnafSession 
         var known = tools.CitableIds();
         var invalid = replyText is null ? 0 : Citations.Extract(replyText).Count(id => !known.Contains(id));
         var text = string.IsNullOrWhiteSpace(replyText) || replyText.Trim().Length < 3 ? "Şu an yanıt veremiyorum; isterseniz talebinizi işletmeye iletebilirim." : Citations.Fix(replyText.Trim(), known);
+        text = session.ShowPending(text);
         return new AgentReply(text, called, injection, invalid);
+    }
+
+    /// <summary>Cuts whole exchanges only: a tool result whose call was cut off makes providers reject every later request.</summary>
+    private void TrimHistory()
+    {
+        if (_history.Count <= MaxHistoryMessages) return;
+        var cut = _history.Count - MaxHistoryMessages;
+        while (cut < _history.Count - 1 && _history[cut].Role != ChatRole.User) cut++;
+        _history.RemoveRange(0, cut);
     }
 }

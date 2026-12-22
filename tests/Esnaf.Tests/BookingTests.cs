@@ -272,7 +272,7 @@ public class BookingTests
     }
 
     [Fact]
-    public async Task Upcoming_lists_only_own_future_appointments()
+    public async Task A_code_opens_only_its_own_appointment()
     {
         await using var f = new BookingFixture();
         var me = await f.Customer();
@@ -280,10 +280,8 @@ public class BookingTests
         var a = await f.Book(me.Id, Tue10);
         await f.Book(me.Id, Tue10.AddDays(1));
         await f.Book(other.Id, Tue10.AddHours(4));
-        var list = await f.Booking.UpcomingForPhoneAsync(f.BusinessId, me.Phone, a.Code);
-        Assert.Equal(2, list.Count);
-        Assert.All(list, x => Assert.Equal(me.Id, x.CustomerId));
-        Assert.True(list[0].StartUtc < list[1].StartUtc);
+        Assert.Equal(a.Id, (await f.Booking.FindAsync(f.BusinessId, a.Code, me.Phone)).Id);
+        Assert.Equal(BookingError.NotFound, (await Fails(() => f.Booking.FindAsync(f.BusinessId, a.Code, other.Phone))).Error);
     }
 
     [Fact]

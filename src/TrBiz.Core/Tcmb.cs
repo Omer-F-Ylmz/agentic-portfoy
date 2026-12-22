@@ -63,21 +63,31 @@ public sealed class TcmbClient : ITcmbClient
     private readonly HttpClient _http;
     private readonly TimeProvider _time;
     private readonly TimeSpan _todayTtl;
-    private readonly ConcurrentDictionary<string, (TcmbBulletin Bulletin, DateTimeOffset Expires)> _cache = new();
+    private readonly TimeSpan _callTimeout;
+    /// <summary>A null bulletin is a remembered "no bulletin that day": without it every question about a holiday asks TCMB again for each day it walks back.</summary>
+    private readonly ConcurrentDictionary<string, (TcmbBulletin? Bulletin, DateTimeOffset Expires)> _cache = new();
+    private readonly Queue<DateTimeOffset> _recentCalls = new();
+    private readonly Lock _callGate = new();
     private readonly ConcurrentDictionary<string, Lazy<Task<TcmbBulletin?>>> _inflight = new();
     private int _networkCalls;
 
-    public TcmbClient(HttpClient http, TimeProvider? time = null, TimeSpan? todayTtl = null)
+    public TcmbClient(HttpClient http, TimeProvider? time = null, TimeSpan? todayTtl = null, TimeSpan? callTimeout = null)
     {
         _http = http;
         _time = time ?? TimeProvider.System;
         _todayTtl = todayTtl ?? TimeSpan.FromHours(1);
+        _callTimeout = callTimeout ?? TimeSpan.FromSeconds(10);
         _http.BaseAddress ??= new Uri("https://www.tcmb.gov.tr/kurlar/");
         if (_http.Timeout > TimeSpan.FromSeconds(10)) _http.Timeout = TimeSpan.FromSeconds(10);
         _http.MaxResponseContentBufferSize = MaxResponseBytes;
     }
 
     public const int MaxResponseBytes = 2_000_000;
+    public const int MaxCachedBulletins = 1000;
+
+    /// <summary>All clients together. TCMB blocks addresses that ask too often, and then nobody gets a rate.</summary>
+    public const int MaxCallsPerMinute = 60;
+    private static readonly TimeSpan MissingTtl = TimeSpan.FromHours(12);
 
     public int NetworkCalls => Volatile.Read(ref _networkCalls);
 
@@ -123,35 +133,65 @@ public sealed class TcmbClient : ITcmbClient
     private async Task<TcmbBulletin?> LoadAsync(string path, TimeSpan ttl, bool allowNotFound)
     {
         var now = _time.GetUtcNow();
-        var xml = await FetchAsync(path, allowNotFound, CancellationToken.None).ConfigureAwait(false);
-        if (xml is null) return null;
-        var bulletin = TcmbParser.Parse(xml);
-        var expires = ttl == TimeSpan.MaxValue ? DateTimeOffset.MaxValue : now + ttl;
-        if (_cache.Count > 500) _cache.Clear();
+        var xml = await FetchAsync(path, allowNotFound).ConfigureAwait(false);
+        var bulletin = xml is null ? null : TcmbParser.Parse(xml);
+        var expires = bulletin is null ? now + MissingTtl : ttl == TimeSpan.MaxValue ? DateTimeOffset.MaxValue : now + ttl;
+        if (_cache.Count >= MaxCachedBulletins)
+            foreach (var key in _cache.Keys.Take(MaxCachedBulletins / 10).ToList()) _cache.TryRemove(key, out _);
         _cache[path] = (bulletin, expires);
         return bulletin;
     }
 
-    private async Task<string?> FetchAsync(string path, bool allowNotFound, CancellationToken ct)
+    private void CountCall()
+    {
+        var now = _time.GetUtcNow();
+        lock (_callGate)
+        {
+            while (_recentCalls.TryPeek(out var first) && now - first >= TimeSpan.FromMinutes(1)) _recentCalls.Dequeue();
+            if (_recentCalls.Count >= MaxCallsPerMinute) throw new TcmbUnavailableException("TCMB'ye çok fazla istek gidiyor, bir dakika sonra tekrar deneyin.");
+            _recentCalls.Enqueue(now);
+        }
+        Interlocked.Increment(ref _networkCalls);
+    }
+
+    private static async Task<string> ReadLimitedAsync(HttpContent content, CancellationToken ct)
+    {
+        await using var stream = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var body = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+        int n;
+        while ((n = await stream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+        {
+            if (body.Length + n > MaxResponseBytes) throw new TcmbUnavailableException("TCMB yanıtı beklenenden büyük.");
+            body.Write(buffer, 0, n);
+        }
+        body.Position = 0;
+        using var reader = new StreamReader(body, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task<string?> FetchAsync(string path, bool allowNotFound)
     {
         Exception? last = null;
         for (var attempt = 1; attempt <= 2; attempt++)
         {
+            CountCall();
+            using var cts = new CancellationTokenSource(_callTimeout);
+            var ct = cts.Token;
             try
             {
-                Interlocked.Increment(ref _networkCalls);
                 using var response = await _http.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
                 if (response.StatusCode == HttpStatusCode.NotFound && allowNotFound) return null;
                 if ((int)response.StatusCode >= 500) throw new HttpRequestException($"TCMB {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
                 if (response.Content.Headers.ContentLength > MaxResponseBytes) throw new TcmbUnavailableException("TCMB yanıtı beklenenden büyük.");
-                return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                return await ReadLimitedAsync(response.Content, ct).ConfigureAwait(false);
             }
             catch (TcmbUnavailableException)
             {
                 throw;
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
             {
                 last = ex;
             }
@@ -184,18 +224,18 @@ public static class TcmbParser
 
         var root = doc.Root ?? throw new TcmbUnavailableException("TCMB yanıtı boş.");
         var dateText = (string?)root.Attribute("Tarih") ?? throw new TcmbUnavailableException("Bülten tarihi yok.");
-        var date = DateOnly.ParseExact(dateText, "dd.MM.yyyy", CultureInfo.InvariantCulture);
-        var no = (string?)root.Attribute("Bulten_No") ?? "";
+        if (!DateOnly.TryParseExact(dateText, "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) throw new TcmbUnavailableException("Bülten tarihi okunamadı.");
+        var no = Short((string?)root.Attribute("Bulten_No"), 20);
 
         var rates = new Dictionary<string, TcmbRate>(StringComparer.Ordinal);
         foreach (var c in root.Elements("Currency"))
         {
             var code = ((string?)c.Attribute("CurrencyCode") ?? (string?)c.Attribute("Kod"))?.Trim().ToUpperInvariant();
-            if (string.IsNullOrEmpty(code)) continue;
+            if (code is not { Length: 3 } || !code.All(char.IsAsciiLetterUpper)) continue;
             var unit = int.TryParse((string?)c.Element("Unit"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var u) && u > 0 ? u : 1;
             rates[code] = new TcmbRate(
                 code,
-                ((string?)c.Element("Isim"))?.Trim() ?? code,
+                Short((string?)c.Element("Isim"), 60) is { Length: > 0 } name ? name : code,
                 unit,
                 Dec(c, "ForexBuying"),
                 Dec(c, "ForexSelling"),
@@ -204,6 +244,13 @@ public static class TcmbParser
         }
         if (rates.Count == 0) throw new TcmbUnavailableException("TCMB bülteninde kur yok.");
         return new TcmbBulletin(date, no, rates);
+    }
+
+    /// <summary>These texts end up in a model's context; TCMB needs a few words, not a paragraph.</summary>
+    private static string Short(string? s, int max)
+    {
+        var t = new string((s ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        return t.Length > max ? t[..max] : t;
     }
 
     private static decimal? Dec(XElement e, string name) =>
@@ -228,6 +275,8 @@ public static class CurrencyConverter
     {
         if (code is "TRY" or "TL") return 1m;
         var rate = b.Get(code);
-        return rate.PerUnit(kind) ?? rate.PerUnit(RateKind.ForexBuying) ?? throw new RateUnavailableException($"{code} için {kind} kuru yayımlanmamış.");
+        return rate.PerUnit(kind) ?? throw new RateUnavailableException(kind is RateKind.BanknoteBuying or RateKind.BanknoteSelling
+            ? $"TCMB {code} için efektif kur yayımlamıyor; döviz kuru için rateKind değerini forex_buying ya da forex_selling yapın."
+            : $"TCMB {code} için bu kur türünü yayımlamamış.");
     }
 }

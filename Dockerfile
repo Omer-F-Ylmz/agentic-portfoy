@@ -8,7 +8,8 @@ RUN dotnet restore src/TrBiz.Mcp/TrBiz.Mcp.csproj
 COPY src/ src/
 RUN dotnet publish src/TrBiz.Mcp/TrBiz.Mcp.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
+# "extra" carries ICU and time zone data. Without them tr-TR number formats and Europe/Istanbul do not exist and every money tool fails.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080 \

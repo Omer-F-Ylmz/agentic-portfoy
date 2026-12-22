@@ -276,6 +276,37 @@ public class McpSecurityTests
     }
 
     [Fact]
+    public async Task Guessing_the_api_key_hits_the_rate_limit()
+    {
+        await using var factory = new TrBizFactory { ApiKey = TestKey, RateLimit = 3 };
+        var http = factory.CreateClient();
+        var codes = new List<HttpStatusCode>();
+        for (var i = 0; i < 10; i++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent("{}") };
+            req.Headers.Add("X-Api-Key", "tahmin-" + i);
+            codes.Add((await http.SendAsync(req)).StatusCode);
+        }
+        Assert.Contains(HttpStatusCode.Unauthorized, codes);
+        Assert.Equal(HttpStatusCode.TooManyRequests, codes[^1]);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example", true)]
+    [InlineData("http://rebind.evil.example:8080", true)]
+    [InlineData("null", true)]
+    [InlineData("http://localhost:6274", false)]
+    [InlineData("http://127.0.0.1:3000", false)]
+    public async Task Pages_from_other_sites_cannot_drive_the_server(string origin, bool refused)
+    {
+        await using var factory = new TrBizFactory();
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json") };
+        req.Headers.TryAddWithoutValidation("Origin", origin);
+        var res = await factory.CreateClient().SendAsync(req);
+        Assert.Equal(refused, res.StatusCode == HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Unknown_host_header_is_rejected()
     {
         await using var factory = new TrBizFactory();

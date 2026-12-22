@@ -29,7 +29,7 @@ public sealed record ChangeSet(
     public static ChangeSet FromPatch(string baseRoot, string patch, string? title = null, string? description = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(baseRoot);
-        var root = Path.GetFullPath(baseRoot);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(baseRoot));
         var files = UnifiedDiffParser.Parse(patch);
         var heads = new Dictionary<string, string>(StringComparer.Ordinal);
         var removed = new List<string>();
@@ -102,7 +102,7 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
         if (mode == AnalyzerMode.Build && projects.Count > 0)
             analyzer = await BuildAnalyzersAsync(change, index, projects, warnings, ct).ConfigureAwait(false);
         else if (mode != AnalyzerMode.None)
-            analyzer = await InProcessAnalyzersAsync(change, index, head, ct).ConfigureAwait(false);
+            analyzer = await InProcessAnalyzersAsync(change, index, head, _o.SourceScope, ct).ConfigureAwait(false);
         analyzerWatch.Stop();
 
         var review = await new ReviewAgent(model, _o.Review).ReviewAsync(
@@ -177,15 +177,12 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
             baseDiags, p => Lines(null, change.BaseRoot, p, []));
     }
 
-    private static async Task<IReadOnlyList<Finding>> InProcessAnalyzersAsync(ChangeSet change, DiffIndex index, CodeContext head, CancellationToken ct)
+    private static async Task<IReadOnlyList<Finding>> InProcessAnalyzersAsync(ChangeSet change, DiffIndex index, CodeContext head, string? scope, CancellationToken ct)
     {
         var changed = change.Files.Where(f => f.NewPath is not null).Select(f => DiffIndex.Normalize(f.NewPath!)).ToList();
         var headDiags = await CompilerDiagnostics.CollectAsync(head, changed, ct).ConfigureAwait(false);
         var oldPaths = change.Files.Where(f => f.OldPath is not null).Select(f => DiffIndex.Normalize(f.OldPath!)).ToList();
-        using var baseCtx = CodeContext.FromSources(oldPaths
-            .Select(p => (Path: p, Full: Path.Combine(change.BaseRoot, p.Replace('/', Path.DirectorySeparatorChar))))
-            .Where(x => File.Exists(x.Full))
-            .Select(x => (x.Path, File.ReadAllText(x.Full))));
+        using var baseCtx = CodeContext.FromDirectory(change.BaseRoot, prefix: scope);
         var baseDiags = await CompilerDiagnostics.CollectAsync(baseCtx, oldPaths, ct).ConfigureAwait(false);
         return DiagnosticMapper.ToFindings(headDiags, index, p => Lines(change.HeadFiles, change.BaseRoot, p, change.RemovedFiles),
             baseDiags, p => Lines(null, change.BaseRoot, p, []));

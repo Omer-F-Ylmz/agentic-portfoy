@@ -48,7 +48,7 @@ public sealed record BatchSummary(int Read, int Skipped, int Audited, int Failed
 /// Audits a JSONL list of businesses and writes results.jsonl plus a Markdown review queue. Restartable: businesses that
 /// already have a line in results.jsonl are skipped. Sends nothing.
 /// </summary>
-public sealed partial class BatchRunner(BatchOptions options, PoliteFetcher fetcher, IPageRenderer? renderer, IChatClient? chat, TextWriter log)
+public sealed class BatchRunner(BatchOptions options, PoliteFetcher fetcher, IPageRenderer? renderer, IChatClient? chat, TextWriter log)
 {
     public const string ResultsFile = "results.jsonl";
     public const string QueueFile = "kuyruk.md";
@@ -82,11 +82,19 @@ public sealed partial class BatchRunner(BatchOptions options, PoliteFetcher fetc
             await gate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
-                var record = await ProcessAsync(business, suppression, auditor, agent, ct).ConfigureAwait(false);
+                ResultRecord record;
+                try
+                {
+                    record = await ProcessAsync(business, suppression, auditor, agent, ct).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    record = ResultRecord.Empty(business, "hata", ex.GetType().Name + ": " + Trim(ex.Message));
+                }
                 counters.AddOrUpdate(record.Status, 1, (_, n) => n + 1);
                 counters.AddOrUpdate("drafts", record.Drafts.Count, (_, n) => n + record.Drafts.Count);
                 Append(resultsPath, record);
-                log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{record.Id}: {record.Status}{(record.Detail is null ? "" : " (" + record.Detail + ")")}, {record.Drafts.Count} taslak"));
+                log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Plain(record.Id)}: {record.Status}{(record.Detail is null ? "" : " (" + Plain(record.Detail) + ")")}, {record.Drafts.Count} taslak"));
             }
             finally
             {
@@ -98,7 +106,7 @@ public sealed partial class BatchRunner(BatchOptions options, PoliteFetcher fetc
         var all = ReadResults(resultsPath);
         WriteQueue(Path.Combine(options.OutputDir, QueueFile), all);
         var cells = all.Where(r => r.Status == "denetlendi").SelectMany(r => r.Findings).ToList();
-        return new BatchSummary(items.Count, items.Count - todo.Count, counters.GetValueOrDefault("denetlendi"), counters.GetValueOrDefault("getirilemedi"),
+        return new BatchSummary(items.Count, items.Count - todo.Count, counters.GetValueOrDefault("denetlendi"), counters.GetValueOrDefault("getirilemedi") + counters.GetValueOrDefault("hata"),
             counters.GetValueOrDefault("drafts"), invalid, counters.GetValueOrDefault("ret listesinde"),
             cells.Count(f => f.Presence == Presence.Absent && f.Claimable), cells.Count(f => f.Presence == Presence.Unknown), cells.Count);
     }
@@ -107,17 +115,27 @@ public sealed partial class BatchRunner(BatchOptions options, PoliteFetcher fetc
     {
         if (suppression.Contains(business)) return ResultRecord.Empty(business, "ret listesinde");
         if (string.IsNullOrWhiteSpace(business.Website)) return ResultRecord.Empty(business, "site yok");
-        var home = await fetcher.FetchAsync(business.Website, ct).ConfigureAwait(false);
+        var home = await FetchHomeAsync(business.Website, ct).ConfigureAwait(false);
         if (!home.Ok) return ResultRecord.Empty(business, "getirilemedi", home.Failure + (home.Detail is null ? "" : ": " + Trim(home.Detail)));
 
         var pages = new List<HtmlPage> { HtmlPage.Parse(home.Page!) };
-        foreach (var url in InnerLinks(pages[0]).Take(options.MaxInnerPages))
+        var unread = new Dictionary<string, string>(StringComparer.Ordinal);
+        var links = InnerLinks(pages[0]).ToList();
+        var read = new HashSet<int>();
+        for (var i = 0; i < links.Count; i++)
         {
-            var inner = await fetcher.FetchAsync(url, ct).ConfigureAwait(false);
-            if (inner.Page is not null && inner.Page.Status is >= 200 and < 300) pages.Add(HtmlPage.Parse(inner.Page));
+            var kind = Rank(links[i]);
+            var inner = i < options.MaxInnerPages ? await fetcher.FetchAsync(links[i], ct).ConfigureAwait(false) : null;
+            if (inner?.Page is { Status: >= 200 and < 300 } page)
+            {
+                pages.Add(HtmlPage.Parse(page));
+                read.Add(kind);
+            }
+            else if (inner is null ? !read.Contains(kind) : inner.Page?.Status is not (404 or 410))
+                foreach (var id in InnerKinds[kind].Answers) unread.TryAdd(id, $"iç sayfa {(inner is null ? "sınır dışında kaldı" : "alınamadı")}: {Trim(links[i].AbsolutePath, 80)}");
         }
 
-        var audit = await auditor.AuditAsync(business, pages, options.CurrentYear, ct).ConfigureAwait(false);
+        var audit = await auditor.AuditAsync(business, pages, options.CurrentYear, unread, ct).ConfigureAwait(false);
         var drafts = new List<DraftRecord>();
         string? skipped = null;
         var signals = new List<string>();
@@ -136,20 +154,57 @@ public sealed partial class BatchRunner(BatchOptions options, PoliteFetcher fetc
             audit.Report.Maintenance, audit.Rendered, audit.RenderFailure, pages.Count, findings, drafts, skipped, [.. signals.Distinct(StringComparer.Ordinal)], DateTimeOffset.UtcNow);
     }
 
-    /// <summary>Same-site links whose path looks like a contact, menu, booking or about page.</summary>
+    /// <summary>
+    /// The home page as a visitor would get it. Listings often carry an old http:// address or none at all: when the secure
+    /// address works, "no HTTPS" would be a false claim, and when only http works, giving up would skip a real site.
+    /// </summary>
+    internal async Task<FetchResult> FetchHomeAsync(string website, CancellationToken ct)
+    {
+        var home = await fetcher.FetchAsync(website, ct).ConfigureAwait(false);
+        if (home.Ok && home.Page!.FinalUrl.Scheme == Uri.UriSchemeHttp && home.Page.FinalUrl.IsDefaultPort)
+        {
+            var secure = await fetcher.FetchAsync(new UriBuilder(home.Page.FinalUrl) { Scheme = Uri.UriSchemeHttps, Port = 443 }.Uri, ct).ConfigureAwait(false);
+            return secure.Ok && secure.Page!.FinalUrl.Scheme == Uri.UriSchemeHttps ? secure : home;
+        }
+        if (!home.Ok && !website.Contains("://", StringComparison.Ordinal) && home.Failure is FetchFailure.ConnectFailure or FetchFailure.TlsFailure)
+        {
+            var plain = await fetcher.FetchAsync("http://" + website.Trim(), ct).ConfigureAwait(false);
+            if (plain.Ok) return plain;
+        }
+        return home;
+    }
+
+    /// <summary>What a page is expected to answer, most useful first. Only the first few pages are read, so contact comes before "about us".</summary>
+    private static readonly (Regex Path, string[] Answers)[] InnerKinds =
+    [
+        (Kind("iletisim|contact|bize-?ulas|ulasim"), ["contact", "whatsapp", "social", "booking"]),
+        (Kind("randevu|rezervasyon|booking"), ["booking"]),
+        (Kind("menu"), ["menu-catalog"]),
+        (Kind("shop|magaza|urunler"), ["ecommerce", "menu-catalog"]),
+        (Kind("fiyat|hizmet"), []),
+        (Kind("hakkimizda|about"), []),
+    ];
+
+    private static Regex Kind(string pattern) => new(pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+
+    private static int Rank(Uri u)
+    {
+        var path = Sectors.Fold(Uri.UnescapeDataString(u.AbsolutePath));
+        return Array.FindIndex(InnerKinds, k => k.Path.IsMatch(path));
+    }
+
+    /// <summary>Same-site links whose path looks like a contact, menu, booking or about page, contact pages first.</summary>
     internal static IEnumerable<Uri> InnerLinks(HtmlPage home)
     {
         var host = SuppressionList.NormalizeHost(home.Snapshot.FinalUrl.ToString());
         return home.Links.Select(l => l.Url)
             .Where(u => (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps) && SuppressionList.NormalizeHost(u.ToString()) == host)
-            .Where(u => InnerPath().IsMatch(Sectors.Fold(Uri.UnescapeDataString(u.AbsolutePath))))
+            .Where(u => Rank(u) >= 0)
             .Select(u => new Uri(u.GetLeftPart(UriPartial.Path)))
             .Where(u => u.AbsolutePath.TrimEnd('/') != home.Snapshot.FinalUrl.AbsolutePath.TrimEnd('/'))
-            .Distinct();
+            .Distinct()
+            .OrderBy(Rank);
     }
-
-    [GeneratedRegex(@"iletisim|contact|bize-?ulas|ulasim|menu|randevu|rezervasyon|booking|hakkimizda|about|hizmet|fiyat|urunler|shop|magaza", RegexOptions.CultureInvariant)]
-    private static partial Regex InnerPath();
 
     private static (List<Business> Items, int Invalid) ReadInput(string path)
     {
@@ -239,7 +294,10 @@ public sealed partial class BatchRunner(BatchOptions options, PoliteFetcher fetc
         File.WriteAllText(path, sb.ToString(), NoBom);
     }
 
-    private static string Md(string s) => Regex.Replace(s.Replace("\r", " ", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal), @"[<>\[\]`*_#|]", m => "\\" + m.Value, RegexOptions.None, TimeSpan.FromMilliseconds(200));
+    private static string Md(string s) => Regex.Replace(Plain(s), @"[\\<>\[\]`*_#|~&!]", m => "\\" + m.Value, RegexOptions.None, TimeSpan.FromMilliseconds(200));
+
+    /// <summary>Control characters from a site or a map listing could move the cursor or recolour the operator's terminal.</summary>
+    private static string Plain(string s) => new(s.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 
     private static string Trim(string s, int max = 300) => s.Length > max ? s[..max] : s;
 }

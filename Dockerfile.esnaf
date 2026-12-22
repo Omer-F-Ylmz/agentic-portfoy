@@ -14,7 +14,8 @@ ENV ASPNETCORE_URLS=http://+:8080 \
     ESNAF_DB=/app/data/esnaf.db \
     ESNAF_KNOWLEDGE_DB=/app/data/knowledge.db \
     ESNAF_SEED_DOCS=/app/demo-docs \
-    ESNAF_MODEL_DIR=/app/data/models
+    ESNAF_MODEL_DIR=/app/data/models \
+    ESNAF_KEYS_DIR=/app/data/keys
 USER $APP_UID
 EXPOSE 8080
 VOLUME ["/app/data"]

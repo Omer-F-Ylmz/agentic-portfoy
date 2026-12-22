@@ -11,6 +11,7 @@ public enum BookingError
     NotAvailable,
     SlotTaken,
     TooLateToChange,
+    TooManyBookings,
     InvalidInput
 }
 
@@ -42,12 +43,15 @@ public static partial class TrPhone
     private static partial Regex NonDigits();
 }
 
-public sealed record BookingRequest(int BusinessId, int ServiceId, int StaffId, DateTimeOffset StartUtc, int CustomerId);
+public sealed record BookingRequest(int BusinessId, int ServiceId, int StaffId, DateTimeOffset StartUtc, int CustomerId, string? ContactName = null);
 
 public sealed class BookingService(Func<EsnafDb> dbFactory, TimeProvider time)
 {
     public const string KvkkTextVersion = "2026-12";
     public const int MaxNameLength = 80;
+
+    /// <summary>Phones are not verified, so without a cap one visitor could fill the calendar with made-up bookings.</summary>
+    public const int MaxActivePerCustomer = 3;
 
     public async Task<Customer> UpsertCustomerAsync(int businessId, string name, string phone, bool kvkkConsent, CancellationToken ct = default)
     {
@@ -71,7 +75,7 @@ public sealed class BookingService(Func<EsnafDb> dbFactory, TimeProvider time)
         return c;
     }
 
-    public async Task<IReadOnlyList<Slot>> FindSlotsAsync(int businessId, int serviceId, DateOnly from, DateOnly to, int? staffId = null, int max = 10, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Slot>> FindSlotsAsync(int businessId, int serviceId, DateOnly from, DateOnly to, int? staffId = null, int max = 10, CancellationToken ct = default, TimeOnly? after = null, TimeOnly? before = null)
     {
         await using var db = dbFactory();
         var (business, service, staff) = await LoadAsync(db, businessId, serviceId, staffId, ct);
@@ -80,7 +84,7 @@ public sealed class BookingService(Func<EsnafDb> dbFactory, TimeProvider time)
         var lo = Day(from, rules).AddDays(-1);
         var hi = Day(to, rules).AddDays(2);
         var busy = await BusyAsync(db, staff.Select(s => s.StaffId).ToArray(), lo, hi, null, ct);
-        return SlotEngine.Find(rules, service.DurationMinutes, staff, busy, now, from, to, max);
+        return SlotEngine.Find(rules, service.DurationMinutes, staff, busy, now, from, to, max, after, before);
     }
 
     public async Task<Appointment> BookAsync(BookingRequest r, CancellationToken ct = default)
@@ -92,8 +96,13 @@ public sealed class BookingService(Func<EsnafDb> dbFactory, TimeProvider time)
             ?? throw new BookingException(BookingError.NotFound, "Müşteri bulunamadı.");
         if (customer.KvkkConsentAtUtc is null)
             throw new BookingException(BookingError.NoConsent, "Randevu için kişisel verilerin işlenmesine onay gerekli.");
+        var now = time.GetUtcNow();
+        var active = await db.Appointments.CountAsync(a => a.CustomerId == customer.Id && a.Status == AppointmentStatus.Booked && a.StartUtc > now, ct);
+        if (active >= MaxActivePerCustomer)
+            throw new BookingException(BookingError.TooManyBookings, $"Bir telefonla en fazla {MaxActivePerCustomer} aktif randevu alınabilir; daha fazlası için işletmeyi arayın.");
         var appt = await PlaceAsync(db, business, service, staff[0], r.StartUtc, null, ct);
         appt.CustomerId = customer.Id;
+        appt.ContactName = r.ContactName is { Length: > 0 } n ? n.Trim()[..Math.Min(n.Trim().Length, MaxNameLength)] : customer.Name;
         appt.Code = await NewCodeAsync(db, r.BusinessId, ct);
         db.Appointments.Add(appt);
         await db.SaveChangesAsync(ct);
@@ -105,17 +114,6 @@ public sealed class BookingService(Func<EsnafDb> dbFactory, TimeProvider time)
     {
         await using var db = dbFactory();
         return await FindTrackedAsync(db, businessId, code, phone, ct);
-    }
-
-    public async Task<IReadOnlyList<Appointment>> UpcomingForPhoneAsync(int businessId, string phone, string code, CancellationToken ct = default)
-    {
-        await using var db = dbFactory();
-        var verified = await FindTrackedAsync(db, businessId, code, phone, ct);
-        var now = time.GetUtcNow();
-        var list = await db.Appointments.AsNoTracking().Include(a => a.Service).Include(a => a.Staff)
-            .Where(a => a.BusinessId == businessId && a.CustomerId == verified.CustomerId && a.Status == AppointmentStatus.Booked && a.StartUtc >= now)
-            .ToListAsync(ct);
-        return list.OrderBy(a => a.StartUtc).ToList();
     }
 
     public async Task<Appointment> CancelAsync(int businessId, string code, string phone, CancellationToken ct = default)
