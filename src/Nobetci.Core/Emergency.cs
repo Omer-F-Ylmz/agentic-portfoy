@@ -14,7 +14,8 @@ public static partial class TrFold
     {
         if (string.IsNullOrEmpty(text)) return "";
         var sb = new System.Text.StringBuilder(text.Length);
-        foreach (var c in text.Normalize(System.Text.NormalizationForm.FormKC))
+        // The browser demo has no table for the compatibility forms; there, full-width letters stay as they are.
+        foreach (var c in text.Normalize(OperatingSystem.IsBrowser() ? System.Text.NormalizationForm.FormC : System.Text.NormalizationForm.FormKC))
         {
             var category = char.GetUnicodeCategory(c);
             if (category is System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.NonSpacingMark) continue;

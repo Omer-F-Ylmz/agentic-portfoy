@@ -18,14 +18,21 @@
         <p>Yönetim inceleyip bir iş emri açacak.</p>
         <p>Şu anda birinin canı tehlikedeyse beklemeyin: 112. Gaz kokusu varsa 187.</p>
     }
-    <p>Durumu bu takip koduyla görebilirsiniz: <strong class="code">@done.TrackingCode</strong></p>
+    <div class="keytag">
+        <p>Takip kodunuz</p>
+        <strong class="code">@done.TrackingCode</strong>
+        <p>Bu kodu saklayın; bildirimin durumunu yalnız bununla görebilirsiniz.</p>
+    </div>
     <p><a href="/takip">Bildirimin durumuna bak</a></p>
 }
 else
 {
     <h1>Yönetime haber verin</h1>
-    <p class="note"><strong>Can tehlikesi varsa önce 112'yi, gaz kokusunda 187'yi arayın.</strong> Bu form onların yerini tutmaz.</p>
-    <p>Arıza, istek ya da şikâyetinizi yazın; size bir takip kodu verilir.</p>
+    <ul class="calls">
+        <li><a href="tel:112"><b aria-hidden="true">112</b> Can tehlikesi varsa önce 112'yi arayın</a></li>
+        <li><a href="tel:187"><b aria-hidden="true">187</b> Gaz kokusunda 187'yi arayın</a></li>
+    </ul>
+    <p>Arıza, istek ya da şikâyetinizi yazın; size bir takip kodu verilir. Bu form acil hatların yerini tutmaz.</p>
     @if (Model.Error is not null)
     {
         <p class="note bad" role="alert">@Model.Error</p>

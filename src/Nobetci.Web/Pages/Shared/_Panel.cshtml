@@ -13,9 +13,9 @@
     <link rel="stylesheet" href="/site.css" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 </head>
-<body>
+<body class="@(User.Identity?.IsAuthenticated == true ? "panel" : "gate")">
     <a class="skip" href="#icerik">İçeriğe geç</a>
-    <header class="bar">
+    <header class="lobby">
         <a class="plate" href="/panel">@Site.Name</a>
         @if (User.Identity?.IsAuthenticated == true)
         {
@@ -31,7 +31,7 @@
             </nav>
             <form method="post" action="/panel/cikis">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="plain">@User.Identity.Name, çıkış yap</button>
+                <button type="submit" class="plain" aria-label="@User.Identity.Name, çıkış yap">Çıkış (@User.Identity.Name)</button>
             </form>
         }
     </header>

@@ -50,7 +50,7 @@
     {
         <form method="post" asp-page-handler="Codes" class="actions"><button type="submit" class="second">Kodu olmayan dairelere kod üret</button></form>
     }
-    <div class="scroll">
+    <div class="scroll" role="group" aria-label="Tablo" tabindex="0">
         <table>
             <thead><tr><th>Daire</th><th>Kat</th><th>Kişiler</th><th>Erişim kodu</th></tr></thead>
             <tbody>
@@ -133,7 +133,7 @@
 <h2>Ustalar</h2>
 @if (Model.Vendors.Count > 0)
 {
-    <div class="scroll">
+    <div class="scroll" role="group" aria-label="Tablo" tabindex="0">
         <table>
             <thead><tr><th>Usta ya da firma</th><th>Konu</th><th>Durum</th></tr></thead>
             <tbody>

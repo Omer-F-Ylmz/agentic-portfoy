@@ -11,13 +11,16 @@
 </head>
 <body class="public">
     <a class="skip" href="#icerik">İçeriğe geç</a>
-    <header class="door"><p class="plate big">@Site.Name</p></header>
+    <header class="door">
+        <img src="/kapi.svg" alt="" width="420" height="900" />
+        <p class="plate big">@Site.Name</p>
+    </header>
     <main id="icerik">
         @RenderBody()
+        <footer class="foot">
+            <p>Acil durumda 112. Gaz kokusunda 187.</p>
+            <p><a href="/aydinlatma">Kişisel verileriniz</a> <a href="/panel">Yönetim girişi</a></p>
+        </footer>
     </main>
-    <footer class="foot">
-        <p>Acil durumda 112. Gaz kokusunda 187.</p>
-        <p><a href="/aydinlatma">Kişisel verileriniz</a></p>
-    </footer>
 </body>
 </html>

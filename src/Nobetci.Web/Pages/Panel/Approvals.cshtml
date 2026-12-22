@@ -15,7 +15,7 @@
 {
     <p>Bekleyen öneri yok. Nöbetçi her sabah 07:00'den sonra bir tur atar.</p>
 }
-@foreach (var v in Model.Pending)
+@foreach (var v in Model.Pending.OrderByDescending(v => !Model.CanEdit && v.Need!.NeedsAuditor))
 {
     <article class="proposal">
         <h2>@v.Title</h2>
@@ -30,10 +30,21 @@
             <dt>Öneren</dt>
             <dd>@ApprovalsModel.Who(v.Proposal.CreatedBy), @ApprovalsModel.Day(v.Proposal.CreatedAtUtc)</dd>
             <dt>Gereken onay</dt>
-            <dd>@v.Need!.Why@(v.Proposal.Approvals.Count > 0 ? ". Onaylayan: " + string.Join(", ", v.Proposal.Approvals.Select(a => a.UserName)) : "")</dd>
+            <dd>@v.Need!.Why</dd>
         </dl>
+        <ol class="signs" aria-label="Onaylar">
+            @for (var i = 0; i < Math.Max(v.Need.People, v.Proposal.Approvals.Count); i++)
+            {
+                var signed = v.Proposal.Approvals.ElementAtOrDefault(i);
+                <li>@if (signed is not null) { <span class="stamp">@signed.UserName onayladı</span> } else { <span class="empty">@(i == 0 && v.Proposal.Approvals.Count == 0 ? "Onay bekliyor" : v.Need.NeedsAuditor ? "İkinci onay bekleniyor" : "Onay bekliyor")</span> }</li>
+            }
+        </ol>
         <div class="actions">
-            @if (v.MineGiven)
+            @if (!Model.CanEdit && !v.Need.NeedsAuditor)
+            {
+                <p>Bu öneriye yönetici karar verir.</p>
+            }
+            else if (v.MineGiven)
             {
                 <p>Siz onayladınız; diğer onay bekleniyor.</p>
             }
@@ -45,10 +56,13 @@
                     <button type="submit">Onayla</button>
                 </form>
             }
-            <form method="post" asp-page-handler="Reject">
-                <input type="hidden" name="proposalId" value="@v.Proposal.Id" />
-                <button type="submit" class="plain">Reddet</button>
-            </form>
+            @if (Model.CanEdit || v.Need.NeedsAuditor)
+            {
+                <form method="post" asp-page-handler="Reject">
+                    <input type="hidden" name="proposalId" value="@v.Proposal.Id" />
+                    <button type="submit" class="plain">Reddet</button>
+                </form>
+            }
         </div>
         <p class="hint">İçerik özeti: <span class="code small">@v.Proposal.ContentHash[..16]</span></p>
     </article>
@@ -83,7 +97,7 @@
 @if (Model.Closed.Count > 0)
 {
     <h2>Son kapananlar</h2>
-    <div class="scroll">
+    <div class="scroll" role="group" aria-label="Tablo" tabindex="0">
         <table>
             <thead><tr><th>Öneri</th><th>Sonuç</th><th>Onaylayan</th><th>Tarih</th></tr></thead>
             <tbody>

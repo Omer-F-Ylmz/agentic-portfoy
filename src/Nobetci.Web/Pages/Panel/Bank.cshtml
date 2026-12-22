@@ -35,7 +35,7 @@ else
             }
         </datalist>
     }
-    <div class="scroll">
+    <div class="scroll" role="group" aria-label="Tablo" tabindex="0">
         <table>
             <thead><tr><th>Tarih</th><th class="num">Tutar</th><th>Gönderen ve açıklama</th><th>Neden belli değil</th><th>Karar</th></tr></thead>
             <tbody>
@@ -75,7 +75,7 @@ else
 @if (Model.Decided.Count > 0)
 {
     <h2>Karara bağlananlar</h2>
-    <div class="scroll">
+    <div class="scroll" role="group" aria-label="Tablo" tabindex="0">
         <table>
             <thead><tr><th>Tarih</th><th class="num">Tutar</th><th>Gönderen ve açıklama</th><th>Daire</th><th>Dayanak</th><th></th></tr></thead>
             <tbody>

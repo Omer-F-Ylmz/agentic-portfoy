@@ -13,7 +13,7 @@
     </section>
 }
 <div class="split">
-    <section aria-label="Daireler">
+    <section class="scene" aria-label="Daireler">
         <div class="street">
         @if (Model.Blocks.Count == 0)
         {
@@ -32,7 +32,7 @@
                         }
                     </ul>
                 }
-                <div class="entrance" aria-hidden="true"></div>
+                <div class="ground" aria-hidden="true"><span class="entrance"></span></div>
             </div>
         }
         </div>
@@ -45,11 +45,11 @@
     </section>
     <section class="todo">
         <h2>Bugün sizden beklenen</h2>
-        @if (calm)
-        {
-            <p>Bekleyen bir şey yok.</p>
-        }
-        <ul class="plain-list">
+        <ul class="pins">
+            @if (calm)
+            {
+                <li>Bekleyen bir şey yok.</li>
+            }
             @if (Model.Waiting > 0)
             {
                 <li><a href="/panel/onaylar"><strong>@Model.Waiting</strong> öneri onay bekliyor</a></li>
@@ -68,11 +68,10 @@
             }
         </ul>
         <h2>Bu ay</h2>
-        <dl class="facts">
-            <dt>Harcama</dt>
-            <dd>@Model.Spent<br /><span class="hint">bütçe @Model.Budget</span></dd>
-            <dt>Gecikmiş aidat</dt>
-            <dd>@Model.LateTotal<br /><span class="hint">@Model.LateUnits daire</span></dd>
+        <dl class="slip">
+            <dt>Harcama</dt><dd>@Model.Spent</dd>
+            <dt>Bütçe</dt><dd>@Model.Budget</dd>
+            <dt>Gecikmiş aidat, @Model.LateUnits daire</dt><dd>@Model.LateTotal</dd>
         </dl>
     </section>
 </div>

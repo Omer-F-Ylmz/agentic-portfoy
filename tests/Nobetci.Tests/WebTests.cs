@@ -55,7 +55,23 @@ public sealed class WebHost : IAsyncDisposable
                 s.AddSingleton<IStartupFilter, TestAddress>();
             });
         });
-        _ = _app.Services;
+        try
+        {
+            _ = _app.Services;
+        }
+        catch
+        {
+            _app.Dispose();
+            CleanUp();
+            throw;
+        }
+    }
+
+    private void CleanUp()
+    {
+        if (_keepDir) return;
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_dir, true);
     }
 
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 21, 8, 0, 0, TimeSpan.Zero));
@@ -90,9 +106,7 @@ public sealed class WebHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _app.DisposeAsync();
-        if (_keepDir) return;
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_dir, true);
+        CleanUp();
     }
 
     private sealed class TestAddress : IStartupFilter

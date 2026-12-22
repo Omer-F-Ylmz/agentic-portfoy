@@ -7,8 +7,9 @@ namespace Nobetci.Core;
 /// <summary>PBKDF2 for panel passwords and flat access codes.</summary>
 public static class SecretHash
 {
-    public const int Iterations = 210_000;
-    private const string Dummy = "pbkdf2$210000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    /// <summary>In the browser demo the only person who could steal the hash is the one who chose the password.</summary>
+    public static int Iterations { get; } = OperatingSystem.IsBrowser() ? 500 : 210_000;
+    private static readonly string Dummy = $"pbkdf2${Iterations}$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
     public static string Create(string secret)
     {
@@ -35,7 +36,7 @@ public static class SecretHash
         iterations = 0;
         salt = hash = [];
         var parts = (stored ?? "").Split('$');
-        if (parts.Length != 4 || parts[0] != "pbkdf2" || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out iterations) || iterations is < 100_000 or > 5_000_000) return false;
+        if (parts.Length != 4 || parts[0] != "pbkdf2" || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out iterations) || iterations > 5_000_000 || iterations < Math.Min(Iterations, 100_000)) return false;
         try
         {
             salt = Convert.FromBase64String(parts[2]);
