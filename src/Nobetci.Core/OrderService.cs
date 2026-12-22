@@ -220,7 +220,7 @@ public sealed class OrderService(NobetciStore store)
 
     public static bool IsRuleTitle(string title) => Enum.GetValues<EmergencyKind>().Any(k => EmergencyTitle(k) == title);
 
-    private static string EmergencyTitle(EmergencyKind k) => k switch
+    internal static string EmergencyTitle(EmergencyKind k) => k switch
     {
         EmergencyKind.Gas => "ACİL: gaz kokusu ya da kaçağı", EmergencyKind.Fire => "ACİL: yangın ya da duman", EmergencyKind.TrappedInElevator => "ACİL: asansörde kalan var",
         EmergencyKind.Flood => "ACİL: su baskını ya da patlak boru", EmergencyKind.Electric => "ACİL: elektrik tehlikesi", EmergencyKind.Structure => "ACİL: yapısal tehlike",
@@ -262,6 +262,69 @@ public static class Labels
 
     /// <summary>What an entry of the audit trail says to a reader. The entry itself and the download keep the code.</summary>
     public static string OfAction(string action) => Actions.GetValueOrDefault(action, action);
+
+    private static readonly Dictionary<string, string> Fields = new(StringComparer.Ordinal)
+    {
+        ["message"] = "bildirim", ["messages"] = "bildirim", ["unit"] = "daire", ["units"] = "daire", ["emergency"] = "acil", ["order"] = "iş", ["into"] = "eklendiği iş", ["category"] = "konu", ["priority"] = "öncelik",
+        ["by"] = "karar veren", ["from"] = "önce", ["to"] = "sonra", ["before"] = "önce", ["after"] = "sonra", ["state"] = "durum", ["quote"] = "teklif", ["vendor"] = "usta", ["kurus"] = "tutar",
+        ["proposal"] = "öneri", ["kind"] = "tür", ["hash"] = "özet", ["role"] = "görev", ["period"] = "dönem", ["duedate"] = "son ödeme", ["payment"] = "ödeme", ["date"] = "tarih", ["transaction"] = "hareket", ["transactions"] = "hareket",
+        ["added"] = "yeni", ["there"] = "zaten vardı", ["matched"] = "eşleşen", ["suggested"] = "öneri", ["source"] = "metin", ["site"] = "site", ["fee"] = "aylık tazminat", ["limit"] = "tek onay sınırı", ["budget"] = "aylık bütçe",
+        ["block"] = "blok", ["resident"] = "kişi", ["active"] = "kullanımda",
+    };
+
+    /// <summary>The data of an entry in words. What is hashed and what is downloaded stays as it was written.</summary>
+    /// <param name="name">What a record is called ("unit" 14 is flat B-4), or null when it has no name.</param>
+    public static string OfDetails(string json, Func<string, int, string?>? name = null)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return Told(doc.RootElement, name);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return json;
+        }
+    }
+
+    private static string Told(System.Text.Json.JsonElement data, Func<string, int, string?>? name) => data.ValueKind != System.Text.Json.JsonValueKind.Object ? data.ToString() : string.Join(", ", data.EnumerateObject()
+        .Where(p => p.Value.ValueKind != System.Text.Json.JsonValueKind.Null).Select(p => (Key: p.Name.ToLowerInvariant(), p.Value)).Select(p => $"{Fields.GetValueOrDefault(p.Key, p.Key)}: {Told(p.Key, p.Value, name)}"));
+
+    private static string Told(string key, System.Text.Json.JsonElement value, Func<string, int, string?>? name) => value.ValueKind switch
+    {
+        System.Text.Json.JsonValueKind.Object => "(" + Told(value, name) + ")",
+        System.Text.Json.JsonValueKind.True => "evet",
+        System.Text.Json.JsonValueKind.False => "hayır",
+        System.Text.Json.JsonValueKind.Number when key is "unit" or "vendor" or "message" or "order" or "into" or "from" or "quote" or "proposal" or "payment" or "transaction" or "resident" or "site" => name?.Invoke(key, value.GetInt32()) ?? "#" + value,
+        System.Text.Json.JsonValueKind.Number when key is "kurus" or "limit" or "budget" => new Money(value.GetInt64()).ToString(),
+        System.Text.Json.JsonValueKind.Number when key is "fee" or "before" or "after" => "%" + (value.GetDecimal() * 100).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")),
+        System.Text.Json.JsonValueKind.String => Told(key, value.GetString()!),
+        _ => value.ToString(),
+    };
+
+    private static string Told(string key, string value) => key switch
+    {
+        "hash" => value.Length > 12 ? value[..12] : value,
+        "category" when Enum.TryParse<Category>(value, out var c) => Of(c),
+        "priority" when Enum.TryParse<Priority>(value, out var p) => Of(p),
+        "from" or "to" or "state" when Enum.TryParse<OrderState>(value, out var s) => Of(s),
+        "kind" when Enum.TryParse<ProposalKind>(value, out var k) => Of(k),
+        "emergency" when Enum.TryParse<EmergencyKind>(value, out var e) => OrderService.EmergencyTitle(e).Replace("ACİL: ", "", StringComparison.Ordinal),
+        "role" => value == nameof(PanelRole.Manager) ? "yönetici" : "denetçi",
+        "by" => value switch { "rule" => "kural", "person" => "kişi", "model" => "model", "classifier" => "sınıflandırıcı", "manager" => "yönetici", _ => value },
+        "date" or "duedate" when DateOnly.TryParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) => d.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture),
+        _ => value,
+    };
+
+    private static readonly Dictionary<string, string> Facts = new(StringComparer.Ordinal)
+    {
+        ["donem"] = "Dönem", ["tarih"] = "Sayıların tarihi", ["daire_sayisi"] = "Daire sayısı", ["tahakkuk"] = "Yazılan aidat", ["tahsilat"] = "Tahsilat", ["tahsilat_farki"] = "Tahsilatın geçen aya farkı",
+        ["gider"] = "Harcama", ["gider_farki"] = "Harcamanın geçen aya farkı", ["ay_sonucu"] = "Tahsilat ile harcama farkı", ["butce"] = "Aylık bütçe", ["butce_durumu"] = "Bütçeye göre",
+        ["geciken_daire"] = "Borcu geciken daire", ["geciken_tutar"] = "Gecikmiş borç, tazminat dahil", ["acilan_is"] = "Açılan iş", ["biten_is"] = "Tamamlanan iş", ["acik_is"] = "Hâlâ açık iş",
+        ["acil_is"] = "Acil iş", ["geciken_is"] = "Süresi aşılan iş", ["en_cok_konu"] = "En çok bildirim alan konu", ["en_cok_konu_sayisi"] = "O konudaki iş",
+    };
+
+    public static string OfFact(string key) => Facts.GetValueOrDefault(key, key);
 
     public static string Of(OrderState s) => s switch
     {

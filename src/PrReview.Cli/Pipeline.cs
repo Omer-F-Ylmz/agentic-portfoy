@@ -157,27 +157,31 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
     {
         var headDiags = new List<AnalyzerDiagnostic>();
         var baseDiags = new List<AnalyzerDiagnostic>();
+        var broken = new List<AnalyzerDiagnostic>();
         var timeout = _o.BuildTimeout ?? TimeSpan.FromMinutes(5);
         foreach (var project in projects)
         {
+            IReadOnlyList<AnalyzerDiagnostic> errors = [];
             var headSnap = ProjectSnapshot.FromDirectory(change.BaseRoot, project, change.HeadFiles, removed: change.RemovedFiles);
             using (var ws = AnalysisWorkspace.Create(headSnap))
             {
                 var r = await BuildRunner.RunAsync(ws.Root, project, timeout, ct).ConfigureAwait(false);
                 if (!r.Succeeded) warnings.Add($"{project}: PR derlemesi başarısız{(r.TimedOut ? " (zaman aşımı)" : "")}");
                 headDiags.AddRange(r.Diagnostics);
+                if (!r.Succeeded) errors = r.Diagnostics;
             }
             if (!File.Exists(Path.Combine(change.BaseRoot, project))) continue;
             var baseSnap = ProjectSnapshot.FromDirectory(change.BaseRoot, project);
             using (var ws = AnalysisWorkspace.Create(baseSnap))
             {
                 var r = await BuildRunner.RunAsync(ws.Root, project, timeout, ct).ConfigureAwait(false);
-                if (!r.Succeeded) warnings.Add($"{project}: base derlemesi başarısız");
+                if (r.Succeeded) broken.AddRange(errors);
+                else warnings.Add($"{project}: base derlemesi başarısız");
                 baseDiags.AddRange(r.Diagnostics);
             }
         }
-        return DiagnosticMapper.ToFindings(headDiags, index, p => Lines(change.HeadFiles, change.BaseRoot, p, change.RemovedFiles),
-            baseDiags, p => Lines(null, change.BaseRoot, p, []));
+        IReadOnlyList<string>? Now(string p) => Lines(change.HeadFiles, change.BaseRoot, p, change.RemovedFiles);
+        return [.. CompileErrors.ToFindings(broken, index, Now), .. DiagnosticMapper.ToFindings(headDiags, index, Now, baseDiags, p => Lines(null, change.BaseRoot, p, []))];
     }
 
     private static async Task<IReadOnlyList<Finding>> InProcessAnalyzersAsync(ChangeSet change, DiffIndex index, CodeContext head, string? scope, CancellationToken ct)
@@ -187,8 +191,8 @@ public sealed class ReviewPipeline(IChatClient model, PipelineOptions? options =
         var oldPaths = change.Files.Where(f => f.OldPath is not null).Select(f => DiffIndex.Normalize(f.OldPath!)).ToList();
         using var baseCtx = CodeContext.FromDirectory(change.BaseRoot, prefix: scope);
         var baseDiags = await CompilerDiagnostics.CollectAsync(baseCtx, oldPaths, ct).ConfigureAwait(false);
-        return DiagnosticMapper.ToFindings(headDiags, index, p => Lines(change.HeadFiles, change.BaseRoot, p, change.RemovedFiles),
-            baseDiags, p => Lines(null, change.BaseRoot, p, []));
+        IReadOnlyList<string>? Now(string p) => Lines(change.HeadFiles, change.BaseRoot, p, change.RemovedFiles);
+        return [.. await CompileErrors.CollectAsync(index, baseCtx, head, Now, ct).ConfigureAwait(false), .. DiagnosticMapper.ToFindings(headDiags, index, Now, baseDiags, p => Lines(null, change.BaseRoot, p, []))];
     }
 
     internal static IReadOnlyList<string>? Lines(IReadOnlyDictionary<string, string>? overrides, string root, string path, IReadOnlyList<string> removed)

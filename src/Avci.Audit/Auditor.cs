@@ -64,6 +64,8 @@ public sealed class Auditor
         var raw = _detectors.Where(d => d.AppliesTo(sector)).Select(d => (Detector: d, Finding: Run(d, input))).ToList();
         var maintenance = raw.Any(r => r.Detector.Id == MaintenanceId && r.Finding.Presence == Presence.Present);
         var clientRendered = !rendered && Signals.LooksClientRendered(home);
+        // A server that answers a stranger with an empty page has told nothing about the site.
+        if (blocker is null && !clientRendered && Signals.IsBlank(home)) blocker = "sayfa boş geldi, okunacak içerik yok";
 
         var homeOk = home.Snapshot.Status is >= 200 and < 300;
         var findings = raw.Select(r => homeOk

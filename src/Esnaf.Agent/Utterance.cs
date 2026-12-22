@@ -48,14 +48,18 @@ public sealed partial record Utterance(string Text, string Folded, DateOnly? Day
                 return date < today ? date.AddYears(1) : date;
             }
         }
+        // "Geçen salı gelmiştim" names a day nobody can book, and "iki ay sonra" names none at all.
+        f = PastDay().Replace(f, " ");
+        if (FarAhead().IsMatch(f)) return null;
         if (InDays().Match(f) is { Success: true } n) return today.AddDays(int.Parse(n.Groups[1].Value, CultureInfo.InvariantCulture));
+        if (Regex.IsMatch(f, @"\b(?:haftaya|gelecek hafta|onumuzdeki hafta) bugun")) return today.AddDays(7);
         if (Regex.IsMatch(f, @"\bobur gun|\bertesi gun|\byarindan sonra")) return today.AddDays(2);
         if (Regex.IsMatch(f, @"\byarin")) return today.AddDays(1);
-        if (Regex.IsMatch(f, @"\bbugun|\bsimdi|\bhemen")) return today;
+        if (Regex.IsMatch(f, @"\bbugun|\bsimdi|\bhemen|\bbu (?:gun|sabah|ogle|aksam|gece)")) return today;
         if (Regex.IsMatch(f, @"\bhafta ?sonu") && !Regex.IsMatch(f, @"\bpazar(?!tesi)")) return today.AddDays(((int)DayOfWeek.Saturday - (int)today.DayOfWeek + 7) % 7);
         // "Perşembe olmaz, cuma olsun": the day named last is the one that is wanted.
         var named = Weekdays.Select(w => (w.Day, At: Regex.Matches(f, $@"\b{w.Word}(?:ye|ya|yi|si|leri|den|dan|gunu|\b)").LastOrDefault()?.Index ?? -1)).Where(w => w.At >= 0).OrderBy(w => w.At).ToList();
-        if (named.Count == 0) return null;
+        if (named.Count == 0) return Regex.IsMatch(f, @"\baksama\b") ? today : null;
         var wanted = named[^1].Day;
         if (Regex.IsMatch(f, @"\b(?:haftaya|gelecek hafta|onumuzdeki hafta|seneye)\b"))
             return today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7 + ((int)wanted + 6) % 7);
@@ -87,7 +91,7 @@ public sealed partial record Utterance(string Text, string Folded, DateOnly? Day
         if (Introduced().Match(text) is { Success: true } i && Tidy(i.Groups[1].Value) is { } said) return said;
         if (BeforePhone().Match(text.Trim()) is { Success: true } b && Tidy(b.Groups[1].Value) is { } before) return before;
         var words = text.Trim(' ', '.', ',', '!').Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return expected && words.Length is >= 2 and <= 4 && words.All(w => w.All(ch => char.IsLetter(ch) || ch is '\'' or '-')) && !NotAName().IsMatch(Fold(text)) ? Tidy(text) : null;
+        return expected && words.Length is >= 2 and <= 4 && words.All(w => w.All(ch => char.IsLetter(ch) || ch is '\'' or '-')) && !NotAName().IsMatch(Fold(text)) && !Speech().IsMatch(Fold(text)) ? Tidy(text) : null;
     }
 
     private static string? Tidy(string name)
@@ -158,4 +162,17 @@ public sealed partial record Utterance(string Text, string Folded, DateOnly? Day
 
     [GeneratedRegex(@"^(?:adim|ismim|ben|adi|isim|telefon\w*|tel|numara\w*|no|ve|merhaba|selam|evet|hayir|tamam|olur|bugun|yarin|sabah|aksam|ogle\w*|sonra|once|saat|gun\w*|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar|sac|sakal|kesim\w*|boya\w*|fon|erkek|kadin|randevu\w*|lutfen|istiyorum|olsun|gibi|bilmiyorum|kodu\w*|yok|icin)\b", RegexOptions.CultureInvariant)]
     private static partial Regex NotAName();
+
+    /// <summary>
+    /// The assistant asked for a name and got something else: "park yeri var mı", "gerek yok", "teşekkür ederim". Only whole
+    /// words that are no Turkish names stand here, because Mine, Kartal and Yasin are.
+    /// </summary>
+    [GeneratedRegex(@"\b(?:ne|nedir|neler|nasil|neden|niye|nerede|kac|kaca|kacta|kim|hangi|hangisi|m[iu](?:y[iu][mz]|s[iu]n(?:[iu]z)?|d[iu]r)?|var|yok|degil|gerek|gerekmez|kalsin|bosver\w*|bos ver\w*|fark etmez|farketmez|onemli|onemsiz|tesekkur\w*|sag ?ol\w*|eyvallah|cok|pahali|ucuz|baska|bir|sey|soru|sorum|iptal|fiyat\w*|kampanya\w*|indirim\w*|park|otopark|kart|karti|kartla|nakit|taksit|adres\w*|acik|kapali|salon\w*|vermek|vermem|istemem|istemiyorum|sonra|simdi|once|olmaz|peki|\w{2,}(?:iyor|uyor|iyorum|uyorum|ecegim|acagim))\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Speech();
+
+    [GeneratedRegex(@"\bgecen (?:hafta |ay )?(?:pazartesi|sali|carsamba|persembe|cumartesi|cuma|pazar)\w*|\bgecen (?:hafta|ay|yil|sene|gun)\w*", RegexOptions.CultureInvariant)]
+    private static partial Regex PastDay();
+
+    [GeneratedRegex(@"\b(?:\d+|bir|iki|uc|dort|bes|alti) (?:ay|yil|sene) sonra", RegexOptions.CultureInvariant)]
+    private static partial Regex FarAhead();
 }

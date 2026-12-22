@@ -150,6 +150,9 @@ internal static partial class Signals
                 if (x.ValueKind == JsonValueKind.String) yield return x.GetString()!;
     }
 
+    /// <summary>Neither text nor anything to click, fill in or look at.</summary>
+    public static bool IsBlank(HtmlPage page) => page.VisibleText.Length < 30 && page.Links.Count == 0 && page.Document.QuerySelector("img, picture, video, iframe, object, embed, form, input") is null;
+
     /// <summary>A shell page whose content is drawn by JavaScript: almost no text but an app mount point or a bundle.</summary>
     public static bool LooksClientRendered(HtmlPage page)
     {

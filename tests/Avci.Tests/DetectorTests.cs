@@ -162,8 +162,9 @@ public class DetectorTests
         Assert.Equal(Presence.Unknown, P(r, "contact"));
         Assert.Equal(Presence.Present, P(r, "mobile"));
         Assert.Equal(Presence.Absent, P(r, "local-schema"));
-        var rendered = new Auditor().Audit(new Business("t", "Örnek", "Kuaför"), [Fixtures.Page(new Uri("https://ornek.test/"), html)], Year, rendered: true);
+        var rendered = new Auditor().Audit(new Business("t", "Örnek", "Kuaför"), [Fixtures.Page(new Uri("https://ornek.test/"), html.Replace("<div id=\"app\">", "<div id=\"app\">Mahallenizin kuaförüne hoş geldiniz", StringComparison.Ordinal))], Year, rendered: true);
         Assert.Equal(Presence.Absent, P(rendered, "contact"));
+        Assert.Equal(Presence.Unknown, P(new Auditor().Audit(new Business("t", "Örnek", "Kuaför"), [Fixtures.Page(new Uri("https://ornek.test/"), html)], Year, rendered: true), "contact"));
     }
 
     [Fact]
@@ -201,6 +202,17 @@ public class DetectorTests
         Assert.Equal(Presence.Present, P(Run(Html("", "<script type=\"application/ld+json\">[{\"@type\":\"https://schema.org/Dentist\"}]</script>")), "local-schema"));
         Assert.Equal(Presence.Present, P(Run(Html("<div itemscope itemtype=\"http://schema.org/HairSalon\"></div>")), "local-schema"));
         Assert.Equal(Presence.Absent, P(Run(Html("", "<script type=\"application/ld+json\">{\"@type\":\"WebPage\"}</script>")), "local-schema"));
+    }
+
+    [Theory]
+    [InlineData("<html></html>")]
+    [InlineData("merhaba")]
+    [InlineData("<html><head><title>Usta Döner</title></head><body>  </body></html>")]
+    public void An_empty_page_proves_nothing(string html)
+    {
+        var r = Run(html);
+        Assert.DoesNotContain(r.Findings, f => f.Detector != Auditor.MaintenanceId && f.Presence == Presence.Absent);
+        Assert.Equal("sayfa boş geldi, okunacak içerik yok", r.Blocker);
     }
 
     [Fact]

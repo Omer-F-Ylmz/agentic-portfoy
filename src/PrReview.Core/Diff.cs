@@ -329,6 +329,9 @@ public sealed class DiffIndex
     public bool IsCommentable(string path, int newLine) =>
         Get(path)?.Hunks.Any(h => h.Lines.Any(l => l.NewLine == newLine)) ?? false;
 
+    public IEnumerable<int> CommentableLines(string path) =>
+        Get(path)?.Hunks.SelectMany(h => h.Lines).Where(l => l.NewLine is not null).Select(l => l.NewLine!.Value) ?? [];
+
     public IReadOnlyList<int> AddedLines(string path) =>
         Get(path)?.Hunks.SelectMany(h => h.Lines).Where(l => l.Kind == LineKind.Added).Select(l => l.NewLine!.Value).ToList() ?? [];
 

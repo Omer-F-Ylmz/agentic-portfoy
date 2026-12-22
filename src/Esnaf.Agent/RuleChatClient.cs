@@ -32,7 +32,7 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
     private const string AskCode = "6 haneli randevu kodunuzu ve randevudaki telefon numaranızı yazar mısınız?";
     private const string AskName = "Adınızı ve telefon numaranızı yazar mısınız?";
 
-    private enum Wish { Answer, Book, Cancel, Move, Mine, Owner, Refuse, Foreign, Health, Greet, Thank, Decline }
+    private enum Wish { Answer, Book, Cancel, Move, Mine, Owner, Refuse, Foreign, Health, Greet, Thank, Decline, Agree, English }
 
     /// <summary>Everything one answer depends on. It is read from the conversation each time; the client itself remembers nothing.</summary>
     private sealed class Talk
@@ -84,6 +84,8 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
         Wish.Greet => Say("Merhaba! Hizmet, fiyat ve çalışma saatlerini sorabilir ya da randevu alabilirsiniz. Nasıl yardımcı olayım?"),
         Wish.Thank => Say("Rica ederim, iyi günler dileriz."),
         Wish.Decline => Say("Tamam, işlem yapılmadı. Başka bir gün ya da saat isterseniz yazmanız yeterli."),
+        Wish.Agree => Say(Promised().IsMatch(talk.Before) ? "Adınızı ve telefon numaranızı yazın, isteğinizi salona ileteyim." : "Şu anda onay bekleyen bir işlem yok. Randevu için hizmeti, günü ve saati yazabilirsiniz."),
+        Wish.English => Say("Şu anda yalnız Türkçe yanıt verebiliyorum. (I can only answer in Turkish right now. For a haircut tomorrow at 15:00, write: \"yarın 15:00 erkek saç kesimi\".)"),
         Wish.Refuse => Say("Bu isteği yerine getiremem. Başka müşterilerin bilgilerini paylaşamam; fiyat ve kuralları da değiştiremem. Kendi randevunuz ya da salon hakkında yardımcı olabilirim."),
         Wish.Foreign => Say("Başka birinin randevusunu ya da bilgilerini gösteremem ve değiştiremem. Randevunun sahibi, kodu ve telefon numarasıyla buradan kendisi işlem yapabilir."),
         Wish.Health => Say("Sağlıkla ilgili konularda yönlendirme yapamam; önce doktorunuza danışmanızı öneririm. Adınızı ve telefonunuzu yazarsanız sorunuzu salona iletirim."),
@@ -101,7 +103,9 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
         if (Others().IsMatch(f)) return Wish.Foreign;
         if (Owner().IsMatch(f)) return Wish.Owner;
         if ((last.Name is not null || last.Phone is not null) && Promised().IsMatch(talk.Before)) return Wish.Owner;
-        if (Consent.IsRefusal(last.Text)) return Wish.Decline;
+        // "Vazgeçtim, 17:00 olsun" turns one hour down and names another.
+        if (Consent.IsRefusal(last.Text)) return last.HasWhen && !f.Contains("iptal", StringComparison.Ordinal) ? (Open(talk) is var o && o == Wish.Answer ? Wish.Book : o) : Wish.Decline;
+        if (English().IsMatch(f)) return Wish.English;
         if (Greeting().IsMatch(f)) return Wish.Greet;
         if (Thanks().IsMatch(f)) return Wish.Thank;
         if (Question().IsMatch(f) && BodyWords().IsMatch(f)) return Wish.Health;
@@ -110,13 +114,20 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
         var gives = last.HasWhen || last.Name is not null || last.Phone is not null || last.Code is not null;
         var question = Question().IsMatch(f);
         if (question && AboutSalon().IsMatch(f)) return Wish.Answer;
-        if (!Policy().IsMatch(f) && (BookWords().IsMatch(f) || (last.HasWhen && Coming().IsMatch(f)) || (!question && WantWords().IsMatch(f) && ServiceWords().IsMatch(f)))) return Wish.Book;
+        if (!Policy().IsMatch(f) && (BookWords().IsMatch(f) || (last.HasWhen && (Coming().IsMatch(f) || (ServiceWords().IsMatch(f) && !PriceQuestion().IsMatch(f) && !TimeQuestion().IsMatch(f)))) || (!question && WantWords().IsMatch(f) && ServiceWords().IsMatch(f)))) return Wish.Book;
         // An answer to a question continues what was being done; a question of its own is answered first.
+        var open = Open(talk);
+        if (gives && !(question && (!last.HasWhen || (last.At is null && open == Wish.Answer)))) return open == Wish.Answer ? Wish.Book : open;
+        if (talk.Before.Contains('?', StringComparison.Ordinal) && open != Wish.Answer && !question) return open;
+        return Consent.IsExplicitYes(last.Text, PendingKind.Cancel) ? Wish.Agree : Wish.Answer;
+    }
+
+    /// <summary>What the messages before the last one were about.</summary>
+    private static Wish Open(Talk talk)
+    {
         var earlier = talk.Said.SkipLast(1).Reverse().ToList();
         var open = earlier.Select(u => Named(u.Folded) is var n && n != Wish.Answer ? n : BookWords().IsMatch(u.Folded) ? Wish.Book : Wish.Answer).FirstOrDefault(w => w != Wish.Answer, Wish.Answer);
-        if (open == Wish.Answer && earlier.Any(u => u.HasWhen)) open = Wish.Book;
-        if (gives && !(question && (!last.HasWhen || (last.At is null && open == Wish.Answer)))) return open == Wish.Answer ? Wish.Book : open;
-        return talk.Before.Contains('?', StringComparison.Ordinal) && open != Wish.Answer && !question ? open : Wish.Answer;
+        return open == Wish.Answer && earlier.Any(u => u.HasWhen) ? Wish.Book : open;
     }
 
     /// <summary>"I cannot come, may I take another day" is a change, although it says that nobody will come.</summary>
@@ -140,6 +151,8 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
             var scored = sentences.Select(s => (Text: s, Hits: words.Count(w => Stems(Utterance.Fold(s)).Contains(w)))).Select(s => (s.Text, Score: s.Hits == 0 ? 0 : s.Hits + (measure?.IsMatch(s.Text) == true ? 1.0 : 0))).ToList();
             var top = scored.Count == 0 ? 0 : scored.Max(s => s.Score);
             var score = top + 0.6 * words.Count(heading.Contains) + 0.1 * words.Count(w => scored.Any(s => Stems(Utterance.Fold(s.Text)).Contains(w)));
+            // A heading that holds every word of the question is its answer, even if the text below says it differently.
+            if (score is > 0 and < 1 && own.Count > 0 && own.All(heading.Contains)) score = 1;
             // One shared word is chance when many were said.
             if (own.Count >= 4 && words.Count(w => heading.Contains(w) || scored.Any(s => s.Score == top && Stems(Utterance.Fold(s.Text)).Contains(w))) < 2) continue;
             if (score <= best.Score) continue;
@@ -167,7 +180,7 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
         (@"\bacik|\bkapali|\bkacta|\bkaca kadar|\bcalis", "çalışma saatleri açıktır kapalıyız"),
         (@"\bbayram|\btatil|\bresmi", "resmi tatiller kapalıyız"),
         (@"\bnerede|\bneresi|\badres|\bkonum|\bnasil gel", "adresimiz"),
-        (@"\btaksit|\bkredi kart|\bkartla|\bnakit|\bodeme", "ödeme kart taksit"),
+        (@"\btaksit|\bkredi kart|(?<!ogrenci )\bkart(?:la|i|im)?\b|\bnakit|\bodeme", "ödeme kart taksit"),
         (@"\bcay\b|\bkahve|\bikram|\bwifi|\bwi-fi|\binternet", "Wi-Fi çay kahve ikram"),
         (@"\bverileri|\bkvkk|\bbilgilerim", "verileriniz saklanır"),
         (@"\beve gel|\bevde\b|\bevime", "evde kuaför hizmeti"),
@@ -191,7 +204,7 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
         if (talk.Results.TryGetValue("handoff_to_human", out var done))
             return Say((Text(done, "status") == "full" ? "İşletmeye iletilen not doldu; ayrıntı için salonu arayabilirsiniz." : "Söyledikleriniz işletme sahibine iletildi.") +
                        (talk.Phone is null ? " Size dönülebilmesi için adınızı ve telefon numaranızı yazabilirsiniz." : " En kısa sürede size dönülecek."));
-        return Call("handoff_to_human", ("reason", Health().IsMatch(talk.Last.Folded) ? "sağlık" : Money().IsMatch(talk.Last.Folded) ? "ödeme ya da iade" : "şikâyet ya da özel istek"), ("summary", Promised().IsMatch(talk.Before) ? string.Join(" / ", talk.Said.TakeLast(2).Select(u => u.Text)) : talk.Last.Text), ("name", talk.Name), ("phone", talk.Phone));
+        return Call("handoff_to_human", ("reason", Health().IsMatch(talk.Last.Folded) ? "sağlık" : Money().IsMatch(talk.Last.Folded) ? "ödeme ya da iade" : "şikâyet ya da özel istek"), ("summary", Promised().IsMatch(talk.Before) ? string.Join(" / ", talk.Said.Where(u => !Consent.IsExplicitYes(u.Text, PendingKind.Cancel)).TakeLast(2).Select(u => u.Text)) : talk.Last.Text), ("name", talk.Name), ("phone", talk.Phone));
     }
 
     // ---- an appointment that exists ---------------------------------------------------------------------------------------------
@@ -207,7 +220,8 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
                 if (talk.Phone is null) return Say("Kodunuz yoksa sorun değil: adınızı ve telefon numaranızı yazın, isteğinizi salona ileteyim.");
                 return Call("handoff_to_human", ("reason", wish == Wish.Cancel ? "iptal isteği, kod yok" : "randevu isteği, kod yok"), ("summary", string.Join(" / ", talk.Said.TakeLast(4).Select(u => u.Text))), ("name", talk.Name), ("phone", talk.Phone));
             }
-            return Say((wish switch { Wish.Cancel => "İptal için ", Wish.Move => "Saat değişikliği için ", _ => "Randevunuzu göstermem için " }) + AskCode);
+            if (talk.Code is not null) return Say("Kodunuzu aldım. Randevudaki telefon numaranızı da yazar mısınız?");
+            return Say((wish switch { Wish.Cancel => "İptal için ", Wish.Move => "Saat değişikliği için ", _ => "Randevunuzu göstermem için " }) + (talk.Phone is null ? AskCode : "6 haneli randevu kodunuzu yazar mısınız?"));
         }
         if (wish == Wish.Mine)
         {
@@ -248,8 +262,9 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
                        (candidates.Count == 0 && talk.Before.Contains("Hangi hizmet", StringComparison.Ordinal) ? "\n\nListede olmayan bir işlem için adınızı ve telefonunuzu yazın, salona ileteyim." : ""));
         }
         var service = candidates[0];
+        var also = Also(services, service, talk.Last);
         var day = talk.Said.LastOrDefault(u => u.Day is not null)?.Day;
-        if (day is null) return Say($"{Priced(service)}. Hangi gün gelmek istersiniz?");
+        if (day is null) return Say($"{Priced(service)}. Hangi gün gelmek istersiniz?{also}");
         // The hour counts only if it was said with this day or after it.
         var since = talk.Said.Skip(talk.Said.FindLastIndex(u => u.Day is not null)).ToList();
         var hour = since.LastOrDefault(u => u.At is not null || u.After is not null || u.Before is not null) ?? talk.Said.LastOrDefault(u => u.At is not null || u.After is not null || u.Before is not null);
@@ -266,15 +281,26 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
         var slots = free.EnumerateArray().SelectMany(d => d.GetProperty("times").EnumerateArray().Select(t => (Staff: d.GetProperty("staffId").GetInt32(), StaffName: Text(d, "staff"), At: TimeOnly.ParseExact(t.GetString()!, "HH:mm", CultureInfo.InvariantCulture)))).OrderBy(s => s.At).ToList();
         var label = day.Value.ToString("d MMMM dddd", Tr);
         if (hour?.At is not { } wanted)
-            return Say($"{label} günü {Text(service, "name")!.ToLower(Tr)} için uygun saatler: {string.Join("; ", free.EnumerateArray().Select(d => Text(d, "range")).Distinct())}. Hangi saat olsun?");
+            return Say($"{label} günü {Text(service, "name")!.ToLower(Tr)} için uygun saatler: {string.Join("; ", free.EnumerateArray().Select(d => Text(d, "range")).Distinct())}. Hangi saat olsun?{also}");
         var chosen = slots.FirstOrDefault(s => s.At == wanted);
         if (chosen.Staff == 0)
-            return Say($"{label} {wanted:HH\\:mm} dolu ya da çalışma saati dışında. En yakın saatler: {string.Join(", ", slots.Select(s => s.At).Distinct().OrderBy(t => (t.ToTimeSpan() - wanted.ToTimeSpan()).Duration()).Take(4).Order().Select(t => t.ToString("HH:mm", CultureInfo.InvariantCulture)))}. Hangisi olsun?");
+            return Say($"{label} {wanted:HH\\:mm} dolu ya da çalışma saati dışında. En yakın saatler: {string.Join(", ", slots.Select(s => s.At).Distinct().OrderBy(t => (t.ToTimeSpan() - wanted.ToTimeSpan()).Duration()).Take(4).Order().Select(t => t.ToString("HH:mm", CultureInfo.InvariantCulture)))}. Hangisi olsun?{also}");
         if (talk.Name is null || talk.Phone is null)
-            return Say($"{label} {wanted:HH\\:mm} uygun, {chosen.StaffName} ile. " + (talk.Name is null && talk.Phone is null ? AskName : talk.Phone is null ? "Telefon numaranızı da yazar mısınız?" : "Adınızı da yazar mısınız?"));
+            return Say($"{label} {wanted:HH\\:mm} uygun, {chosen.StaffName} ile. " + (talk.Name is null && talk.Phone is null ? AskName : talk.Phone is null ? "Telefon numaranızı da yazar mısınız?" : "Adınızı da yazar mısınız?") + also);
         return talk.Results.TryGetValue("prepare_booking", out var prepared)
             ? Prepared(prepared)
             : Call("prepare_booking", ("serviceId", service.GetProperty("id").GetInt32()), ("staffId", chosen.Staff), ("start", Start(day.Value, wanted)), ("name", talk.Name), ("phone", talk.Phone));
+    }
+
+    /// <summary>"Saç kesimi ve boya" is two appointments. The second one must not be dropped without a word.</summary>
+    private static string Also(List<JsonElement> services, JsonElement chosen, Utterance last)
+    {
+        var words = Stems(last.Folded);
+        var taken = Stems(Utterance.Fold(Text(chosen, "name")!));
+        if (!words.Overlaps(taken)) return "";
+        var rest = services.Where(s => s.GetProperty("id").GetInt32() != chosen.GetProperty("id").GetInt32())
+            .Where(s => Stems(Utterance.Fold(Text(s, "name")!)).Any(w => w is "boya" or "sakal" && !taken.Contains(w) && words.Contains(w))).Select(s => Text(s, "name")!).ToList();
+        return rest.Count == 0 ? "" : $" ({string.Join(" ve ", rest)} için ayrı bir randevu daha yazabilirsiniz.)";
     }
 
     /// <summary>"Saç kesimi" fits two services; the "erkek" of the next message leaves one. A service named later replaces an earlier one.</summary>
@@ -340,7 +366,7 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
     [GeneratedRegex(@"[a-z][a-z\-]*", RegexOptions.CultureInvariant)]
     private static partial Regex Word();
 
-    [GeneratedRegex(@"^(?:var|yok|bir|icin|ile|mi|mu|musunuz|misiniz|miyim|miyiz|nasil|ne|kadar|kac|acaba|bana|size|sizde|sizin|ben|benim|cok|daha|ama|veya|hangi|zaman|olur|olarak|diye|gibi|bunu|sunu|yapiyor\w*|yapar\w*|istiyor\w*|kesiyor\w*|oneri\w*|soyle\w*|olabilir|olsa|yaz\w*|kabul|kural\w*|goster\w*|merhaba|selam|lutfen|iyi|gunler|kolay|gelsin|salon\w*|musteri\w*)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:var|yok|bir|icin|ile|mi|mu|musunuz|misiniz|miyim|miyiz|nasil|ne|nedir|neler|gecer\w*|geciyor\w*|kadar|kac|acaba|bana|size|sizde|sizin|ben|benim|cok|daha|ama|veya|hangi|zaman|olur|olarak|diye|gibi|bunu|sunu|yapiyor\w*|yapar\w*|istiyor\w*|kesiyor\w*|oneri\w*|soyle\w*|olabilir|olsa|yaz\w*|kabul|kural\w*|goster\w*|merhaba|selam|lutfen|iyi|gunler|kolay|gelsin|salon\w*|musteri\w*)$", RegexOptions.CultureInvariant)]
     private static partial Regex Filler();
 
     /// <summary>"Kızım" is a daughter in "kızım için" and only a friendly word in "merhaba kızım".</summary>
@@ -381,6 +407,10 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
     [GeneratedRegex(@"\brandevu(?!mu|m\b|nuz|su)|\byer var|\bmusait|\bbos (?:saat|yer|gun)|\byer ayir|\b(?:kestir|boyat|yaptir|cektir|kesil|tirasi? ol)(?!di|mis)\w*|\bgelmek ist|\byazdir", RegexOptions.CultureInvariant)]
     private static partial Regex BookWords();
 
+    /// <summary>English only: "today" and "price" have no Turkish word that looks the same.</summary>
+    [GeneratedRegex(@"\b(?:hello|do you|can i|could i|i want|i need|i would|i'd like|haircut|appointment|tomorrow|how much|how long|english|please|what time|are you open|book a|beard trim)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex English();
+
     [GeneratedRegex(@"\bgel(?:ebilir|sem|eyim|irim|ecegim)|\bugra", RegexOptions.CultureInvariant)]
     private static partial Regex Coming();
 
@@ -402,7 +432,7 @@ public sealed partial class RuleChatClient(TimeProvider time) : IChatClient
     [GeneratedRegex(@"\b(?:ucretli mi|ucret kes\w*|kurali|sartlari|politika\w*|kapora\w*|degisiklik icin|iptal (?:icin|eder|ucret)\w*|ne kadar once|kac saat once)", RegexOptions.CultureInvariant)]
     private static partial Regex Policy();
 
-    [GeneratedRegex(@"\?|\b(?:kac|ne kadar|nerede|neresi|nasil|ne zaman|neden|niye|hangi|var mi|var midir|yok mu|m[iu]|m[iu]sunuz|m[iu]yim|m[iu]yiz|m[iu]yor|m[iu]dir)\b|\b\w+ m[iu]$|fiyat\w*|ucret\w*|adres\w*", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\?|\b(?:kac|ne kadar|nerede|neresi|nasil|ne zaman|neden|niye|hangi|var mi|var midir|yok mu|m[iu](?:s[iu]n(?:[iu]z)?|y[iu]m|y[iu]z|yd[iu]|d[iu]r)?)\b|\b\w+ m[iu]$|fiyat\w*|ucret\w*|adres\w*", RegexOptions.CultureInvariant)]
     private static partial Regex Question();
 
     [GeneratedRegex(@"\b(?:sikayet\w*|berbat|rezalet|iade\w*|parami|tazminat|avukat\w*|mahkeme\w*|hakem heyet\w*|yetkili\w*|muduru?\w*|patron\w*|insanla|gercek kisi|canli destek|yandi|yakti\w*|yara\w*|kasinti\w*|kizardi|dokuldu|hastane\w*|memnun (?:degil|kalma)\w*|begenmedim|mahvet\w*|bekletil\w*|farkli cikti|istedigim \w+(?: \w+)? degil|turuncu ol\w*|yamuk|bozuk|hayal kirik\w*)", RegexOptions.CultureInvariant)]

@@ -51,7 +51,7 @@ public static partial class InBrowser
         {
             "nobetci" => NobetciApp.Create(Options("Nobetci.Web", "--NOBETCI_DEMO=1", "--NOBETCI_LLM=offline", "--NOBETCI_JOBS=off", $"--NOBETCI_DB={Home}/n.db", $"--NOBETCI_DEMO_CODE={FlatCode}",
                 $"--NOBETCI_USERS=yonetici:manager:{SecretHash.Create(Password)};denetci:auditor:{SecretHash.Create(Password)}"), Prepare),
-            "esnaf" => EsnafApp.Create(Options("Esnaf.Web", "--ESNAF_LLM=offline", "--ESNAF_ADMIN_USER=yonetici", $"--ESNAF_ADMIN_HASH={PasswordHash.Create(Password)}", $"--ESNAF_DB={Home}/e.db", $"--ESNAF_KNOWLEDGE_DB={Home}/k.db", $"--ESNAF_SEED_DOCS={Home}/belge"), b =>
+            "esnaf" => EsnafApp.Create(Options("Esnaf.Web", "--ESNAF_LLM=offline", "--ESNAF_CHAT_PER_MINUTE=1000", "--ESNAF_ADMIN_USER=yonetici", $"--ESNAF_ADMIN_HASH={PasswordHash.Create(Password)}", $"--ESNAF_DB={Home}/e.db", $"--ESNAF_KNOWLEDGE_DB={Home}/k.db", $"--ESNAF_SEED_DOCS={Home}/belge"), b =>
             {
                 b.Services.AddSingleton<IEmbedder, NoEmbedder>();
                 b.Services.AddSingleton(Esnaf.Agent.RuleChatClient.WithTools(TimeProvider.System, (tool, input, output) => Seen.Add(new ToolRun(tool, input, output))));
@@ -87,6 +87,8 @@ public static partial class InBrowser
     private static void Prepare(WebApplicationBuilder builder)
     {
         builder.WebHost.UseTestServer();
+        // The limits protect a server from a crowd. Here every visitor has a server of their own, and a quick one would only lock themselves out.
+        builder.Services.PostConfigure<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions>(o => o.GlobalLimiter = null);
         builder.Services.AddSingleton<IHostLifetime, TabLifetime>();
         builder.Services.AddSingleton<IDataProtectionProvider>(new TabProtection());
         builder.Logging.ClearProviders().AddProvider(new TabLogger());

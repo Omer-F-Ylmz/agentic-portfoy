@@ -21,7 +21,7 @@ else
         <tbody>
             @foreach (var e in Model.Entries)
             {
-                <tr><td class="num">@e.Seq</td><td>@LogModel.Day(e.AtUtc)</td><td>@LogModel.Who(e.Actor)</td><td>@Labels.OfAction(e.Action)</td><td class="code small">@e.Data</td></tr>
+                <tr><td class="num">@e.Seq</td><td>@LogModel.Day(e.AtUtc)</td><td>@LogModel.Who(e.Actor)</td><td>@Labels.OfAction(e.Action)</td><td class="small">@Model.Details(e)</td></tr>
             }
         </tbody>
     </table>

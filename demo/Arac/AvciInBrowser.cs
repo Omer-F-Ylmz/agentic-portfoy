@@ -38,7 +38,8 @@ public static partial class AvciInBrowser
             bulgular = report.Findings.Select(f => new { id = f.Detector, durum = f.Presence.ToString(), not = f.Note, kanit = f.Evidence.Select(e => new { tur = e.Kind.ToString(), metin = e.Detail }) }),
             taslak = offer.Draft is { } d ? new { konu = d.Subject, metin = d.Body, dayanak = d.FindingIds } : null,
             atlandi = offer.Skipped,
-            uyari = offer.InjectionSignals,
+            // The model never sees the page, only what the detectors found. The page is searched here so that a visitor who writes an order into it can see it recognised.
+            uyari = offer.InjectionSignals.Union(Omer.AgentKit.Untrusted.DetectInjectionSignals(page.Title + "\n" + page.VisibleText)),
         }, Json);
     }
 }

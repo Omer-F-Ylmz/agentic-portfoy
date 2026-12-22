@@ -232,6 +232,69 @@ public class DiagnosticMapperTests
     }
 }
 
+public class CompileErrorTests
+{
+    private const string Path = "src/Kasa.cs";
+    private const string Good = "class Kasa\n{\n    public int Bakiye;\n\n    public int Ekle(int tutar)\n    {\n        Bakiye += tutar;\n        return Bakiye;\n    }\n}\n";
+
+    private static async Task<IReadOnlyList<Finding>> Change(string from, string to, string good = Good)
+    {
+        Assert.Contains(from, good, StringComparison.Ordinal);
+        var bad = good.Replace(from, to, StringComparison.Ordinal);
+        string[] a = good.TrimEnd('\n').Split('\n'), b = bad.TrimEnd('\n').Split('\n');
+        var head = a.Zip(b).TakeWhile(p => p.First == p.Second).Count();
+        var tail = a.Reverse().Zip(b.Reverse()).TakeWhile(p => p.First == p.Second).Take(Math.Min(a.Length, b.Length) - head).Count();
+        var patch = $"--- a/{Path}\n+++ b/{Path}\n@@ -1,{a.Length} +1,{b.Length} @@\n" + string.Concat(a[..head].Select(l => " " + l + "\n")) + string.Concat(a[head..^tail].Select(l => "-" + l + "\n")) +
+                    string.Concat(b[head..^tail].Select(l => "+" + l + "\n")) + string.Concat(a[^tail..].Select(l => " " + l + "\n"));
+        using var before = CodeContext.FromSources([(Path, good)]);
+        using var now = CodeContext.FromSources([(Path, bad)]);
+        return await CompileErrors.CollectAsync(new DiffIndex(UnifiedDiffParser.Parse(patch)), before, now, p => p == Path ? b : null);
+    }
+
+    [Theory]
+    [InlineData("Bakiye += tutar;", "Bakiye += tutar", 7, "CS1002, satır 7: ; bekleniyor.")]
+    [InlineData("Bakiye += tutar;", "Bakiye += tutarr;", 7, "CS0103, satır 7: ‘tutarr’ diye bir ad yok.")]
+    [InlineData("return Bakiye;", "return \"on\";", 8, "CS0029, satır 8: ‘string’ türü ‘int’ türüne dönüşmez.")]
+    [InlineData("        return Bakiye;\n", "", 5, "CS0161, satır 5: Metodun her yolu bir değer döndürmüyor.")]
+    public async Task A_change_that_breaks_the_build_is_reported_once_and_in_turkish(string from, string to, int line, string expected)
+    {
+        var f = Assert.Single(await Change(from, to));
+        Assert.Equal((Path, line, Severity.High, "correctness"), (f.Path, f.Line, f.Severity, f.Category));
+        Assert.Contains(expected, f.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_missing_brace_is_pinned_to_a_line_of_the_change()
+    {
+        var f = Assert.Single(await Change("        return Bakiye;\n    }\n", "        return Bakiye;\n"));
+        Assert.Contains("} bekleniyor", f.Message, StringComparison.Ordinal);
+        Assert.True(f.Evidence.Length >= 3);
+    }
+
+    [Fact]
+    public async Task Code_that_never_compiled_here_is_left_alone() =>
+        Assert.Empty(await Change("Bakiye += tutar;", "Bakiye += tutar + 1;", "using Baska.Paket;\n" + Good));
+
+    [Fact]
+    public async Task A_missing_brace_is_seen_even_where_a_package_is_missing() =>
+        Assert.Contains("} bekleniyor", Assert.Single(await Change("        return Bakiye;\n    }\n", "        return Bakiye;\n", "using Baska.Paket;\n" + Good)).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public async Task A_healthy_change_has_no_error() => Assert.Empty(await Change("Bakiye += tutar;", "Bakiye = checked(Bakiye + tutar);"));
+
+    [Fact]
+    public async Task The_whole_review_keeps_the_error()
+    {
+        const string Money = "bench/Ledger/Money.cs";
+        var lines = Bench.Base(Money).TrimEnd('\n').Split('\n');
+        var at = Array.FindIndex(lines, l => l.TrimEnd().EndsWith(';'));
+        var patch = $"--- a/{Money}\n+++ b/{Money}\n@@ -{at + 1},1 +{at + 1},1 @@\n-{lines[at]}\n+{lines[at].TrimEnd().TrimEnd(';')}\n";
+        var r = await new PrReview.Cli.ReviewPipeline(PrReview.Agent.ReviewModels.Create("offline"), new PrReview.Cli.PipelineOptions(PrReview.Cli.AnalyzerMode.InProcess, SourceScope: "bench/Ledger"))
+            .RunAsync(PrReview.Cli.ChangeSet.FromPatch(Bench.Root, patch));
+        Assert.Contains(r.Review.Kept, f => f.Message.Contains("derlenmiyor", StringComparison.Ordinal));
+    }
+}
+
 public class PatternFindingTests
 {
     private const string Key = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789";

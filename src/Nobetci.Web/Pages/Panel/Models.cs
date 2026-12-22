@@ -450,6 +450,10 @@ public sealed class LogModel(NobetciStore store, SiteContext site) : PanelPage(s
     public long Count { get; private set; }
     public long? Broken { get; private set; }
     public string Head { get; private set; } = "";
+    private Dictionary<int, string> _units = [];
+    private Dictionary<int, string> _vendors = [];
+
+    public string Details(AuditEntry e) => Labels.OfDetails(e.Data, (field, id) => (field == "unit" ? _units : field == "vendor" ? _vendors : []).GetValueOrDefault(id));
 
     public async Task OnGetAsync(CancellationToken ct)
     {
@@ -458,6 +462,8 @@ public sealed class LogModel(NobetciStore store, SiteContext site) : PanelPage(s
         Entries = await db.Audit.AsNoTracking().OrderByDescending(e => e.Seq).Take(100).ToListAsync(ct);
         Count = Entries.Count == 0 ? 0 : Entries[0].Seq;
         Head = Entries.Count == 0 ? AuditChain.Genesis : Entries[0].Hash;
+        _units = (await db.Units.AsNoTracking().ToListAsync(ct)).ToDictionary(u => u.Id, u => u.Code);
+        _vendors = await db.Vendors.AsNoTracking().ToDictionaryAsync(v => v.Id, v => v.Name, ct);
     }
 
     public async Task<IActionResult> OnGetDownloadAsync(CancellationToken ct)
@@ -502,7 +508,16 @@ public sealed class SiteModel(NobetciStore store, SiteContext site, SiteService 
         Site now;
         await using (var db = Store.Read()) now = await db.Sites.AsNoTracking().SingleAsync(s => s.Id == SiteId, ct);
         if (now.SingleApprovalLimit.Kurus == limits.SingleApprovalKurus && now.MonthlyBudget.Kurus == limits.MonthlyBudgetKurus) return "Ayarlar kaydedildi.";
-        var r = await proposals.CreateAndApproveAsync(SiteId, limits, "Yönetici ayarlardan değiştirdi", UserName, Role, ct);
+        ApproveResult r;
+        try
+        {
+            r = await proposals.CreateAndApproveAsync(SiteId, limits, "Yönetici ayarlardan değiştirdi", UserName, Role, ct);
+        }
+        catch (NobetciException ex)
+        {
+            // The name and the late fee are stored by now; the message must not sound as if nothing was.
+            return "Site adı ve gecikme tazminatı kaydedildi, harcama yetkisi değişmedi: " + ex.Message;
+        }
         return r.State == ProposalState.Executed ? "Ayarlar kaydedildi." : "Ayarlar kaydedildi. Harcama yetkisini artıran değişiklik denetçinin onayını bekliyor.";
     });
 
@@ -543,7 +558,8 @@ public sealed class SiteModel(NobetciStore store, SiteContext site, SiteService 
         if (targets.Count == 0) return await ActAsync(Back, () => throw new NobetciException(unitId is null ? "Kodu olmayan daire yok." : "Daire bulunamadı."));
         var codes = targets.ConvertAll(_ => AccessCodes.New());
         var hashes = new string[codes.Count];
-        await Parallel.ForAsync(0, codes.Count, ct, (i, _) => { hashes[i] = SecretHash.Create(codes[i]); return ValueTask.CompletedTask; });
+        // Each hash is slow on purpose, so all cores share the work.
+        await Task.WhenAll(Enumerable.Range(0, codes.Count).Select(i => Task.Run(() => hashes[i] = SecretHash.Create(codes[i]), ct)));
         await sites.SetAccessCodesAsync(SiteId, targets.Select((u, i) => (u.Id, hashes[i])).ToDictionary(x => x.Id, x => x.Item2), UserName, ct);
         NewCodes = [.. targets.Select((u, i) => (u.Code, codes[i]))];
         await OnGetAsync(ct);

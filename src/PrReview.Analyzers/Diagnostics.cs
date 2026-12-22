@@ -262,7 +262,7 @@ public static class DiagnosticMapper
             }
             var severity = d.Level == "error" && info.Severity < Severity.High ? Severity.High : info.Severity;
             result.Add(new Finding(DiffIndex.Normalize(d.Path), d.Line, severity, info.Category,
-                $"{d.Id}: {d.Message}", lines[d.Line - 1].Trim(), null, 0.95, "analyzer"));
+                $"{d.Id}: {CompilerWords.Of(d.Id, d.Message)}", lines[d.Line - 1].Trim(), null, 0.95, "analyzer"));
         }
         return result;
     }

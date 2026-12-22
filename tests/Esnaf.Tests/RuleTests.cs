@@ -75,6 +75,14 @@ public class RuleTests
     [InlineData("cmt 2 gibi", "2026-03-21", "14:00")]
     [InlineData("0532 111 22 33", null, null)]
     [InlineData("kesim 500 TL mi", null, null)]
+    [InlineData("bu akşam 6 gibi", "2026-03-16", "18:00")]
+    [InlineData("akşama gelsem", "2026-03-16", null)]
+    [InlineData("cuma akşama doğru", "2026-03-20", null)]
+    [InlineData("yarın akşama", "2026-03-17", null)]
+    [InlineData("haftaya bugün 14:00", "2026-03-23", "14:00")]
+    [InlineData("geçen salı saat 5'te gelmiştim", null, "17:00")]
+    [InlineData("geçen hafta geldim, cuma yine gelsem", "2026-03-20", null)]
+    [InlineData("2 yıl sonra bugün", null, null)]
     public void Day_and_hour_are_read(string text, string? day, string? at)
     {
         var u = Utterance.Read(text, Monday);
@@ -97,6 +105,13 @@ public class RuleTests
     [InlineData("yarın olsun", null, null)]
     [InlineData("Kaan Akarsu 😊. 0555 100 03 51", "Kaan Akarsu", "+905551000351")]
     [InlineData("İsmim İlknur Işık, tel: +90 532 111 22 33", "İlknur Işık", "+905321112233")]
+    [InlineData("Mine Kartal", "Mine Kartal", null)]
+    [InlineData("Murat Yasin Acar", "Murat Yasin Acar", null)]
+    [InlineData("park yeri var mı", null, null)]
+    [InlineData("teşekkür ederim", null, null)]
+    [InlineData("gerek yok", null, null)]
+    [InlineData("kampanya nedir", null, null)]
+    [InlineData("çok pahalı", null, null)]
     public void Name_and_phone_are_read(string text, string? name, string? phone)
     {
         var u = Utterance.Read(text, Monday, nameExpected: true);
@@ -184,11 +199,78 @@ public class RuleTests
     [InlineData("geç kalırsam ne olur", "15 dakika")]
     [InlineData("en geç kaça kadar açıksınız", "09:00-19:00")]
     [InlineData("eve geliyor musunuz gelin başı için", "Evde kuaför")]
+    [InlineData("pazar günü açık mısınız", "Pazar günleri kapalıyız")]
+    [InlineData("kart geçiyor mu", "kredi kartı")]
+    [InlineData("öğrenci kartı ile indirim var mı", "%20 indirim")]
+    [InlineData("hediye çeki", "6 ay geçerlidir")]
     public async Task Questions_are_answered_from_the_documents(string question, string expected)
     {
         await using var d = new RuleDesk();
         var reply = await d.Hear(question);
         Assert.True(reply.Contains(expected, StringComparison.OrdinalIgnoreCase), reply);
+    }
+
+    [Fact]
+    public async Task A_second_question_is_answered_and_not_taken_for_a_name()
+    {
+        await using var d = new RuleDesk();
+        Assert.Contains("bilgi bulamadım", await d.Hear("drone ile çekim oluyor mu"));
+        Assert.Contains("otopark", await d.Hear("park yeri var mı"));
+        await using var db = d.NewDb();
+        Assert.Empty(await db.Handoffs.ToListAsync());
+    }
+
+    [Fact]
+    public async Task A_yes_to_the_offer_asks_who_is_writing_and_keeps_the_question()
+    {
+        await using var d = new RuleDesk();
+        Assert.Contains("Adınızı", await d.Hear("drone ile çekim oluyor mu", "olur"));
+        Assert.Contains("iletildi", await d.Hear("Sevgi Kaya 0555 666 77 88"));
+        await using var db = d.NewDb();
+        Assert.Contains("drone", (await db.Handoffs.SingleAsync()).Summary);
+    }
+
+    [Fact]
+    public async Task A_yes_without_a_question_says_that_nothing_waits()
+    {
+        await using var d = new RuleDesk();
+        Assert.Contains("onay bekleyen bir işlem yok", await d.Hear("evet"));
+    }
+
+    [Fact]
+    public async Task Turning_one_hour_down_and_naming_another_goes_on()
+    {
+        await using var d = new RuleDesk();
+        await d.Hear("yarın 15:00 erkek saç kesimi, adım Ali Can, 0532 111 22 33");
+        Assert.Contains("Onaylıyor musunuz?", await d.Hear("vazgeçtim, 17:00 olsun"));
+        Assert.Null(await d.Appointment());
+        await d.Hear("evet");
+        Assert.Equal("2026-03-17 17:00", RuleDesk.Local(await d.Appointment()));
+    }
+
+    [Theory]
+    [InlineData("yarın 11:00 kadın saç kesimi ve boya", "Tek renk boya için ayrı")]
+    [InlineData("yarın erkek saç kesimi ve sakal", "Sakal tıraşı için ayrı")]
+    public async Task Two_services_in_one_message_are_not_silently_cut_to_one(string said, string expected)
+    {
+        await using var d = new RuleDesk();
+        Assert.Contains(expected, await d.Hear(said));
+        Assert.DoesNotContain("için ayrı", await d.Hear("16:00 olsun"));
+    }
+
+    [Fact]
+    public async Task Only_what_is_missing_is_asked_for()
+    {
+        await using var d = new RuleDesk();
+        Assert.Contains("telefon", await d.Hear("randevumu değiştirmek istiyorum", "494077"));
+        Assert.DoesNotContain("6 haneli", await d.Hear("randevumu değiştirmek istiyorum", "494077"));
+    }
+
+    [Fact]
+    public async Task English_is_answered_with_a_way_on()
+    {
+        await using var d = new RuleDesk();
+        Assert.Contains("I can only answer in Turkish", await d.Hear("Hello, can I get a haircut tomorrow at 4pm?"));
     }
 
     [Fact]

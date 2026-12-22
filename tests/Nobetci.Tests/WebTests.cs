@@ -624,11 +624,54 @@ public class PanelWorkTests
         var log = await c.Html("/panel/kayitlar");
         Assert.Contains("hepsi yerinde ve değişmemiş", log, StringComparison.Ordinal);
         Assert.Contains("<td>Rapor yazıldı</td>", log, StringComparison.Ordinal);
+        Assert.Contains("dönem: 2026-12, metin: şablon, özet: ", WebUtility.HtmlDecode(log), StringComparison.Ordinal);
+        Assert.DoesNotContain("{\"", WebUtility.HtmlDecode(log), StringComparison.Ordinal);
+        Assert.Contains("<dt>Daire sayısı</dt>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("daire sayisi", html, StringComparison.Ordinal);
         var lines = (await (await c.GetAsync("/panel/kayitlar?handler=Download")).Content.ReadAsStringAsync()).Trim().Split('\n');
         await using var db = h.Db();
         Assert.Equal(await db.Audit.CountAsync(), lines.Length);
         await db.Database.ExecuteSqlRawAsync("DROP TRIGGER audit_no_update; UPDATE Audit SET Actor = 'baskasi' WHERE Seq = 3");
         Assert.Contains("3. satırda bozuk", await c.Html("/panel/kayitlar"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Settings_that_are_half_stored_say_which_half()
+    {
+        await using var h = new WebHost();
+        var c = await h.SignedIn();
+        const string page = "/panel/site", go = "/panel/site?handler=Settings";
+        Assert.Contains("denetçinin onayını bekliyor", await c.Do(page, go, ("name", "Gül Apartmanı"), ("fee", "5"), ("limit", "900.000"), ("budget", "9.000.000")), StringComparison.Ordinal);
+        var html = await c.Do(page, go, ("name", "Gül Apartmanı"), ("fee", "2,5"), ("limit", "1.000"), ("budget", "2.000"));
+        Assert.Contains("gecikme tazminatı kaydedildi, harcama yetkisi değişmedi", html, StringComparison.Ordinal);
+        await using var db = h.Db();
+        Assert.Equal(0.025m, await DuesService.CurrentRateAsync(db, h.SiteId));
+    }
+
+    [Theory]
+    [InlineData("{\"payment\":51,\"unit\":9,\"kurus\":125000,\"date\":\"2026-12-22\"}", "ödeme: #51, daire: A-9, tutar: 1.250,00 TL, tarih: 22.12.2026")]
+    [InlineData("{\"order\":3,\"from\":\"Open\",\"to\":\"InProgress\"}", "iş: #3, önce: Açık, sonra: Çalışılıyor")]
+    [InlineData("{\"fee\":0.025,\"before\":0.05}", "aylık tazminat: %2,5, önce: %5")]
+    [InlineData("{\"proposal\":12,\"kind\":\"ChangeLimits\",\"hash\":\"b029dc0d658cfc6f53482b\"}", "öneri: #12, tür: Harcama sınırı, özet: b029dc0d658c")]
+    [InlineData("{\"proposal\":12,\"before\":{\"limit\":1000000,\"budget\":10000000},\"after\":{\"limit\":5000000,\"budget\":50000000}}", "öneri: #12, önce: (tek onay sınırı: 10.000,00 TL, aylık bütçe: 100.000,00 TL), sonra: (tek onay sınırı: 50.000,00 TL, aylık bütçe: 500.000,00 TL)")]
+    [InlineData("{\"message\":4,\"unit\":2,\"emergency\":null}", "bildirim: #4, daire: #2")]
+    [InlineData("{\"vendor\":1,\"active\":false}", "usta: #1, kullanımda: hayır")]
+    [InlineData("{}", "")]
+    [InlineData("bozuk", "bozuk")]
+    public void The_details_of_an_entry_are_told_in_words(string json, string expected) =>
+        Assert.Equal(expected, Labels.OfDetails(json, (field, id) => field == "unit" && id == 9 ? "A-9" : null));
+
+    [Fact]
+    public void Every_field_that_is_recorded_and_every_fact_has_a_word()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root.FullName, "AgentKit.slnx"))) root = root.Parent!;
+        var calls = Directory.EnumerateDirectories(Path.Combine(root.FullName, "src"), "Nobetci.*").SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"AuditAsync\(""[a-z.]+"", new \{(.*?)\}, ct\)", RegexOptions.Singleline).Select(m => m.Groups[1].Value)).ToList();
+        Assert.True(calls.Count > 25);
+        var fields = calls.SelectMany(c => c.Replace("new {", "", StringComparison.Ordinal).Split([',', '}'])).Select(p => p.Split('=')[0].Trim().Split('.')[^1].Trim()).Where(p => Regex.IsMatch(p, "^[A-Za-z]+$")).Distinct();
+        Assert.All(fields, f => Assert.False(Labels.OfDetails($"{{\"{f}\":\"x\"}}").StartsWith(f.ToLowerInvariant() + ":", StringComparison.Ordinal) && f is not "site", f));
+        Assert.All(new[] { "donem", "tarih", "daire_sayisi", "en_cok_konu_sayisi", "ay_sonucu" }, k => Assert.NotEqual(k, Labels.OfFact(k)));
     }
 
     [Fact]

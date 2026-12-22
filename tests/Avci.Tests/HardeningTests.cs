@@ -70,7 +70,7 @@ public class HostilePageTests
 
     [Theory]
     [InlineData("<p>Bizi arayın: 532 123 45 67</p>", Presence.Present)]
-    [InlineData("<p>Sipariş no 95321234567</p>", Presence.Absent)]
+    [InlineData("<p>Mahallenin berberi. Sipariş no 95321234567</p>", Presence.Absent)]
     public void Mobile_number_without_a_leading_zero_is_a_phone(string body, Presence expected) =>
         Assert.Equal(expected, new Auditor().Audit(new Business("t", "Örnek", "Kuaför"), [Fixtures.Page(new Uri("https://ornek.test/"), "<html><body>" + body + "</body></html>")], 2026, rendered: true).Get("contact")!.Presence);
 
@@ -136,7 +136,7 @@ public sealed class BatchResilienceTests : IDisposable
     public async Task One_business_that_fails_unexpectedly_does_not_stop_the_others()
     {
         await using var server = await FixtureServer.StartAsync();
-        server.Html("/", "<html><body><h1>Kafe</h1></body></html>");
+        server.Html("/", "<html><body><h1>Kafe</h1><p>Kadıköy çarşısında her gün taze çekilmiş kahve.</p></body></html>");
         var input = Path.Combine(_dir, "in.jsonl");
         await File.WriteAllLinesAsync(input, ["{\"id\":\"x\",\"name\":\"Bozuk\",\"sector\":\"Kafe\",\"website\":\"" + server.Url("/") + "\"}", "{\"id\":\"y\",\"name\":\"Sitesiz\",\"sector\":\"Kafe\"}"]);
         using var fetcher = new PoliteFetcher(new FetchOptions { AllowLoopback = true, PerHostDelay = TimeSpan.Zero });

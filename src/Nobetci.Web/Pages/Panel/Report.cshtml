@@ -32,7 +32,7 @@
         <dl class="facts wide">
             @foreach (var (key, value) in Model.Facts)
             {
-                <dt>@key.Replace('_', ' ')</dt>
+                <dt>@Labels.OfFact(key)</dt>
                 <dd>@value</dd>
             }
         </dl>

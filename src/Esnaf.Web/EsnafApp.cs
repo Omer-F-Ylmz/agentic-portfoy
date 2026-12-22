@@ -123,6 +123,17 @@ public static class EsnafApp
             ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
             await ctx.Response.WriteAsJsonAsync(new { error = "Beklenmeyen bir hata oluştu." });
         }));
+        // An answer without a body is a white page to whoever typed the address.
+        app.UseStatusCodePages(c =>
+        {
+            c.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+            return c.HttpContext.Response.WriteAsync(c.HttpContext.Response.StatusCode switch
+            {
+                StatusCodes.Status404NotFound => "Böyle bir sayfa yok. Adresi kontrol edin ya da salonun ana sayfasına dönün.",
+                StatusCodes.Status429TooManyRequests => "Çok hızlı istek geldi. Bir dakika sonra yeniden deneyin.",
+                _ => "Bu sayfa açılamadı. Geri dönüp yeniden deneyin.",
+            });
+        });
 
         app.Use(async (ctx, next) =>
         {
