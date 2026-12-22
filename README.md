@@ -382,7 +382,7 @@ Bağımsız inceleme 10 güvenlik bulgusu ve 10 işlev hatası çıkardı; ikisi
 ## Test ve kalite
 
 ```bash
-dotnet test                       # 1.697 test, birim + entegrasyon (LLM gerekmez)
+dotnet test                       # 1.797 test, birim + entegrasyon (LLM gerekmez)
 dotnet run --project evals/Nobetci.Eval                     # Nöbetçi kabul kapıları (LLM gerekmez)
 dotnet run --project evals/Avci.Bench -- --render           # AVCI bench'i, Chromium ile
 TRBIZ_LIVE=1 dotnet test --filter Category=Live
