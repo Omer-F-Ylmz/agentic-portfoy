@@ -1,0 +1,174 @@
+@page "/panel/site"
+@model SiteModel
+@{
+    ViewData["Title"] = "Site";
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+}
+<h1>Site</h1>
+@if (Model.NewCodes.Count > 0)
+{
+    <section class="paper">
+        <h2>Yeni erişim kodları</h2>
+        <p>Bu sayfa kapanınca kodlar bir daha gösterilmez. Her daireye yalnız kendi kodunu verin.</p>
+        <ul class="codes">
+            @foreach (var (unit, code) in Model.NewCodes)
+            {
+                <li><span class="plate small">@unit</span> <strong class="code">@code</strong></li>
+            }
+        </ul>
+    </section>
+}
+@if (Model.CanEdit)
+{
+    <h2>Ayarlar</h2>
+    <form method="post" asp-page-handler="Settings" class="row">
+        <label>Site adı
+            <input name="name" maxlength="80" required value="@Model.Settings.Name" />
+        </label>
+        <label>Gecikme tazminatı (aylık yüzde)
+            <input name="fee" inputmode="decimal" maxlength="6" required value="@((Model.Fee * 100).ToString("0.##", tr))" />
+        </label>
+        <label>Tek onay sınırı (TL)
+            <input name="limit" inputmode="decimal" maxlength="20" required value="@Model.Settings.SingleApprovalLimit.Lira.ToString("#,##0.00", tr)" />
+        </label>
+        <label>Aylık bütçe (TL)
+            <input name="budget" inputmode="decimal" maxlength="20" required value="@Model.Settings.MonthlyBudget.Lira.ToString("#,##0.00", tr)" />
+        </label>
+        <button type="submit">Kaydet</button>
+    </form>
+    <p class="hint">Yeni gecikme oranı bugünden sonraki günlere uygulanır; geçmiş hesaplar değişmez. Sınırı ya da bütçeyi artırmak için denetçinin de onayı gerekir.</p>
+    @if (Model.WaitingLimits is { } w)
+    {
+        <p class="note" role="status">Onay bekliyor: tek onay sınırı @(new Money(w.SingleApprovalKurus)), aylık bütçe @(new Money(w.MonthlyBudgetKurus)). <a href="/panel/onaylar">Onaylar</a></p>
+    }
+}
+
+<h2>Daireler ve kişiler</h2>
+@if (Model.Units.Count > 0)
+{
+    @if (Model.CanEdit && Model.Units.Any(u => u.AccessCodeHash is null))
+    {
+        <form method="post" asp-page-handler="Codes" class="actions"><button type="submit" class="second">Kodu olmayan dairelere kod üret</button></form>
+    }
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Daire</th><th>Kat</th><th>Kişiler</th><th>Erişim kodu</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Units)
+                {
+                    <tr>
+                        <td><a class="plate small" href="/panel/aidat/@u.Id">@u.Code</a></td>
+                        <td>@u.Floor</td>
+                        <td>
+                            @foreach (var r in u.Residents)
+                            {
+                                <div class="person">
+                                    <span>@r.Name (@(r.IsOwner ? "malik" : "kiracı"))@(r.Phone is null ? "" : ", " + r.Phone)</span>
+                                    @if (Model.CanEdit)
+                                    {
+                                        <details>
+                                            <summary>Verisini sil</summary>
+                                            <form method="post" asp-page-handler="Erase">
+                                                <input type="hidden" name="residentId" value="@r.Id" />
+                                                <label class="check"><input type="checkbox" name="sure" value="true" required /> Ad, telefon ve mesaj metinleri kalıcı olarak silinsin</label>
+                                                <button type="submit" class="plain">Sil</button>
+                                            </form>
+                                        </details>
+                                    }
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            @(u.AccessCodeHash is null ? "yok" : "var")
+                            @if (Model.CanEdit)
+                            {
+                                <form method="post" asp-page-handler="Codes" class="inline"><input type="hidden" name="unitId" value="@u.Id" /><button type="submit" class="plain">Yeni kod üret</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.CanEdit)
+{
+    if (Model.Units.Count > 0)
+    {
+        <h3>Kişi ekle</h3>
+        <form method="post" asp-page-handler="Resident" class="row">
+            <label>Daire
+                <select name="unitId">
+                    @foreach (var u in Model.Units)
+                    {
+                        <option value="@u.Id">@u.Code</option>
+                    }
+                </select>
+            </label>
+            <label>Ad soyad
+                <input name="name" maxlength="80" required autocomplete="off" />
+            </label>
+            <label>Telefon (isteğe bağlı)
+                <input name="phone" inputmode="tel" maxlength="20" autocomplete="off" />
+            </label>
+            <label class="check"><input type="checkbox" name="isOwner" value="true" /> Malik</label>
+            <button type="submit" class="second">Ekle</button>
+        </form>
+    }
+    <h3>Blok ekle</h3>
+    <form method="post" asp-page-handler="Block" class="row">
+        <label>Blok adı
+            <input name="block" maxlength="3" placeholder="A" />
+        </label>
+        <label>Kat sayısı
+            <input name="floors" type="number" min="1" max="60" required />
+        </label>
+        <label>Katta daire
+            <input name="perFloor" type="number" min="1" max="30" required />
+        </label>
+        <button type="submit" class="second">Ekle</button>
+    </form>
+}
+
+<h2>Ustalar</h2>
+@if (Model.Vendors.Count > 0)
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Usta ya da firma</th><th>Konu</th><th>Durum</th></tr></thead>
+            <tbody>
+                @foreach (var v in Model.Vendors)
+                {
+                    <tr>
+                        <td>@v.Name</td>
+                        <td>@Labels.Of(v.Category)</td>
+                        <td>
+                            @(v.Active ? "kullanımda" : "kullanılmıyor")
+                            @if (Model.CanEdit)
+                            {
+                                <form method="post" asp-page-handler="VendorActive" class="inline"><input type="hidden" name="vendorId" value="@v.Id" /><input type="hidden" name="active" value="@(v.Active ? "false" : "true")" /><button type="submit" class="plain">@(v.Active ? "Kullanımdan kaldır" : "Yeniden kullan")</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.CanEdit)
+{
+    <form method="post" asp-page-handler="Vendor" class="row">
+        <label>Usta ya da firma
+            <input name="name" maxlength="80" required />
+        </label>
+        <label>Konu
+            <select name="category">
+                @foreach (var c in Enum.GetValues<Category>())
+                {
+                    <option value="@c">@Labels.Of(c)</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="second">Usta ekle</button>
+    </form>
+}

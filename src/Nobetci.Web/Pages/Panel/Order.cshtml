@@ -1,0 +1,158 @@
+@page "/panel/isler/{id:int}"
+@model OrderModel
+@{
+    var o = Model.Order;
+    ViewData["Title"] = "İş " + o.Id;
+    var active = OrderFlow.IsActive(o.State);
+}
+<p><a href="/panel/isler">İşlere dön</a></p>
+<h1>@o.Title</h1>
+<dl class="facts wide">
+    <dt>Durum</dt><dd>@Labels.Of(o.State)</dd>
+    <dt>Öncelik</dt><dd><span class="tag @(o.Priority == Priority.Emergency ? "red" : o.Priority == Priority.High ? "yellow" : "")">@Labels.Of(o.Priority)</span></dd>
+    <dt>Konu</dt><dd>@Labels.Of(o.Category)</dd>
+    <dt>Yer</dt><dd>@o.Location</dd>
+    <dt>Usta</dt><dd>@(o.Vendor?.Name ?? "atanmadı")</dd>
+    <dt>Usta atama süresi</dt><dd>@OrderModel.Day(o.AssignDueUtc)</dd>
+    <dt>Bitiş süresi</dt><dd>@OrderModel.Day(o.CompleteDueUtc)</dd>
+    <dt>Konuyu belirleyen</dt><dd>@(o.DecidedBy switch { "manager" => "yönetici", "model" => "yapay zekâ", _ => "kural" })</dd>
+</dl>
+
+@if (Model.Twin is { } twin)
+{
+    <section class="note">
+        <p>Bu, <a href="/panel/isler/@twin.Id">iş @twin.Id</a> ile aynı arıza olabilir: @twin.Title</p>
+        @if (Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="Join"><input type="hidden" name="intoId" value="@twin.Id" /><button type="submit" class="second">O işle birleştir</button></form>
+        }
+    </section>
+}
+
+<h2>Bildirimler</h2>
+<ul class="messages">
+    @foreach (var m in o.Messages.OrderBy(m => m.Id))
+    {
+        <li><p>@m.Text</p><p class="hint">Daire @Model.UnitCodes.GetValueOrDefault(m.UnitId), @OrderModel.Day(m.ReceivedAtUtc)@(m.Duplicate ? ", aynı arıza olarak eklendi" : "")</p>
+        @if (m.Duplicate && Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="Split"><input type="hidden" name="messageId" value="@m.Id" /><button type="submit" class="plain">Ayrı iş yap</button></form>
+        }
+        </li>
+    }
+</ul>
+
+@if (Model.CanEdit)
+{
+    if (OrderFlow.Next(o.State).Count > 0)
+    {
+        <h2>Durumu değiştir</h2>
+        <div class="actions">
+            @foreach (var next in OrderFlow.Next(o.State))
+            {
+                if (next == OrderState.Assigned && o.VendorId is null) { continue; }
+                <form method="post" asp-page-handler="Move">
+                    <input type="hidden" name="to" value="@next" />
+                    <button type="submit" class="@(next == OrderState.Cancelled ? "plain" : "second")">@(next switch { OrderState.InProgress => "Çalışma başladı", OrderState.Done => "Tamamlandı", OrderState.Verified => "Kontrol ettim, onayla", OrderState.Cancelled => "İptal et", OrderState.Open => "Yeniden aç", _ => "Ustaya geri ver" })</button>
+                </form>
+            }
+        </div>
+    }
+    if (o.State == OrderState.Open && Model.Vendors.Count > 0)
+    {
+        <h2>Usta ata</h2>
+        <form method="post" asp-page-handler="Assign" class="row">
+            <label>Usta
+                <select name="vendorId">
+                    @foreach (var v in Model.Vendors)
+                    {
+                        <option value="@v.Id">@v.Name (@Labels.Of(v.Category))</option>
+                    }
+                </select>
+            </label>
+            <button type="submit">Ata</button>
+        </form>
+    }
+}
+
+<h2>Teklifler</h2>
+@if (Model.Quotes.Count == 0)
+{
+    <p>Bu iş için teklif girilmedi.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Usta</th><th class="num">Tutar</th><th>Not</th><th>Giren</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var (q, vendor, spent) in Model.Quotes)
+                {
+                    <tr>
+                        <td>@vendor</td>
+                        <td class="num">@q.Amount</td>
+                        <td>@q.Note</td>
+                        <td>@q.EnteredBy</td>
+                        <td>
+                            @if (spent)
+                            {
+                                <text>harcandı</text>
+                            }
+                            else if (Model.CanEdit)
+                            {
+                                <form method="post" asp-page-handler="Spend">
+                                    <input type="hidden" name="quoteId" value="@q.Id" />
+                                    <button type="submit" class="second">Bu teklifle harca</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.CanEdit && active && Model.Vendors.Count > 0)
+{
+    <form method="post" asp-page-handler="Quote" class="row">
+        <label>Usta
+            <select name="vendorId">
+                @foreach (var v in Model.Vendors)
+                {
+                    <option value="@v.Id" selected="@(v.Id == o.VendorId)">@v.Name</option>
+                }
+            </select>
+        </label>
+        <label>Tutar (TL)
+            <input name="amount" inputmode="decimal" maxlength="20" required placeholder="1.250,00" />
+        </label>
+        <label>Not
+            <input name="note" maxlength="200" />
+        </label>
+        <button type="submit" class="second">Teklifi kaydet</button>
+    </form>
+}
+
+@if (Model.CanEdit)
+{
+    <h2>Konu ya da öncelik yanlışsa</h2>
+    <form method="post" asp-page-handler="Correct" class="row">
+        <label>Konu
+            <select name="category">
+                @foreach (var c in Enum.GetValues<Category>())
+                {
+                    <option value="@c" selected="@(c == o.Category)">@Labels.Of(c)</option>
+                }
+            </select>
+        </label>
+        <label>Öncelik
+            <select name="priority">
+                @foreach (var p in Enum.GetValues<Priority>())
+                {
+                    <option value="@p" selected="@(p == o.Priority)">@Labels.Of(p)</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="second">Düzelt</button>
+    </form>
+}

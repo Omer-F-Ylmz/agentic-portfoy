@@ -1,0 +1,46 @@
+@page "/panel/isler"
+@model OrdersModel
+@{
+    ViewData["Title"] = "İşler";
+}
+<div class="title-row">
+    <h1>İşler</h1>
+    <p>@if (Model.All) { <a href="/panel/isler">Yalnız sürenler</a> } else { <a href="/panel/isler?goster=hepsi">Kapananları da göster</a> }</p>
+</div>
+@if (Model.Untriaged.Count > 0)
+{
+    <h2>Ayıklanmayı bekleyen mesajlar</h2>
+    <ul class="messages">
+        @foreach (var m in Model.Untriaged)
+        {
+            <li><p>@m.Text</p><p class="hint">@OrdersModel.Day(m.ReceivedAtUtc)</p></li>
+        }
+    </ul>
+}
+@if (Model.Orders.Count == 0)
+{
+    <p>Süren iş yok. Sakinler ana sayfadaki formdan yazınca burada görünür.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>İş</th><th>Konu</th><th>Yer</th><th>Öncelik</th><th>Durum</th><th>Usta</th><th>Bitiş süresi</th><th class="num">Bildirim</th></tr></thead>
+            <tbody>
+                @foreach (var o in Model.Orders)
+                {
+                    <tr>
+                        <td><a href="/panel/isler/@o.Id">@o.Title</a></td>
+                        <td>@Labels.Of(o.Category)</td>
+                        <td>@o.Location</td>
+                        <td><span class="tag @(o.Priority == Priority.Emergency ? "red" : o.Priority == Priority.High ? "yellow" : "")">@Labels.Of(o.Priority)</span></td>
+                        <td>@Labels.Of(o.State)</td>
+                        <td>@o.Vendor?.Name</td>
+                        <td>@OrdersModel.Day(o.CompleteDueUtc)@if (o.BreachedAtUtc is not null) { <text> </text><span class="tag red">gecikti</span> }</td>
+                        <td class="num">@o.Messages.Count</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

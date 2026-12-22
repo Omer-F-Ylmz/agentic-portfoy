@@ -1,0 +1,20 @@
+@page "/hata"
+@model ErrorModel
+@{
+    ViewData["Title"] = "Sayfa açılamadı";
+}
+@if (Model.Status == 404)
+{
+    <h1>Böyle bir sayfa yok</h1>
+    <p>Adresi kontrol edin ya da <a href="/">bildirim sayfasına</a> gidin.</p>
+}
+else if (Model.Status == 400)
+{
+    <h1>Form gönderilemedi</h1>
+    <p>Sayfa uzun süre açık kalmış olabilir. <a href="/">Sayfayı yeniden açıp</a> tekrar gönderin.</p>
+}
+else
+{
+    <h1>İşlem tamamlanamadı</h1>
+    <p>Hata kaydedildi. Biraz sonra yeniden deneyin; acil durumda 112'yi arayın.</p>
+}

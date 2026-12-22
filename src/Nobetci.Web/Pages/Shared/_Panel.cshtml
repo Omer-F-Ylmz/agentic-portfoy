@@ -1,0 +1,50 @@
+@inject SiteContext Site
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string Current(string p) => path.Equals(p, StringComparison.OrdinalIgnoreCase) || (p != "/panel" && path.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ? "page" : "false";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] - @Site.Name</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+</head>
+<body>
+    <a class="skip" href="#icerik">İçeriğe geç</a>
+    <header class="bar">
+        <a class="plate" href="/panel">@Site.Name</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav aria-label="Panel">
+                <a href="/panel" aria-current="@Current("/panel")">Bina</a>
+                <a href="/panel/isler" aria-current="@Current("/panel/isler")">İşler</a>
+                <a href="/panel/onaylar" aria-current="@Current("/panel/onaylar")">Onaylar</a>
+                <a href="/panel/aidat" aria-current="@Current("/panel/aidat")">Aidat</a>
+                <a href="/panel/banka" aria-current="@Current("/panel/banka")">Banka</a>
+                <a href="/panel/rapor" aria-current="@Current("/panel/rapor")">Rapor</a>
+                <a href="/panel/kayitlar" aria-current="@Current("/panel/kayitlar")">Kayıtlar</a>
+                <a href="/panel/site" aria-current="@Current("/panel/site")">Site</a>
+            </nav>
+            <form method="post" action="/panel/cikis">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="plain">@User.Identity.Name, çıkış yap</button>
+            </form>
+        }
+    </header>
+    <main id="icerik">
+        @if (TempData["Ok"] is string ok)
+        {
+            <p class="note good" role="status">@ok</p>
+        }
+        @if (TempData["Hata"] is string error)
+        {
+            <p class="note bad" role="alert">@error</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

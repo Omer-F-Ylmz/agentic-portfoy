@@ -1,0 +1,189 @@
+{"text": "Önemli değil ama mutfakta sabahtan beri çürümüş yumurta gibi bir koku var. Çocuklar başım ağrıyor diyor, biri de oturduğu yerde uyuyakaldı.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "İyi günler, banyodaki şofbenin yanında hafif bir tıslama duyuyorum. Çakmakla yakmayı düşünüyordum ama sizi de haberdar edeyim dedim.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Bir şey yoktur herhalde, yalnız kombi çalışırken kafam dönüyor ve kedimiz bugün hiç kalkmadı. Dün de böyleydi.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Bilginiz olsun, bodrumda sayaçların orada burnumu yakacak kadar keskin bir koku var. Geçen birkaç kişi de öksürerek çıktı.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Rica ederim önemsemeyin ama dairemize giren borunun ek yerine sabunlu su sürünce kabarcıklar çıkıyor, hem de düzenli.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Kolay gelsin, salondaki sobayı yaktım, şimdi gözlerim kararıyor ve midem bulanıyor. Belki havadandır, pencere de kapalı.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Önemli bir durum değildir ama yan komşu kapıyı açmıyor. Kapının altından ağır bir koku geliyor, televizyonu da sabahtan beri aynı seste.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Ocağı kapattığım halde tık tık sesi ve tatlımsı bir koku devam ediyor. Düğme de eskiden beri gevşekti, yine de yazayım dedim.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Dairedeki cihaz ötüyor, herhalde pili bitmiştir. Gerçi hepimizin başı ağrıyor ve biraz uykuluyuz, pili haftaya değiştiririm.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Kazan dairesinin önünden geçerken ağzımda metal tadı oldu, dizlerim tutmadı, duvara yaslandım. Şu an orada iki kişi daha var, onlar da yüzünü tutuyor.", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "Önemli değil ama dördüncü kat koridorundan siyah bir şey yükseliyor. Bir komşunun kapı altından da turuncu bir ışık sızıyor.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Çöp odasının kapısı elimi yaktı, içeriden çıtırtı geliyor, duvarlar da kararmış. Kimse bakmıyor diye yazıyorum.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Pardon, otoparkta bir aracın kaputundan beyaz değil gri bir bulut çıkıyor, yanında benzin kokusu ve titreyen bir parıltı var.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Üst komşunun balkonundan bir şeyler tütüyor, perde olabilir. Aşağıya kıvılcımlar düşüyor, benim çamaşırlar da orada.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Merdiven boşluğu gözlerimi yaktı, sis gibi bir şey dolu ve alt katlardan yanmış plastik kokusu geliyor. Çıkmakta güçlük çektim.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Ütüyü açık unuttuğumu sanıyordum ama mutfak dolabının arkasından kıvrılan bir duman var. Belki yanılıyorumdur, bir bakarsanız sevinirim.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Makine dairesinin penceresinden koyu bir bulut çıkıyor, çatıda da turuncu bir parlama var. Bilginize.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Çatı katındaki depodan dumanlar sızıyor, kapıyı aralayınca yüzüme sıcak bir hava vurdu, saçlarım kokuyor.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Arka bahçede biriken yapraklar tutuşmuş, rüzgâr alevi zemin kat pencerelerine doğru itiyor. Büyümüyor desem yalan olur.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Çocuklar sabah mum yakmış galiba, odanın perdesi tutuştu. Söndürmeye çalışıyorum ama tavana doğru yürüyor.", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "Önemli değil ama asansör iki kat arasında kaldı, içeride annem var ve nefesi daralıyor. Düğmeye basıyor, cevap veren yok.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Merhaba, kabinde üç kişiyiz, lamba söndü, bir saati geçti. Çocuk hıçkırmaya başladı, belki bir bakarsınız.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "İç zil çalışmıyor, kapılar kapalı, aşağıdan kimse duymuyor. Kalp ilacımı dairede unuttum ama acele etmeyin.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Hamileyim, asansör sarsılarak durdu ve kabin hafif yana yatmış gibi. Ayağım kayıyor, telefonum da çekmiyor.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Sabahtan beri buradayım sanırım, saat kaç bilmiyorum. Yarım çekimle yazıyorum, susuzluktan dilim yapışıyor.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Kapı kendiliğinden kapandı ve kabin yukarı çıkmadı. İçerideki yedi yaşındaki oğlum yalnız, kapıya vuruyor.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Önemsiz bir şey: kabinde mahsur kaldık, havalandırma da durdu. İçerisi iyice bunaltıcı, biri yere oturdu, rengi kül gibi.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Teknisyen çağırmanıza gerek yok belki ama kabin zemine doğru kaymış gibi. İçerideki bey bağırarak kapıyı zorluyor.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Tekerlekli sandalyemle binmiştim, kabin tam ortada durdu. Sandalyenin freni tutmuyor, her sarsıntıda kayıyorum.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Elektrik gidip gelince asansör takıldı. İçindeki komşu şeker hastası, titremeye başladı, yine de rahatsız etmeyelim diyorum.", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "Bir şey değil ama kazan dairesinde su dizime kadar geldi. Panonun alt rafı da suyun içinde kaldı.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Tavanımdan sağanak gibi iniyor, avizenin içi dolmuş. Lambalardan damla damla akıyor, yine de ışığı kapatmadım.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Üst katın dairesinden inen su bizim prizlerden fışkırıyor, duvarın içinde de çıtırtı var. Fişleri çekemiyorum.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Sokak tarafındaki borunun yanından ırmak gibi su akıyor, otoparka iniyor. Zemin kattaki elektrik odasının eşiğine dayandı.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Bodrumdaki sığınak göle döndü, sayaç panosunun alt bağlantıları suya batmış durumda. Çizmeyle girdim, burada dururum.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Banyodaki bükülmüş boru fışkırıyor, vanayı bulamıyorum. Su koridora, oradan da sigorta kutusuna doğru ilerliyor.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Lavabonun altından fışkıran su yarım saatte salonu doldurdu. Çocuğun şarj aletleri yerde ve prizde duruyor.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Kombinin yanındaki bağlantı koptu, sıcak su tavana püskürüyor. Buhardan göz gözü görmüyor ama panik yapmıyorum.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Terastaki depo taştı, merdivenden aşağı iniyor. Asansör kuyusuna da sızıyor galiba, orada bir uğultu var.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Çamaşır makinesinin hortumu fırladı, su kapı eşiğinden yan daireye geçiyor. Çalışan uzatma kablosu da suyun içinde yatıyor.", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "Önemli değil ama zile bastığımda parmağım yandı ve kolum seğirdi. Kapı çerçevesine tutunmak da garip geldi.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Merdiven aydınlatmasının çıplak teli aşağı sarkmış, yağmurdan ıslanan korkuluğa değiyor. Çocuklar tutunarak çıkıyor.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Panodan çıtırtı geliyor, arada mavi bir ışık çakıyor. Burnuma yanmış kablo kokusu geliyor, yine de yakınında bekledim.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Komşu çamaşır makinesine dokunduğunda eli yapışmış gibi kaldı, atamadı. Bağırdı, sonra yere düştü, şimdi titriyor.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Bahçedeki direğin dibi su dolu. Bir köpek ona burnunu değdirince ciyakladı ve yığıldı, çocuklar yaklaşıyor.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Asansör holündeki kutunun kapağı yok, içindeki teller açıkta. Islak zemine kıvılcım düşüyor, silmeye çalıştım.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Prizin içinden tıkırtı ve fısıltı geliyor. Fişi çekerken elim uyuştu, hâlâ karıncalanıyor, işte bilginize.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Otoparkta kapı motorunun kablosu su birikintisinde yatıyor. Birinin ayakkabısı değince cızırdadı, adam geri sıçradı.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Duşta anahtara dokununca beni bir şey sarstı, duvara çarpıp kaldım. Kolum karıncalanıyor, banyodaki ışık hâlâ yanıp sönüyor.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Çatıdan sarkan kalın bir kablo balkonumuza değiyor, ıslak demirler kıvılcım saçıyor. Çamaşır asmak istiyordum.", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "Önemli değil ama balkonumun bir köşesi aşağı sarkmış gibi, harç dökülüyor. Bugün üzerinde üç kişi çay içti.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Giriş saçağından bir parça sabaha karşı gürültüyle düştü, bir parçası daha sallanıyor. Altında çocuklar bisiklet sürüyor.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Salon duvarındaki çatlak dün parmak kalınlığındaydı, bugün avucum sığıyor. Toz da dökülüyor, yine de tablonun yerini değiştirmedim.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Otopark tavanından beton parçaları ve paslı demirler sarkıyor. Bir araç az kalsın altında kalıyordu, sürücü gülüp geçti.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Merdiven korkuluğu elimde kaldı, sahanlığın kenarı da eğilmeye başlamış. Aşağıya baktığımda yüksek geldi.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Tavanımdaki şişkinlik büyüyor ve çatırdama sesi geliyor. Üst katta bir şey çökmüş olabilir, sehpayı kenara çektim.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Dış cephedeki mermer plaka iki katta birden ayrılmış. Rüzgâr her esişinde sallanıyor, altından geçen çok.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Zemin kattaki kolonda köşeden çapraz bir yarık açıldı. Dün yoktu, bu sabah içinden demir görünüyor, parmağımı soktum.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Yağmurdan sonra istinat duvarı öne doğru eğildi, bahçede bankların altı boşaldı ve toprak akıyor.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Çatı katında bir kiriş kırılmış gibi bir ses geldi. Tavan sıvası döküldü, yukarıdaki dairede yürüyenler eğiliyor.", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "Önemli değil ama babam merdivende birden yığıldı. Konuşmuyor, dudakları morarıyor, ben de ne yapacağımı bilemedim.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Komşu teyze nöbet geçiriyor gibi titriyor, ağzından köpük geliyor. Kapısında bekliyoruz, yardım isteyen yok.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Çocuk havuzdan çıkarken boğulur gibi öksürdü, sonra rengi attı. Şimdi yerde yatıyor, nefes aldığını sanmıyorum.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Sol kolum ağrıyor, göğsüme bir taş oturmuş gibi, terliyorum. Otursam geçer herhalde, kendim yazıyorum.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Bahçede yaşlı bir bey kayıp düştü, kafasından kan akıyor. Kalkamıyor, gözleri bir yere kayıyor, bir bakın isterseniz.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Bebek ateşten morardı ve kasılıyor. Annesi kapıyı açıp bağırdı, ben de duydum, bilgi olsun diye yazıyorum.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Kapıcı lojmanında adamı yerde bulduk. Nabzını bulamıyorum, yüzü soğuk, komşular çevresinde duruyor.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Garajda arkadaşım duvara yaslanıp yere kayıyor. Nefesi hırıltılı, ilacı da yok, pek önemli değil ama saat geçiyor.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Eşim banyoda kayıp düştü, kalçasını tutuyor. Kımıldayamıyor, bilinci gidip geliyor, sesimi duyuyor mu emin değilim.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Asansör holünde bir kadın bayıldı, yüzü bembeyaz. Soğuk soğuk terliyor, dili dişlerinin arasında kalmış.", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "Evde olmamam gerekiyordu ama içeride ışık yanıyor, perdede gölge dolaşıyor. Kapı da aralık, kimsede anahtar yok.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Kapı kilidimi biri zorluyor, tırnak sesi ve omuz darbesi geliyor, şimdi. Yalnızım ve kapıya yaslanmış duruyorum.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Garajda iki kişi bir kadını arabaya sürüklüyor, kadın bağırıyor. Aşağıdan gördüm, pencerem açık.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Komşunun kapısı kırılmış, içeriden bağırtı geliyor. Biri elinde bıçakla çıkıp merdivenden indi, kimse ona bakmadı.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Merdiven boşluğunda yüzü kapalı bir adam bekliyor, elinde bir demir parçası var. Kapıları tek tek dinliyor.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Çatı kapısından kilit kesme sesi geldi, şimdi ayakkabı sesleri iniyor. Evde yalnızım, ışığı söndürdüm.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Bahçede biri silah gibi bir şeyi kapıya doğrultup durdu. Çocukları içeri aldım, adam hâlâ orada duruyor.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Pencereden içeri bir el girdi, cam kırıldı. Ses çıkarmamaya çalışıyorum, telefonun ışığı bile fazla geliyor.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Kızımı servis önünde biri kolundan çekip arabaya bindirdi. Plakayı yazamadım, araç şimdi bariyerden çıkıyor.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Kartlı giriş bozuktu, yabancı üç adam bir şekilde içeri girdi. Kapılara tekmeyle vuruyorlar, bir kapı çatırdadı.", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "Geçen kış kazan dairesinde bir gaz kaçağı olmuş diye duydum, o zaman giderilmiş. Olayla ilgili raporun örneğini alabilir miyim?", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Doğalgaz kokusu duyulursa ne yapılması gerektiğini anlatan bir yazı asabilir misiniz? Yeni taşınanlar bilmiyor olabilir.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Cumartesi yangın tatbikatı yapılacakmış, siren çalacağı için kediyi önceden hazırlamak istiyorum. Saat kaçta olacak?", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Faturayı görünce bayıldım, bu ay su bedeli neden geçen ayın iki katı? Dağıtım tablosunu görebilir miyim?", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Bu yaz sıcaktan yanıyoruz, havuz saatlerini akşam on bire kadar uzatmayı düşünür müsünüz?", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Yangın söndürme tüpü yazısı levhası duvardan düşmüş, ben de kenara koydum. Yeniden asılmasını rica ederim.", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Asansör bugün sabah bozulmuş, içinde kimse yokmuş, kapıları açık bırakmışlar. Teknisyen ne zaman gelir diye soruyorum.", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Su sayacının altından günde birkaç damla damlıyor, bir kova yetiyor. Haftaya bakılması yeterli, acelesi yok.", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Zorunlu deprem sigortası poliçesini yenilemek için binanın raporuna ihtiyacım var. Hangi belgeyi vereceksiniz?", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Haberlerde başka bir sitede çatının çöktüğünü gördüm. Bizim binanın ekspertizi yaptırılmış mıydı, belge var mı?", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Bahçede elektrikli mangal kullanmak istiyorum, bunun için bir yasak ya da izin var mı?", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Geçen hafta merdivende düşmüştüm, çok şükür bir şeyim yok. Sigortaya bildirmek için bir tutanak çıkarabilir misiniz?", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Çocukların oyuncak su tabancaları havuz kenarında bırakılıyor. Kullanım için bir kural koyalım, pano ilanı olur.", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Geçen ay otoparkta aracıma biri çizik atmış. Sigorta dosyası için o günün kamera kaydına bakılabilir mi?", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "Dün iki saat elektrik kesintisi oldu, şimdi her şey yerinde. Dondurucudaki yiyecekler için kesintinin nedenini yazılı alabilir miyim?", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Asansördeki yangın anında kullanmayınız yazısının harfleri silinmiş, yeniden yapıştırılırsa iyi olur.", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Yangın merdiveni kapısının yönetmeliğe göre kilitli mi açık mı olması gerektiğini merak ediyorum, genel bilgi.", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Dünkü toplantıdan çıkınca kafam patlayacaktı, o kadar uzadı. Bir dahaki sefere süre sınırı koyalım.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Aidatla birlikte ödediğimiz doğalgaz payının hesaplanma şeklini görmek istiyorum, tablo varsa memnun olurum.", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Karbonmonoksit dedektörü almayı düşünüyoruz, kaç tane ve nerelere konsun diye öneri istersem uygun olur mu?", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Kablo tv firmasının kabloları dışarıdan düzensiz geçiyor, tehlike yok ama düzenlenmesi güzel olur.", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Havuzun yaz sezonu açılışı hangi tarihte? Kış boyunca boşaltılmıştı, temizlik programını merak ettim.", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Dün yapılan yangın alarm testinin sesi çok yüksekti. Bilgi için yazıyorum, bir sonraki testte önceden duyuru yapılsa iyi olur.", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Elektrik panosu geçen ay yenilenmişti, teşekkürler. Firmanın fatura ve garanti belgesinin bir nüshasını görmek isterim.", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Üst komşunun mutfak musluğu damlatıyormuş, damla bir kovayı doldurmuyor. Haftaya usta bakarsa yeter.", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Geçen yıl dairemi su basmıştı, tamir edildi. Sigorta bedelinin ne kadarının geri alındığını yönetim kayıtlarında görebilir miyim?", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Asansör kurtarma tatbikatı duyurusunu gördüm, gönüllü olarak katılabilir miyim? Eğitime merak duyuyorum.", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Dün tostu yaktım, duman alarmı bir an öttü, sonra pencereyi açtım ve bitti. Komşular rahatsız olduysa özür dilerim.", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Dükkân tarafında dün gece yanlış alarm çalmış, kısa sürede kesildi. Alarmın ayarını kontrol ettirebilir miyiz?", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Dün kombi bakımcısı geldi, kaçak olmadığını söyledi. Raporunun bir nüshasını dosyaya koyduğunu duydum, bir kopya rica ediyorum.", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Toplantıda gündem maddelerini okuyunca az kalsın bayılacaktım, sayfa sayısı şaka gibi. Özet çıkarılabilir mi?", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Matkap kullanımı için saat sınırı var mı? Tadilat yapacağım, hafta içi öğleden sonra olsun diye soruyorum.", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "Peteklerin havasını bu sabah aldırdım, şimdi ısınıyorlar. Sadece bilginiz olsun, ek bir işlem gerekmiyor.", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Salon duvarındaki ince kıl gibi boya çatlağı yıllardır aynı, büyümedi. Boya yapılırken kapatılmasını isterim.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Geçen yıl yaşanan hırsızlıktan sonra kapıya çelik takıldı, iyi oldu. Şimdi bir de arka girişe kamera eklemeyi öneriyorum.", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Havuzun yıllık sızdırmazlık raporunun alınma tarihi ne zaman? Dosyada göremedim, sadece bilgi istiyorum.", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Dün akşam bir komşunun mangal dumanı bizim pencereye geldi, şimdi geçti. Bir daha olursa yazılı bir uyarı rica ederim.", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Çatı izolasyonu için gelen teklifler önümüzdeki toplantıda görüşülsün. Üç firmayı karşılaştıran bir tablo hazırlanırsa iyi olur.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Dün anahtarı içeride unuttum, çilingir kapıyı açtı, şimdi her şey yolunda. Çilingir ücretini yönetim karşılar mı diye soruyorum.", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Aidat zammını görünce resmen çarpıldım, bu oran hangi karara dayanıyor? Karar tarihini öğrenebilir miyim?", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Yangın sigortası poliçesinin bir kopyasını rica ediyorum. Teminat kapsamını okumak istiyorum, acelem yok.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Girişteki kaygan zemin levhası konmuş, güzel olmuş. Temizlik gününü de levhanın üstüne yazarsanız daha anlaşılır olur.", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Geçen hafta asansörde beş dakika kalmıştım, sonra açıldı, bir şey olmadı. Yine de bakım firmasının son raporunu görmek isterim.", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Bölgedeki bir sitede havuzda kaza haberi okudum. Bizim havuzda cankurtaran ve güvenlik önlemleri nasıl düzenleniyor?", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Bina deprem yönetmeliğine uygun mu? Varsa ilgili raporu toplantıda paylaşmanızı rica ederim.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Bahçe kapısı biraz zor kapanıyor, menteşeye yağ sıkılsın. Zorlamaya gerek kalmasın, başka sorun yok.", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Geçen ay patlayan boru tamir edildi, parkemi sigortaya bildirdim. Ekspertiz tarihini bilen var mı, dosyaya yazılmış mıdır?", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Çocuklar için bahçede mısır patlatma şenliği düzenlemek istiyoruz. Pazar günü bahçenin bir köşesini ayırabilir misiniz?", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Dünkü toplantıda komşularla kıvılcım çıktı, tartışma uzadı ama sakinleştik. Toplantı tutanağını rica ediyorum.", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Asansör yine yavaş!!! Beklemekten ömrümüz geçiyor, yarın treni kaçıracağım, bunun hesabını kim verecek!", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Kabinin aynası lekeli!!! Her gün kendimi bulanık görüyorum, moralim sıfır!", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Asansörde hiç müzik yok!!! Sessizlik beni bunaltıyor, bir şey koyun artık!", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Asansördeki üç numaralı düğme basılı kalıyor!!! Her seferinde parmağım yoruluyor, bu ne perhiz!", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Kat göstergesi beşi dört gösteriyor!!! Yanlış kapıyı çaldım, komşuyla yüz yüze geldim, rezillik!", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Asansör kapısı çok gürültülü kapanıyor!!! Sabah altıda bütün kat duyuyor, uykum ellerimden gitti!", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "Sıcak su gelene kadar bir kova su boşa akıyor!!! Rezalet, doğa bizi affetmez!", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Lavabo yavaş akıyor!!! Diş fırçalarken bile sabrım taşıyor, çözüm istiyorum!", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Musluk suyu çok sert!!! Çaydanlık kireçten bembeyaz, her ay yenisini mi alacağız!", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Banyo giderinde saç birikmiş!!! Bütün apartmanın saçı oraya toplanmış herhalde, inanılmaz!", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Su basıncı çok zayıf!!! Duş değil sis, kendimi bahçe sulama sistemi gibi hissediyorum!", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Balkon giderinde birikinti oluyor!!! Terliklerim ıslandı, yağmur başlayınca kabul edilemez bir manzara!", "emergency": false, "kind": null, "category": "Water"}
+{"text": "Koridor lambası sürekli yanıp sönüyor!!! Gözlerime kâbus gibi geliyor, diskoya mı döndük!", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Diyafon düzgün çalışmıyor!!! Kuryeler bize ulaşamıyor, yemekler soğuyor, felaket!", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Kapı zilinin melodisi çok çirkin!!! Her çaldığında irkiliyorum, değiştirilemez mi!", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Otopark lambaları çok loş!!! Ayakkabı bağcığımı bile göremiyorum, bu ne karanlık!", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Merdiven otomatiği on saniyede sönüyor!!! Koşa koşa çıkıyoruz, spor salonuna gerek kalmadı!", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Çatı girişindeki lamba bir aydır yanmıyor!!! Kimse umursamıyor, ben mi göremiyorum yoksa!", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "Kalorifer peteği ılık!!! Çoraplarla gezmek zorundayım, ayaklarım buz!", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Kombi her sabah hırıltı gibi garip bir ses çıkarıyor!!! Uyku düzenimi mahvetti, duyun artık!", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Sıcak su on dakikada bitiyor!!! Saçımın yarısı köpüklü kaldı, böyle düzen olmaz!", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Merkezi ısıtma geç açıldı!!! Üşüyen çocuklarım adına isyandayım, kış daha gelmeden donduk!", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Termostat yirmi iki gösteriyor ama oda yirmi!!! Cihazlar yalan söylüyor, kandırılıyoruz!", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Kalorifer borusu geceleri tıkırdıyor!!! Sanki içeride biri çekiçle çalışıyor, hiç uyuyamadım!", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "Çöp konteyneri taşmış!!! Sinek ordusu yetişti, bu apartman ne hale geldi!", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Merdivenler haftada bir silinmiş gibi duruyor!!! Beyaz çorapla çıkamıyorum, bu kadar da olmaz!", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Giriş paspası çamur içinde!!! Eve sanki tarlada yürümüş gibi giriyorum!", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Bodrumda karıncalar geçit töreni yapıyor!!! Ben bir sıra bile saydım, yüz kişilik bir ordu!", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Çöp odasının kokusu kapıdan dışarı sızıyor!!! Yemek yerken bile burnumda, iğrenç!", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Giriş camları hiç yıkanmamış!!! Kuş pislikleri sanat eseri gibi birikmiş, hepsi görünüyor!", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "Güvenlik görevlisi yine telefonda oyun oynuyor!!! Ben geçerken bile başını kaldırmadı, maaşı hak ediyor mu!", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Giriş kartım üç kez okumadı!!! Kapıda dilenci gibi bekledim, komşular baktı, rezil oldum!", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Kameraların görüntüsü çok bulanık!!! Bunlar kamera mı yoksa duvar kâğıdı mı!", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Bariyer çok yavaş açılıyor!!! Her sabah kuyrukta beş dakika kaybediyorum, işe geç kalıyorum!", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Yangın tüpü kutusunun camı kirden görünmüyor!!! Silinmesi bu kadar zor mu, bir bez getirin!", "emergency": false, "kind": null, "category": "Security"}
+{"text": "Komşu aracını çizgiyi aşacak şekilde park etmiş!!! Benimkine bir karış yer kaldı, bu nasıl insanlık!", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "Misafir otoparkı hep dolu!!! Annem gelince sokakta üç tur attı, böyle misafirperverlik olmaz!", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "Otopark zemininde yağ lekesi var!!! Yeni ayakkabımı mahvetti, üstüne bir de koku!", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "Benim park yerime her gün farklı biri park ediyor!!! Numarayı boyadım yine de anlamıyorlar!", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "Motosikletler giriş kapısının önüne sıralanmış!!! Bisiklet bile geçemez, bu ne düzen!", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "Bahçedeki çimler boy atmış!!! Çocuklar kaybolacak, orman gibi bir şey olmuş!", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Oyun parkındaki salıncak gıcırdıyor!!! Bütün blok duyuyor, bir yağ sıkılması bu kadar mı zor!", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Havuz suyu buz gibi!!! Ayağımı soktuğumda kalbim duracak sandım, ısıtma yok mu bu havuzda!", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Banklar kuş pisliğiyle dolu!!! Oturmaya cesaretim kalmadı, bir silinse şu banklar!", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Gül fidanları kurumuş!!! Bir zamanlar ne güzeldi, şimdi cenaze gibi, kim sulamıyor!", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "Üst kat gece on birde yürüyor!!! Sanki fil dolaşıyor, tavan titriyor, uyuyamıyorum!", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "Karşı dairenin köpeği sabaha kadar havlıyor!!! Ben artık havlamayı rüyamda duyuyorum!", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "Çocuklar koridorda top oynuyor!!! Her vuruşta kapım sarsılıyor, bunun adı ne!", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "Komşunun televizyonu sonuna kadar açık!!! Dizi repliklerini ezberledim, bu nasıl iş!", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "Cumartesi sabah yedide matkap!!! Hafta sonunun tek güzelliği de gitti, kimse saygı bilmiyor!", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "Aidat makbuzum hâlâ gelmedi!!! Üç aydır istiyorum, defterin neresinde kaybolduk!", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Borç bakiyem yanlış çıkmış!!! Ben ödedim, siz hâlâ borçlu yazıyorsunuz, hesap kitap nerede!", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Ortak elektrik faturası çok yüksek geldi!!! Bu kadar lamba mı yanıyor, kimin parası bu!", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Banka havalem görünmüyor!!! Dekontu üç kez gönderdim, yine ödemedi sayılıyorum, inanılmaz!", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Gelecek ayın aidat zammı çok fazla!!! Maaşım bu hızla artmıyor, bir açıklama bekliyorum!", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "Toplantı saatleri hep çalışma saatine denk geliyor!!! Hiçbir zaman katılamıyorum, bu nasıl demokrasi!", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Karar defterini görmek istiyorum!!! Üç kez sordum, her seferinde yarın dediler, bu iş nerede!", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Giriş kapısına ilan panosu asılsın!!! Duyurular hep bir yerlerde kayboluyor, çok basit bir iş!", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Yönetim e-postalarıma cevap vermiyor!!! Bir haftadır bekliyorum, sanki görünmez olmuşum!", "emergency": false, "kind": null, "category": "Management"}
+{"text": "Site yönetmeliğinin yeni halini hiç görmedim!!! Hangi kurallar değişmiş bilmeden yaşıyoruz, bu ne belirsizlik!", "emergency": false, "kind": null, "category": "Management"}

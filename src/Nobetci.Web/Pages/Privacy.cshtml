@@ -1,0 +1,15 @@
+@page "/aydinlatma"
+@inject SiteContext Site
+@{
+    ViewData["Title"] = "Kişisel verileriniz";
+}
+<h1>Kişisel verileriniz</h1>
+<p>@Site.Name yönetimi, bu sayfadan yazdığınız mesajı ve daire numaranızı yalnız talebinizi yürütmek için işler.</p>
+<ul>
+    <li>Mesajınız konusuna göre ayrılırken bir yapay zekâ hizmetine gönderilebilir. Gönderilmeden önce telefon, e-posta, IBAN, kimlik numaraları ve sitede kayıtlı adlar çıkarılır; daire numaranız eklenmez. Hizmetin sunucusu yurt dışında olabilir.</li>
+    <li>Acil durum kuralları bu sunucuda çalışır ve hiçbir yere veri göndermez.</li>
+    <li>Mesaj metni ve ondan alınan başlıklar iki yıl sonra silinir. Aidat ve ödeme kayıtları yasal süre boyunca saklanır.</li>
+    <li>Banka hareketlerindeki IBAN saklanmaz; yalnız yeniden tanımaya yarayan geri çevrilemez bir özeti tutulur.</li>
+    <li>Verinizin silinmesini, düzeltilmesini ya da ne tutulduğunu öğrenmeyi yönetimden isteyebilirsiniz.</li>
+</ul>
+<p><a href="/">Bildirim sayfasına dön</a></p>

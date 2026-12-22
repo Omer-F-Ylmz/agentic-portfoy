@@ -1,0 +1,21 @@
+@page "/takip"
+@model TrackModel
+@{
+    ViewData["Title"] = "Takip";
+}
+<h1>Bildiriminizin durumu</h1>
+<form method="post" class="stack">
+    <label>Takip kodu
+        <input name="TrackingCode" maxlength="10" autocomplete="off" autocapitalize="characters" required value="@Model.TrackingCode" />
+    </label>
+    <button type="submit">Durumu göster</button>
+</form>
+@if (Model.Found is { } f)
+{
+    <p class="note good" role="status">@f.State@(f.Category.Length > 0 ? ", konu: " + f.Category : ""). Bildirim tarihi @Deadlines.ToLocal(f.ReceivedAtUtc).ToString("dd.MM.yyyy HH:mm").</p>
+}
+else if (Model.Asked)
+{
+    <p class="note bad" role="alert">Bu kodla bir bildirim bulunamadı. Kod on karakterdir; bildirimi gönderdiğinizde ekranda çıkan kodu yazın.</p>
+}
+<p><a href="/">Yeni bildirim yaz</a></p>

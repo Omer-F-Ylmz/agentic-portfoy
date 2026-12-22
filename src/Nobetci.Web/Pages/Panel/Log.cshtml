@@ -1,0 +1,28 @@
+@page "/panel/kayitlar"
+@model LogModel
+@{
+    ViewData["Title"] = "Kayıtlar";
+}
+<h1>Kayıtlar</h1>
+@if (Model.Broken is { } row)
+{
+    <p class="note bad" role="alert">Kayıt zinciri @row. satırda bozuk. Kayıtlar uygulama dışında değiştirilmiş ya da silinmiş, veya kurulum anahtarı değişmiş olabilir.</p>
+}
+else
+{
+    <p class="note good" role="status">@Model.Count kaydın hepsi yerinde ve değişmemiş.</p>
+}
+<p>Son kaydın özeti: <span class="code small">@Model.Head</span></p>
+<p class="hint">Bu özeti rapora ya da karar defterine yazarsanız, o güne kadarki kayıtların sonradan değiştirilmediği her zaman gösterilebilir.</p>
+<p><a href="/panel/kayitlar?handler=Download">Bütün kayıtları indir</a></p>
+<div class="scroll">
+    <table>
+        <thead><tr><th class="num">Sıra</th><th>Tarih</th><th>Kim</th><th>Ne</th><th>Ayrıntı</th></tr></thead>
+        <tbody>
+            @foreach (var e in Model.Entries)
+            {
+                <tr><td class="num">@e.Seq</td><td>@LogModel.Day(e.AtUtc)</td><td>@LogModel.Who(e.Actor)</td><td>@e.Action</td><td class="code small">@e.Data</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

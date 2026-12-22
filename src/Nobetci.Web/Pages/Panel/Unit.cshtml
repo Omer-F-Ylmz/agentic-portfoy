@@ -1,0 +1,83 @@
+@page "/panel/aidat/{id:int}"
+@model UnitModel
+@{
+    var u = Model.Unit;
+    var s = Model.Statement;
+    ViewData["Title"] = "Daire " + u.Code;
+}
+<p><a href="/panel/aidat">Aidat listesine dön</a></p>
+<h1><span class="plate big">@u.Code</span> <span class="sr">numaralı daire</span></h1>
+<p>@(u.Residents.Count == 0 ? "Kayıtlı kişi yok." : string.Join(", ", u.Residents.Select(r => r.Name + (r.IsOwner ? " (malik)" : " (kiracı)"))))</p>
+<dl class="facts wide">
+    <dt>Toplam borç</dt><dd>@s.Left</dd>
+    <dt>Vadesi geçen</dt><dd>@(s.Overdue.IsZero ? "yok" : s.Overdue.ToString())</dd>
+    <dt>Fazla ödeme</dt><dd>@(s.Credit.IsZero ? "yok" : s.Credit.ToString())</dd>
+</dl>
+
+<h2>Borçlar</h2>
+@if (s.Lines.Count == 0)
+{
+    <p>Bu daireye borç yazılmamış.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Dönem</th><th>Borç</th><th>Son ödeme</th><th class="num">Tutar</th><th class="num">Ödenen</th><th class="num">Tazminat</th><th class="num">Kalan</th></tr></thead>
+            <tbody>
+                @foreach (var l in s.Lines.Reverse())
+                {
+                    <tr><td>@l.Period</td><td>@l.Title</td><td>@UnitModel.Day(l.DueDate)</td><td class="num">@l.Principal</td><td class="num">@(l.PrincipalPaid + l.FeePaid)</td><td class="num">@l.Fee</td><td class="num">@(l.Left.IsZero ? "ödendi" : l.Left.ToString())</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2>Ödemeler</h2>
+@if (Model.Payments.Count == 0)
+{
+    <p>Kayıtlı ödeme yok.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Tarih</th><th class="num">Tutar</th><th>Kaynak</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Payments)
+                {
+                    <tr><td>@UnitModel.Day(p.Date)</td><td class="num">@p.Amount</td><td>@(p.BankTransactionId is null ? "elle girildi" : "banka hareketi")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.CanEdit)
+{
+    <form method="post" asp-page-handler="Pay" class="row">
+        <label>Ödeme tutarı (TL)
+            <input name="amount" inputmode="decimal" maxlength="20" required placeholder="1.250,00" />
+        </label>
+        <label>Tarih
+            <input name="date" type="date" required value="@s.AsOf.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
+        </label>
+        <button type="submit" class="second">Ödeme kaydet</button>
+    </form>
+    if (!s.Overdue.IsZero)
+    {
+        <form method="post" asp-page-handler="Remind" class="actions"><button type="submit" class="second">Hatırlatma metni hazırla</button></form>
+    }
+}
+
+<h2>Bildirimler</h2>
+@if (Model.Messages.Count == 0)
+{
+    <p>Bu daireden bildirim gelmemiş.</p>
+}
+<ul class="messages">
+    @foreach (var m in Model.Messages)
+    {
+        <li><p>@m.Text</p><p class="hint">@UnitModel.Day(m.ReceivedAtUtc)@if (m.WorkOrderId is { } order) { <text>, </text><a href="/panel/isler/@order">iş @order</a> }</p></li>
+    }
+</ul>

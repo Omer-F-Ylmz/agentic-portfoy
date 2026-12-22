@@ -1,0 +1,44 @@
+@page "/panel/rapor"
+@model ReportModel
+@{
+    ViewData["Title"] = "Rapor";
+}
+<h1>Aylık rapor</h1>
+@if (Model.CanEdit)
+{
+    <form method="post" class="row noprint">
+        <label>Dönem
+            <input name="period" type="month" pattern="\d{4}-\d{2}" placeholder="2026-12" required value="@Model.Suggested" />
+        </label>
+        <button type="submit">Raporu hazırla</button>
+    </form>
+}
+@if (Model.Periods.Count > 0)
+{
+    <p class="noprint">Hazır raporlar: @foreach (var p in Model.Periods) { <a href="/panel/rapor?donem=@p">@p</a><text> </text> }</p>
+}
+@if (Model.Report is { } r)
+{
+    <article class="paper">
+        <h2>@Model.Facts.GetValueOrDefault("donem", r.Period)</h2>
+        @foreach (var paragraph in r.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            <p>@paragraph</p>
+        }
+        <p class="hint">Metin: @r.Source. Bütün sayılar kayıtlardan yazıldı. Hazırlanma: @ReportModel.Day(r.CreatedAtUtc). Kayıt zinciri: <span class="code small">@r.AuditHead[..Math.Min(16, r.AuditHead.Length)]</span></p>
+    </article>
+    <details class="noprint">
+        <summary>Rapordaki sayıların tamamı</summary>
+        <dl class="facts wide">
+            @foreach (var (key, value) in Model.Facts)
+            {
+                <dt>@key.Replace('_', ' ')</dt>
+                <dd>@value</dd>
+            }
+        </dl>
+    </details>
+}
+else
+{
+    <p>Bu dönem için rapor yok.</p>
+}

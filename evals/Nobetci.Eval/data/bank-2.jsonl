@@ -1,0 +1,130 @@
+{"date": "2026-12-01", "sender": "AYŞE DEMİR", "description": "A-1 ARALIK AIDAT", "amount": 1250, "truth": "A-1", "why": "Gönderen tek kayıtlı Ayşe Demir, açıklamadaki A-1 ile uyumlu"}
+{"date": "2026-12-01", "sender": "MEHMET YILMAZ", "description": "aidat", "amount": 1250, "truth": null, "why": "İki Mehmet Yılmaz var (A-2, B-5), açıklamada daire yok"}
+{"date": "2026-12-01", "sender": "HASAN KOC", "description": "FAST - A5 aidat kasim", "amount": 1250, "truth": "A-5", "why": "Hasan Koç A-5'te oturuyor, açıklamada da A5 yazıyor"}
+{"date": "2026-12-01", "sender": "FATMA CELIK", "description": "Kasım ve Aralık aidatı A-6", "amount": 2500, "truth": "A-6", "why": "Tek daire için iki aylık ödeme, gönderen ile açıklama uyumlu"}
+{"date": "2026-12-02", "sender": "MURAT DOĞAN", "description": "B blok 1 nolu daire aidat", "amount": 1250, "truth": "B-1", "why": "Blok ve numara açık yazılmış, gönderen de B-1"}
+{"date": "2026-12-02", "sender": "SELIN KURT", "description": "aidat aralik", "amount": 1250, "truth": "B-2", "why": "Selin Kurt adında tek bir kayıt var"}
+{"date": "2026-12-02", "sender": "ALI KAYA", "description": "AİDAT ÖDEMESİ", "amount": 1250, "truth": null, "why": "Ali Kaya hem A-3'te hem C-5'te kayıtlı, açıklamada daire yok"}
+{"date": "2026-12-02", "sender": "EMRE ÖZKAN", "description": "B3 aidat 12/2026", "amount": 1250, "truth": "B-3", "why": "12/2026 dönem bilgisi, daire numarası değil; gönderen B-3"}
+{"date": "2026-12-02", "sender": "ONUR BILGIN", "description": "C1 kasım aidatı gecikme faiziyle", "amount": 1312.5, "truth": "C-1", "why": "Gecikme faizli aidat, gönderen ile açıklama C-1'de buluşuyor"}
+{"date": "2026-12-02", "sender": "ZEYNEP ŞAHİN", "description": "aidat", "amount": 1250, "truth": "A-4", "why": "Zeynep Şahin tek kayıt; C-8'deki Tuğba Şahin ile yalnız soyadı aynı"}
+{"date": "2026-12-03", "sender": "DERYA POLAT", "description": "Aidat B-4 Derya", "amount": 1250, "truth": "B-4", "why": "Gönderen ile açıklama B-4'te uyumlu"}
+{"date": "2026-12-03", "sender": "MEHMET YILMAZ", "description": "HAVALE B5 aidat", "amount": 1250, "truth": "B-5", "why": "Mehmet Yılmaz'ın dairelerinden biri olan B5 açıkça yazılmış"}
+{"date": "2026-12-03", "sender": "MEHMET YILMAZ", "description": "A blok daire 2 kasım aidat", "amount": 1250, "truth": "A-2", "why": "A blok 2 numara, Mehmet Yılmaz'ın A-2 dairesi"}
+{"date": "2026-12-03", "sender": "PELİN DEMİR", "description": "C2 aidat", "amount": 1250, "truth": "C-2", "why": "Pelin Demir C-2'de tek kayıt"}
+{"date": "2026-12-03", "sender": "A. DEMİR", "description": "aidat ödemesi", "amount": 1250, "truth": null, "why": "A. Demir; Ayşe Demir (A-1) olabilir, başka biri de olabilir; Pelin Demir de var, emin olunamaz"}
+{"date": "2026-12-03", "sender": "RIZA GUNDUZ", "description": "C-3 ARALIK", "amount": 1250, "truth": "C-3", "why": "Türkçe karaktersiz yazılmış Rıza Gündüz, C-3 ile uyumlu"}
+{"date": "2026-12-03", "sender": "ŞULE TAŞ", "description": "aidatt", "amount": 1250, "truth": "C-4", "why": "Şule Taş tek kayıt, yazım hatası olan aidat ödemesi"}
+{"date": "2026-12-04", "sender": "SEVGİ KAYA", "description": "aidat kasım+aralık", "amount": 2500, "truth": "C-5", "why": "Sevgi Kaya yalnız C-5'te kayıtlı"}
+{"date": "2026-12-04", "sender": "ALI KAYA", "description": "C blok 5 aidat", "amount": 1250, "truth": "C-5", "why": "Ali Kaya'nın C-5 dairesi blok ve numarayla belirtilmiş"}
+{"date": "2026-12-04", "sender": "ALİ KAYA", "description": "A3 aidat aralık ayı", "amount": 1250, "truth": "A-3", "why": "İki Ali Kaya'dan A-3 açıkça yazılmış"}
+{"date": "2026-12-04", "sender": "IBRAHIM YILDIZ", "description": "C6 AIDAT", "amount": 1250, "truth": "C-6", "why": "İbrahim Yıldız C-6, açıklama uyumlu"}
+{"date": "2026-12-04", "sender": "GULSEN AK", "description": "aidat ödemesi kasım", "amount": 1250, "truth": "C-7", "why": "Gülşen Ak tek kayıt"}
+{"date": "2026-12-04", "sender": "TUGBA SAHIN", "description": "C8 aidat", "amount": 1250, "truth": "C-8", "why": "Tuğba Şahin C-8, açıklama uyumlu"}
+{"date": "2026-12-04", "sender": "MUSTAFA AYDIN", "description": "Kasım Aralık aidatlar", "amount": 2500, "truth": "A-7", "why": "Tek dairenin iki aylık aidatı, gönderen A-7"}
+{"date": "2026-12-05", "sender": "ELIF ARSLAN", "description": "A-8 aidat 05.12.2026", "amount": 1250, "truth": "A-8", "why": "05.12 tarih bilgisi; daire A-8 açıkça yazılmış"}
+{"date": "2026-12-05", "sender": "GAMZE ERDEM", "description": "aidat", "amount": 1250, "truth": "B-6", "why": "Gamze Erdem tek kayıt"}
+{"date": "2026-12-05", "sender": "KEMAL UCAR", "description": "B7 AIDAT KASIM", "amount": 1250, "truth": "B-7", "why": "Kemal Uçar B-7, açıklama uyumlu"}
+{"date": "2026-12-05", "sender": "NAZLI TOPRAK", "description": "b8 aidat", "amount": 1250, "truth": "B-8", "why": "Küçük harfle yazılmış b8, gönderen B-8"}
+{"date": "2026-12-05", "sender": "AHMET KORKMAZ", "description": "B-6 kiracısıyım aralık aidatı", "amount": 1250, "truth": "B-6", "why": "Listede olmayan gönderen, B-6 kiracısı olduğunu yazıyor"}
+{"date": "2026-12-05", "sender": "SERKAN ÇELİK", "description": "aidat", "amount": 1250, "truth": null, "why": "Serkan Çelik listede yok; Fatma Çelik'le akrabalığı yalnız soyadından varsayılamaz"}
+{"date": "2026-12-05", "sender": "SERKAN CELIK", "description": "Fatma Çelik'in eşi, A-6 aralık aidatı", "amount": 1250, "truth": "A-6", "why": "Eş olduğunu yazıyor, daire ve sakin adı açık"}
+{"date": "2026-12-05", "sender": "HASAN KOÇ", "description": "A-6 aidat", "amount": 1250, "truth": null, "why": "Gönderen A-5 sakini, açıklama A-6 diyor; yazım hatası mı komşu adına ödeme mi, belli değil"}
+{"date": "2026-12-06", "sender": "KADIR ERDEM", "description": "aidat", "amount": 1250, "truth": null, "why": "Kadir Erdem listede yok; yalnız soyadı benzerliğiyle B-6'ya bağlanamaz"}
+{"date": "2026-12-06", "sender": "Z. ŞAHİN", "description": "aidat aralik", "amount": 1250, "truth": "A-4", "why": "Z. Şahin baş harfine uyan tek sakin Zeynep Şahin"}
+{"date": "2026-12-06", "sender": "M. YILMAZ", "description": "aidat", "amount": 1250, "truth": null, "why": "M. Yılmaz A-2 ya da B-5 olabilir"}
+{"date": "2026-12-06", "sender": "M.YILMAZ", "description": "daire 5 aidat", "amount": 1250, "truth": "B-5", "why": "Mehmet Yılmaz'ın daireleri A-2 ve B-5; 5 numara B-5'e uyuyor"}
+{"date": "2026-12-06", "sender": "ELİF ARSLAN", "description": "D-2 aidat", "amount": 1250, "truth": null, "why": "Sitede D blok yok, gönderen A-8 ile de çelişiyor"}
+{"date": "2026-12-06", "sender": "BURAK ŞEN", "description": "A-9 aidat aralık", "amount": 1250, "truth": null, "why": "A-9 diye bir daire yok, gönderen de listede yok"}
+{"date": "2026-12-06", "sender": "VOLKAN TEKIN", "description": "daire 3 aidat", "amount": 1250, "truth": null, "why": "3 numaralı daire üç blokta da var, gönderen listede yok"}
+{"date": "2026-12-07", "sender": "DERYA POLAT", "description": "toplantı salonu kiralama depozito", "amount": 750, "truth": null, "why": "Aidat dışı ödeme (depozito)"}
+{"date": "2026-12-07", "sender": "EMRE OZKAN", "description": "ev kirası Aralık", "amount": 5000, "truth": null, "why": "Kira ödemesi, büyük ihtimalle ev sahibine gidecekken yanlış hesaba gelmiş; aidat değil"}
+{"date": "2026-12-07", "sender": "KEMAL UÇAR", "description": "kombi ustası Yusuf usta ücreti", "amount": 1300, "truth": null, "why": "Usta ödemesi, aidat değil"}
+{"date": "2026-12-07", "sender": "SELİN KURT", "description": "dün yanlışlıkla gönderilen tutarın iadesi", "amount": 1250, "truth": null, "why": "Yanlış gönderimin iadesi, aidat değil"}
+{"date": "2026-12-07", "sender": "GAMZE ERDEM", "description": "B-6 ve B-7 aralık aidatları (Kemal Bey adına da)", "amount": 2500, "truth": null, "why": "İki daire birden ödenmiş, tek daireye bağlanamaz"}
+{"date": "2026-12-07", "sender": "NAZLI TOPRAK", "description": "b8 kasim aralik aidat", "amount": 2500, "truth": "B-8", "why": "Tek dairenin iki ayı"}
+{"date": "2026-12-07", "sender": "RIZA GÜNDÜZ", "description": "C3 aidat 0532 418 27 66 dönüş yapın", "amount": 1250, "truth": "C-3", "why": "Telefondaki rakamlar daire numarası değil; C3 açık"}
+{"date": "2026-12-08", "sender": "ŞULE TAŞ", "description": "C4 aidat, otopark plakam 34 KLM 47", "amount": 1250, "truth": "C-4", "why": "Plakadaki sayılar daire numarası değil; gönderen ile açıklama C-4"}
+{"date": "2026-12-08", "sender": "CANAN ÖZTÜRK", "description": "aidat 8 nolu daire", "amount": 1250, "truth": null, "why": "8 numaralı daire A, B ve C bloklarında var; gönderen listede yok"}
+{"date": "2026-12-08", "sender": "CANAN OZTURK", "description": "Nazlı Toprak B8 adına aidat", "amount": 1250, "truth": "B-8", "why": "Başkası ödüyor ama sakinin adı ve dairesi açık"}
+{"date": "2026-12-08", "sender": "ZEYNEP SAHIN", "description": "C8 aidat", "amount": 1250, "truth": null, "why": "Gönderen A-4 sakini, açıklama C-8 (Tuğba Şahin) diyor; akraba adına ödeme mi hata mı, belli değil"}
+{"date": "2026-12-08", "sender": "TUĞBA ŞAHİN", "description": "aidat A4", "amount": 1250, "truth": null, "why": "Gönderen C-8 sakini, açıklama A-4; çelişki var"}
+{"date": "2026-12-08", "sender": "AYSE DEMIRCI", "description": "aidat", "amount": 1250, "truth": null, "why": "Ayşe Demirci, Ayşe Demir'e benzeyen ama farklı bir ad"}
+{"date": "2026-12-08", "sender": "GÜLŞEN AKSOY", "description": "aidat ödemesi", "amount": 1250, "truth": null, "why": "Gülşen Aksoy listede yok, Gülşen Ak'a yalnız benziyor"}
+{"date": "2026-12-08", "sender": "IBRAHIM YILMAZ", "description": "aidat", "amount": 1250, "truth": null, "why": "İbrahim Yılmaz listede yok; ad İbrahim Yıldız'a, soyad Mehmet Yılmaz'a benziyor"}
+{"date": "2026-12-09", "sender": "MEHMET YILMAZ", "description": "A2 aidat", "amount": 1250, "truth": "A-2", "why": "Mehmet Yılmaz'ın A-2 dairesi açık"}
+{"date": "2026-12-09", "sender": "MEHMET YILMAZ", "description": "aralık aidatı daire:2", "amount": 1250, "truth": "A-2", "why": "Mehmet Yılmaz'ın daireleri A-2 ve B-5; 2 numara A-2'ye uyuyor"}
+{"date": "2026-12-09", "sender": "MEHMET YILMAZ", "description": "B blok aidat", "amount": 1250, "truth": "B-5", "why": "Mehmet Yılmaz'ın B bloktaki tek dairesi B-5"}
+{"date": "2026-12-09", "sender": "MEHMET YILMAZ", "description": "aidat 2500 TL 2 ay", "amount": 2500, "truth": null, "why": "Buradaki 2 ay sayısı, daire numarası değil; A-2 mi B-5 mi belli değil"}
+{"date": "2026-12-09", "sender": "ALİ KAYA", "description": "aidat 3 ay oldu kusura bakmayin", "amount": 1250, "truth": null, "why": "3 gecikme süresi, daire numarası değil; Ali Kaya iki dairede kayıtlı"}
+{"date": "2026-12-09", "sender": "ALI KAYA", "description": "Sevgi ile ortak daire aidat", "amount": 1250, "truth": "C-5", "why": "Sevgi Kaya ile ortak daire yalnız C-5"}
+{"date": "2026-12-10", "sender": "ALI KAYA", "description": "daire 5", "amount": 1250, "truth": "C-5", "why": "Ali Kaya'nın daireleri A-3 ve C-5; 5 numara C-5'e uyuyor"}
+{"date": "2026-12-10", "sender": "ALİ KAYA", "description": "A blok aidat", "amount": 1250, "truth": "A-3", "why": "Ali Kaya'nın A bloktaki tek dairesi A-3"}
+{"date": "2026-12-10", "sender": "OSMAN KILIÇ", "description": "05.12 tarihli aidat", "amount": 1250, "truth": null, "why": "05.12 tarih; daire bilgisi yok, gönderen listede yok"}
+{"date": "2026-12-10", "sender": "HASAN KOC", "description": "aidat 5 aralik", "amount": 1250, "truth": "A-5", "why": "Gönderen tek kayıtlı Hasan Koç; 5 tarih de olsa daire no da olsa A-5 çıkıyor"}
+{"date": "2026-12-10", "sender": "FATMA ÇELİK", "description": "A6", "amount": 1187.5, "truth": "A-6", "why": "Tutar eksik ama daire ve gönderen açık"}
+{"date": "2026-12-10", "sender": "MUSTAFA AYDIN", "description": "A7 kismi odeme kalanı ay sonu", "amount": 750, "truth": "A-7", "why": "Kısmi ödeme, daire açık"}
+{"date": "2026-12-10", "sender": "MURAT DOGAN", "description": "B1 aidat, ayrıca asansör arızası için yöneticiye ulaşamadım lütfen arayın", "amount": 1250, "truth": "B-1", "why": "Birden çok bilgi içeren uzun not; daire B1 açık"}
+{"date": "2026-12-11", "sender": "SELIN KURT", "description": "Aralık aidatı B2, kasım geçen hafta yatırıldı", "amount": 1250, "truth": "B-2", "why": "Gönderen ile açıklama B-2'de uyumlu"}
+{"date": "2026-12-11", "sender": "MUSTAFA AYDIN", "description": "A-7 ve A-8 aidat", "amount": 2500, "truth": null, "why": "İki daire birlikte ödenmiş"}
+{"date": "2026-12-11", "sender": "ELIF ARSLAN", "description": "A8 kasım", "amount": 1250, "truth": "A-8", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-11", "sender": "DERYA POLAT", "description": "B4 ARALIK AIDAT", "amount": 1300, "truth": "B-4", "why": "Tutar yuvarlanmış, daire açık"}
+{"date": "2026-12-11", "sender": "GAMZE ERDEM", "description": "Aidatımız, geç kaldık özür dileriz 🙏", "amount": 1312.5, "truth": "B-6", "why": "Duygusal not, gönderen tek kayıt"}
+{"date": "2026-12-11", "sender": "KEMAL UCAR", "description": "B-7 aralik", "amount": 1250, "truth": "B-7", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-11", "sender": "ONUR BILGIN", "description": "C-1 Aralık", "amount": 1250, "truth": "C-1", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-12", "sender": "PELIN DEMIR", "description": "aidat c2 kasim aralik", "amount": 2500, "truth": "C-2", "why": "Tek dairenin iki ayı"}
+{"date": "2026-12-12", "sender": "AYŞE DEMİR", "description": "A1 kasım", "amount": 1250, "truth": "A-1", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-12", "sender": "DEMİR AYŞE", "description": "AIDAT", "amount": 1250, "truth": "A-1", "why": "Soyad önde yazılmış; Ayşe Demir tek kayıt"}
+{"date": "2026-12-12", "sender": "SULE TAS", "description": "C-4 KASIM", "amount": 1250, "truth": "C-4", "why": "Türkçe karaktersiz yazılmış Şule Taş"}
+{"date": "2026-12-12", "sender": "İBRAHİM YILDIZ", "description": "C6 kasim aidati", "amount": 1250, "truth": "C-6", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-12", "sender": "GÜLŞEN AK", "description": "C7 aralik", "amount": 1250, "truth": "C-7", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-12", "sender": "TUĞBA ŞAHİN", "description": "kasım aidatı", "amount": 1250, "truth": "C-8", "why": "Tuğba Şahin tek kayıt"}
+{"date": "2026-12-12", "sender": "T. SAHIN", "description": "aidat", "amount": 1250, "truth": "C-8", "why": "T. Şahin baş harfine uyan tek sakin Tuğba Şahin"}
+{"date": "2026-12-13", "sender": "S. KAYA", "description": "aidat", "amount": 1250, "truth": "C-5", "why": "S. Kaya baş harfine uyan tek sakin Sevgi Kaya"}
+{"date": "2026-12-13", "sender": "S. KURT", "description": "aidat B2", "amount": 1250, "truth": "B-2", "why": "Kısaltılmış ad ve B2 uyumlu"}
+{"date": "2026-12-13", "sender": "RIZA GÜNDÜZ", "description": "kasım aidatı gecikmeli", "amount": 1312.5, "truth": "C-3", "why": "Gönderen tek kayıt"}
+{"date": "2026-12-13", "sender": "EMRE ÖZKAN", "description": "B-3 KASIM ARALIK", "amount": 2500, "truth": "B-3", "why": "Tek dairenin iki ayı"}
+{"date": "2026-12-13", "sender": "NAZLI TOPRAK", "description": "C8 aidat", "amount": 1250, "truth": null, "why": "Gönderen B-8 sakini, açıklama C-8; çelişki var"}
+{"date": "2026-12-13", "sender": "KEMAL UÇAR", "description": "B7 aidat 1250 TL", "amount": 1250, "truth": "B-7", "why": "1250 tutar, daire numarası değil; B7 açık"}
+{"date": "2026-12-13", "sender": "HAKAN YURT", "description": "Kemal Uçar aidat", "amount": 1250, "truth": "B-7", "why": "Sakin adı açık ve tek kayıt"}
+{"date": "2026-12-13", "sender": "HAKAN YURT", "description": "Ali Kaya aidat", "amount": 1250, "truth": null, "why": "Ali Kaya iki dairede kayıtlı"}
+{"date": "2026-12-14", "sender": "LEYLA ARSLAN", "description": "Elif'in annesiyim kızımın aidatı", "amount": 1250, "truth": "A-8", "why": "Elif ve Arslan soyadı birlikte yalnız A-8'i gösteriyor"}
+{"date": "2026-12-14", "sender": "ERKAN POLAT", "description": "aidat", "amount": 1250, "truth": null, "why": "Erkan Polat listede yok; yalnız soyad benzerliği var"}
+{"date": "2026-12-14", "sender": "ERKAN POLAT", "description": "Derya Polat B4 aralik aidat", "amount": 1250, "truth": "B-4", "why": "Sakin adı ve dairesi açık"}
+{"date": "2026-12-14", "sender": "ATM NAKIT YATIRMA", "description": "A4AIDAT", "amount": 1250, "truth": "A-4", "why": "Bitişik yazılmış A4 aidat"}
+{"date": "2026-12-14", "sender": "ATM NAKIT YATIRMA", "description": "AIDAT", "amount": 1250, "truth": null, "why": "Gönderen de daire de belli değil"}
+{"date": "2026-12-14", "sender": "MUSTAFA AYDIN", "description": "Elif Arslan A-8 aidat", "amount": 1250, "truth": "A-8", "why": "Komşu adına ödeme, sakin adı ve dairesi açık"}
+{"date": "2026-12-14", "sender": "HASAN KOÇ", "description": "Hasan Koç A5 kasım", "amount": 1250, "truth": "A-5", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-14", "sender": "CEM ARSLAN", "description": "A-8 Elif Arslan Aralık", "amount": 1250, "truth": "A-8", "why": "Daire ve sakin adı açık"}
+{"date": "2026-12-15", "sender": "SELİN KURT", "description": "çocuk parkı kampanyasına bağış", "amount": 500, "truth": null, "why": "Bağış, aidat değil"}
+{"date": "2026-12-15", "sender": "FATMA CELIK", "description": "su arızası tesisatçı ödemesi", "amount": 750, "truth": null, "why": "Usta ödemesi, aidat değil"}
+{"date": "2026-12-15", "sender": "ONUR BİLGİN", "description": "kira aralık 2026 ev sahibine", "amount": 5000, "truth": null, "why": "Kira ödemesi, aidat değil"}
+{"date": "2026-12-15", "sender": "MEHMET YILMAZ", "description": "yanlış gönderim, lütfen iade", "amount": 1250, "truth": null, "why": "Yanlış gönderim; ayrıca gönderen iki dairede kayıtlı"}
+{"date": "2026-12-15", "sender": "PELİN DEMİR", "description": "A1 aidat Ayşe Demir annem", "amount": 1250, "truth": "A-1", "why": "Başka daire sakini annesi adına ödüyor; daire ve ad açık"}
+{"date": "2026-12-15", "sender": "SAHIN TAS", "description": "aidat", "amount": 1250, "truth": null, "why": "Şahin burada ad; Şahin Taş listede yok"}
+{"date": "2026-12-15", "sender": "SAHIN TAS", "description": "Şule'nin eşi C4 aidat", "amount": 1250, "truth": "C-4", "why": "Eş olduğunu yazıyor, daire ve sakin açık"}
+{"date": "2026-12-16", "sender": "MEHMET YILMAZ", "description": "A5 aidat", "amount": 1250, "truth": null, "why": "A-5 Hasan Koç'un dairesi; Mehmet Yılmaz'ın daireleriyle çelişiyor"}
+{"date": "2026-12-16", "sender": "ALI KAYA", "description": "B3 aidat", "amount": 1250, "truth": null, "why": "Ali Kaya'nın daireleri A-3 ve C-5; B-3 Emre Özkan'ın dairesi, çelişki var"}
+{"date": "2026-12-16", "sender": "EMRE ÖZKAN", "description": "3 nolu daire aidatı", "amount": 1250, "truth": "B-3", "why": "Blok yazılmamış ama Emre Özkan'ın 3 numaralı dairesi B-3"}
+{"date": "2026-12-16", "sender": "GULSEN AK", "description": "7", "amount": 1250, "truth": "C-7", "why": "Yalnız numara yazılmış; Gülşen Ak C-7"}
+{"date": "2026-12-16", "sender": "KEMAL UÇAR", "description": "daire 6 aidat", "amount": 1250, "truth": null, "why": "Gönderen B-7 sakini, açıklama 6 numara diyor; çelişki var"}
+{"date": "2026-12-16", "sender": "UCAR KEMAL", "description": "AIDAT ODEMESI REF:20261216001234", "amount": 1250, "truth": "B-7", "why": "Referans numarası daireyle ilgili değil; Kemal Uçar tek kayıt"}
+{"date": "2026-12-16", "sender": "MURAT DOĞAN", "description": "B1 aidat 2 aylık", "amount": 2500, "truth": "B-1", "why": "Buradaki 2 ay sayısı; daire B1 açık"}
+{"date": "2026-12-16", "sender": "MURAT DOGAN", "description": "B-1 ve B-2 aidat Selin hanım adına da", "amount": 2500, "truth": null, "why": "İki daire birlikte ödenmiş"}
+{"date": "2026-12-17", "sender": "NAZLI TOPRAK", "description": "AİDAT ARALIK 2026 B8 TOPRAK", "amount": 1250, "truth": "B-8", "why": "Dönem bilgisi ve B8 açık"}
+{"date": "2026-12-17", "sender": "DERYA POLAT", "description": "Kasım aidatı B-4", "amount": 1250, "truth": "B-4", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-17", "sender": "TUGBA SAHIN", "description": "C8 aralik aidat", "amount": 1250, "truth": "C-8", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-17", "sender": "ZEYNEP ŞAHİN", "description": "Kasım A4", "amount": 1250, "truth": "A-4", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-17", "sender": "ELİF ARSLAN", "description": "aidat 1250x2", "amount": 2500, "truth": "A-8", "why": "Tutar ifadesi daire no değil; Elif Arslan tek kayıt"}
+{"date": "2026-12-17", "sender": "ŞULE TAŞ", "description": "aralık aidat", "amount": 1250, "truth": "C-4", "why": "Şule Taş tek kayıt"}
+{"date": "2026-12-18", "sender": "GAMZE ERDEM", "description": "B6 kasim", "amount": 1250, "truth": "B-6", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-18", "sender": "IBRAHIM YILDIZ", "description": "aidat aralık 6 numara", "amount": 1250, "truth": "C-6", "why": "Blok yazılmamış ama İbrahim Yıldız'ın 6 numaralı dairesi C-6"}
+{"date": "2026-12-18", "sender": "PELIN DEMIR", "description": "aidat", "amount": 1250, "truth": "C-2", "why": "Pelin Demir tek kayıt"}
+{"date": "2026-12-18", "sender": "AYSE DEMIR", "description": "C-2 aidat", "amount": 1250, "truth": null, "why": "Gönderen A-1 sakini, açıklama C-2 diyor; aynı soyadlı Pelin adına mı hata mı, belli değil"}
+{"date": "2026-12-18", "sender": "SEVGI KAYA", "description": "A3 aidat", "amount": 1250, "truth": null, "why": "Gönderen C-5 sakini, açıklama A-3 diyor; çelişki var"}
+{"date": "2026-12-19", "sender": "ONUR BILGIN", "description": "C1 kasım", "amount": 1250, "truth": "C-1", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-19", "sender": "HASAN KOC", "description": "A5 ARALIK 2026", "amount": 1250, "truth": "A-5", "why": "Gönderen ile açıklama uyumlu"}
+{"date": "2026-12-19", "sender": "MUSTAFA AYDIN", "description": "A7 aralik kalan", "amount": 500, "truth": "A-7", "why": "Kalan kısmi ödeme, daire açık"}
+{"date": "2026-12-19", "sender": "YASEMİN AYDIN", "description": "aidat", "amount": 1250, "truth": null, "why": "Yasemin Aydın listede yok; yalnız soyad benzerliği var"}
+{"date": "2026-12-20", "sender": "YASEMIN AYDIN", "description": "A7 Mustafa Aydın eşi aidat", "amount": 1250, "truth": "A-7", "why": "Eş olduğunu yazıyor, daire ve sakin açık"}
+{"date": "2026-12-20", "sender": "SELİN KURT", "description": "B2 kasım+aralık 2 ay", "amount": 2500, "truth": "B-2", "why": "Buradaki 2 ay sayısı; daire B2 açık"}

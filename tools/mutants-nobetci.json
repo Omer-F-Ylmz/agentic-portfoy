@@ -1,0 +1,212 @@
+[
+ {
+  "name": "sınıflayıcı devre dışı",
+  "file": "src/Nobetci.Core/Emergency.cs",
+  "old": "return ByRule(text) ?? ByModel(text);",
+  "new": "return ByRule(text);"
+ },
+ {
+  "name": "yan cümle alarmı susturur",
+  "file": "src/Nobetci.Core/Emergency.cs",
+  "old": "(IsCalm(cleaned) && !HasFreshClause(text!))",
+  "new": "IsCalm(cleaned)"
+ },
+ {
+  "name": "geçmişte biten iş bütün mesajı yatıştırır",
+  "file": "src/Nobetci.Core/Emergency.cs",
+  "old": "Over.IsMatch(c) && !Past.IsMatch(c)",
+  "new": "Over.IsMatch(c)"
+ },
+ {
+  "name": "sınır yükseltmek tek onayla",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "l.SingleApprovalKurus > site.SingleApprovalLimit.Kurus || l.MonthlyBudgetKurus > site.MonthlyBudget.Kurus",
+  "new": "false"
+ },
+ {
+  "name": "bütçe artışı sayılmaz",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "l.SingleApprovalKurus > site.SingleApprovalLimit.Kurus || l.MonthlyBudgetKurus > site.MonthlyBudget.Kurus",
+  "new": "l.SingleApprovalKurus > site.SingleApprovalLimit.Kurus"
+ },
+ {
+  "name": "aynı işin toplamı sayılmaz",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "if (near.Where(e => e.WorkOrderId == s.OrderId).Select(e => e.Amount).Sum() + amount > limit)",
+  "new": "if (false)"
+ },
+ {
+  "name": "aynı ustanın toplamı sayılmaz",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "if (near.Where(e => e.VendorId == s.VendorId && e.Date > since).Select(e => e.Amount).Sum() + amount > limit)",
+  "new": "if (false)"
+ },
+ {
+  "name": "onay ekrandaki içeriğe bağlı değil",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "if (!string.Equals(p.ContentHash, shownHash, StringComparison.Ordinal))",
+  "new": "if (false)"
+ },
+ {
+  "name": "denetçi şartı yok",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "&& (!need.NeedsAuditor || given.Any(a => a.Role == PanelRole.Auditor))",
+  "new": ""
+ },
+ {
+  "name": "kapalı işe harcama",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "(o.State == OrderState.Cancelled || o.State == OrderState.Verified)",
+  "new": "false"
+ },
+ {
+  "name": "onaylanmış öneri de kenara itilir",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": " || waiting.Approvals.Count > 0",
+  "new": ""
+ },
+ {
+  "name": "ajan duyurusunda bağlantı serbest",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "if (HasLink(folded))",
+  "new": "if (false)"
+ },
+ {
+  "name": "ajan duyurusunda ödeme serbest",
+  "file": "src/Nobetci.Core/ProposalService.cs",
+  "old": "if (MoneyRx().IsMatch(folded))",
+  "new": "if (false)"
+ },
+ {
+  "name": "mühür denetlenmez",
+  "file": "src/Nobetci.Core/NobetciDb.cs",
+  "old": "seal is not null && seal.Seq == rows[^1].Seq && string.Equals(seal.Mac, chain.Seal(seal.Seq, rows[^1].Hash), StringComparison.Ordinal) ? null",
+  "new": "true ? null"
+ },
+ {
+  "name": "mühür anahtarsız",
+  "file": "src/Nobetci.Core/NobetciDb.cs",
+  "old": "seal.Seq == rows[^1].Seq && string.Equals(seal.Mac, chain.Seal(seal.Seq, rows[^1].Hash), StringComparison.Ordinal)",
+  "new": "seal.Seq == rows[^1].Seq"
+ },
+ {
+  "name": "rapor zincire sabitlenmez",
+  "file": "src/Nobetci.Core/NobetciDb.cs",
+  "old": "if (pins.Count > 0 && !pins.ToHashSet(StringComparer.Ordinal).IsSubsetOf(rows.Select(r => r.Hash))) return 1;",
+  "new": ""
+ },
+ {
+  "name": "katılan mesaj önceliği yükseltmez",
+  "file": "src/Nobetci.Core/OrderService.cs",
+  "old": "if (decision.Priority > target.Priority) Raise(target, decision.Priority, w.Now);",
+  "new": ""
+ },
+ {
+  "name": "acil mesaj sıradan işe katılır",
+  "file": "src/Nobetci.Core/OrderService.cs",
+  "old": " && (decision.Priority != Priority.Emergency || target.Priority == Priority.Emergency)",
+  "new": ""
+ },
+ {
+  "name": "yükseltme süreyi uzatabilir",
+  "file": "src/Nobetci.Core/OrderService.cs",
+  "old": "assign < order.AssignDueUtc ? assign : order.AssignDueUtc",
+  "new": "assign > order.AssignDueUtc ? assign : order.AssignDueUtc"
+ },
+ {
+  "name": "silme başlıklara girmez",
+  "file": "src/Nobetci.Core/PrivacyService.cs",
+  "old": "if (orders.Contains(o.Id) || Names(o.Title)) Untitle(o);",
+  "new": ""
+ },
+ {
+  "name": "silme duyuruya girmez",
+  "file": "src/Nobetci.Core/PrivacyService.cs",
+  "old": "p.Payload = ProposalService.Write(new Announcement(Erased, Erased));",
+  "new": ""
+ },
+ {
+  "name": "eski gönderen anahtarı kalır",
+  "file": "src/Nobetci.Core/PrivacyService.cs",
+  "old": "(t.Sender, t.Description, t.SenderKey) = (Erased, Erased, null)",
+  "new": "(t.Sender, t.Description) = (Erased, Erased)"
+ },
+ {
+  "name": "oran değişimi geçmişi değiştirir",
+  "file": "src/Nobetci.Core/SiteService.cs",
+  "old": "From = DateOnly.MinValue, Monthly = Ledger.LegalMonthlyRate",
+  "new": "From = DateOnly.MinValue, Monthly = monthlyLateFee"
+ },
+ {
+  "name": "aynı ödeme iki kez yazılır",
+  "file": "src/Nobetci.Core/DuesService.cs",
+  "old": "if (twin) m = m with",
+  "new": "if (false) m = m with"
+ },
+ {
+  "name": "ödenen borç defterde kalır",
+  "file": "src/Nobetci.Core/DuesService.cs",
+  "old": "book.Paid(await AddPaymentAsync(w, t, m.UnitId!.Value, ct).ConfigureAwait(false));",
+  "new": "await AddPaymentAsync(w, t, m.UnitId!.Value, ct).ConfigureAwait(false);"
+ },
+ {
+  "name": "adlar sağlayıcıya gider",
+  "file": "src/Nobetci.Agent/TriageAgent.cs",
+  "old": "names is null ? Pii.Redact(text) : Pii.Redact(text, names)",
+  "new": "Pii.Redact(text)"
+ },
+ {
+  "name": "model önceliği düşürebilir",
+  "file": "src/Nobetci.Agent/TriageAgent.cs",
+  "old": "Enum.IsDefined(p) && p > priority) priority = p;",
+  "new": "Enum.IsDefined(p)) priority = p;"
+ },
+ {
+  "name": "bozuk mesaj sırayı tutar",
+  "file": "src/Nobetci.Agent/TriageAgent.cs",
+  "old": "OrderBy(m => m.TriageFailures).ThenBy(m => m.Id)",
+  "new": "OrderBy(m => m.Id)"
+ },
+ {
+  "name": "bozuk mesaj insana düşmez",
+  "file": "src/Nobetci.Agent/TriageAgent.cs",
+  "old": "if (failures < MaxFailures) return false;",
+  "new": "return false;"
+ },
+ {
+  "name": "başlıklar adla gider",
+  "file": "src/Nobetci.Agent/OperationsAgent.cs",
+  "old": "Untrusted.Wrap(\"iş emri başlığı\", Pii.Redact(o.Title, names))",
+  "new": "Untrusted.Wrap(\"iş emri başlığı\", o.Title)"
+ },
+ {
+  "name": "anahtarsız gerçek kurulum başlar",
+  "file": "src/Nobetci.Web/Program.cs",
+  "old": "&& !demo && builder.Environment.IsProduction())",
+  "new": "&& false)"
+ },
+ {
+  "name": "/48 sınırı yok",
+  "file": "src/Nobetci.Web/Program.cs",
+  "old": "PermitLimit = 40, Window",
+  "new": "PermitLimit = 40000, Window"
+ },
+ {
+  "name": "yarıda kalan iş yeniden alınmaz",
+  "file": "src/Nobetci.Web/Services.cs",
+  "old": "(job.FinishedAtUtc is not null || job.StartedAtUtc > w.Now - CutOffAfter)",
+  "new": "(true)"
+ },
+ {
+  "name": "vekil ağı tanınmaz",
+  "file": "src/Shared/ReverseProxy.cs",
+  "old": "        _networks.ForEach(o.KnownIPNetworks.Add);\n",
+  "new": ""
+ },
+ {
+  "name": "https bilgisi okunmaz",
+  "file": "src/Shared/ReverseProxy.cs",
+  "old": "context.Request.Scheme = \"https\";",
+  "new": ";"
+ }
+]

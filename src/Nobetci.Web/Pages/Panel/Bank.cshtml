@@ -1,0 +1,98 @@
+@page "/panel/banka"
+@model BankModel
+@{
+    ViewData["Title"] = "Banka";
+}
+<h1>Banka hareketleri</h1>
+@if (Model.CanEdit)
+{
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="row">
+        <label>Hesap ekstresi (CSV)
+            <input type="file" name="file" accept=".csv,text/csv,text/plain" required />
+        </label>
+        <button type="submit">Yükle ve eşleştir</button>
+    </form>
+    <p class="hint">Tarih, tutar ve açıklama sütunları gerekir. Aynı ekstreyi iki kez yüklemek kayıtları çoğaltmaz. IBAN saklanmaz.</p>
+    if (Model.Demo)
+    {
+        <p><a href="/panel/banka?handler=Sample">Örnek ekstreyi indir</a></p>
+    }
+}
+
+<h2>Karar bekleyenler</h2>
+@if (Model.Open.Count == 0)
+{
+    <p>Karar bekleyen hareket yok.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Tarih</th><th class="num">Tutar</th><th>Gönderen ve açıklama</th><th>Neden belli değil</th><th>Karar</th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Open)
+                {
+                    <tr>
+                        <td>@BankModel.Day(t.Date)</td>
+                        <td class="num">@t.Amount</td>
+                        <td>@t.Sender<br /><span class="hint">@t.Description</span></td>
+                        <td>@t.Reasons</td>
+                        <td>
+                            @if (Model.CanEdit)
+                            {
+                                <div class="actions">
+                                    @if (t.Amount > Money.Zero)
+                                    {
+                                        <form method="post" asp-page-handler="Confirm" class="inline">
+                                            <input type="hidden" name="transactionId" value="@t.Id" />
+                                            <select name="unitId" aria-label="Daire" required>
+                                                <option value="">Daire seçin</option>
+                                                @foreach (var u in Model.Units)
+                                                {
+                                                    <option value="@u.Id" selected="@(u.Id == t.UnitId)">@u.Code</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="second">Daireye yaz</button>
+                                        </form>
+                                    }
+                                    <form method="post" asp-page-handler="Ignore">
+                                        <input type="hidden" name="transactionId" value="@t.Id" />
+                                        <button type="submit" class="plain">Aidat değil</button>
+                                    </form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.Decided.Count > 0)
+{
+    <h2>Karara bağlananlar</h2>
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Tarih</th><th class="num">Tutar</th><th>Gönderen ve açıklama</th><th>Daire</th><th>Dayanak</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var t in Model.Decided)
+                {
+                    <tr>
+                        <td>@BankModel.Day(t.Date)</td>
+                        <td class="num">@t.Amount</td>
+                        <td>@t.Sender<br /><span class="hint">@t.Description</span></td>
+                        <td>@(t.State == TransactionState.Ignored ? "aidat dışı" : Model.Code(t.UnitId))</td>
+                        <td>@(t.DecidedBy == "kural" ? t.Reasons : t.DecidedBy + " karar verdi")</td>
+                        <td>
+                            @if (Model.CanEdit)
+                            {
+                                <form method="post" asp-page-handler="Undo"><input type="hidden" name="transactionId" value="@t.Id" /><button type="submit" class="plain">Geri al</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

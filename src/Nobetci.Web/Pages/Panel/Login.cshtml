@@ -1,0 +1,19 @@
+@page "/panel/giris"
+@model LoginModel
+@{
+    ViewData["Title"] = "Panel girişi";
+}
+<h1>Panel girişi</h1>
+@if (Model.Error is not null)
+{
+    <p class="note bad" role="alert">@Model.Error</p>
+}
+<form method="post" class="stack narrow">
+    <label>Kullanıcı adı
+        <input name="Name" autocomplete="username" maxlength="40" required value="@Model.Name" />
+    </label>
+    <label>Parola
+        <input name="Password" type="password" autocomplete="current-password" maxlength="200" required />
+    </label>
+    <button type="submit">Giriş yap</button>
+</form>

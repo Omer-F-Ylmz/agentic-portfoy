@@ -1,0 +1,78 @@
+@page "/panel"
+@model SummaryModel
+@{
+    ViewData["Title"] = "Bina";
+    var calm = Model.Emergencies.Count + Model.Late.Count + Model.Waiting + Model.Untriaged + Model.BankOpen == 0;
+}
+<h1 class="sr">Binanın durumu</h1>
+@foreach (var o in Model.Emergencies)
+{
+    <section class="alarm" role="alert">
+        <h2><a href="/panel/isler/@o.Id">@o.Title</a></h2>
+        <p>@o.Location, @SummaryModel.Day(o.CreatedAtUtc) tarihinde bildirildi. Durum: @Labels.Of(o.State).</p>
+    </section>
+}
+<div class="split">
+    <section aria-label="Daireler">
+        <div class="street">
+        @if (Model.Blocks.Count == 0)
+        {
+            <p>Henüz daire yok. <a href="/panel/site">Site sayfasından ilk bloğu ekleyin</a>.</p>
+        }
+        @foreach (var b in Model.Blocks)
+        {
+            <div class="building">
+                <div class="roof">@(b.Name.Length > 0 ? b.Name + " blok" : "Bina")</div>
+                @foreach (var floor in b.Floors)
+                {
+                    <ul class="floor">
+                        @foreach (var w in floor)
+                        {
+                            <li><a class="@w.Css" href="/panel/aidat/@w.UnitId" aria-label="@w.Label" title="@w.Label"><span class="glass" aria-hidden="true">@(w.Emergency ? "!" : "")</span><span class="no" aria-hidden="true">@w.No</span></a></li>
+                        }
+                    </ul>
+                }
+                <div class="entrance" aria-hidden="true"></div>
+            </div>
+        }
+        </div>
+        <ul class="legend">
+            <li><span class="win alarm"><span class="glass">!</span></span> acil iş</li>
+            <li><span class="win lamp"><span class="glass"></span></span> açık iş</li>
+            <li><span class="win shutter"><span class="glass"></span></span> gecikmiş aidat</li>
+            <li><span class="win"><span class="glass"></span></span> bekleyen yok</li>
+        </ul>
+    </section>
+    <section class="todo">
+        <h2>Bugün sizden beklenen</h2>
+        @if (calm)
+        {
+            <p>Bekleyen bir şey yok.</p>
+        }
+        <ul class="plain-list">
+            @if (Model.Waiting > 0)
+            {
+                <li><a href="/panel/onaylar"><strong>@Model.Waiting</strong> öneri onay bekliyor</a></li>
+            }
+            @if (Model.BankOpen > 0)
+            {
+                <li><a href="/panel/banka"><strong>@Model.BankOpen</strong> banka hareketinin dairesi belli değil</a></li>
+            }
+            @if (Model.Untriaged > 0)
+            {
+                <li><a href="/panel/isler"><strong>@Model.Untriaged</strong> mesaj ayıklanıyor</a></li>
+            }
+            @foreach (var o in Model.Late)
+            {
+                <li><a href="/panel/isler/@o.Id">Süresi geçti: @o.Title</a></li>
+            }
+        </ul>
+        <h2>Bu ay</h2>
+        <dl class="facts">
+            <dt>Harcama</dt>
+            <dd>@Model.Spent<br /><span class="hint">bütçe @Model.Budget</span></dd>
+            <dt>Gecikmiş aidat</dt>
+            <dd>@Model.LateTotal<br /><span class="hint">@Model.LateUnits daire</span></dd>
+        </dl>
+    </section>
+</div>

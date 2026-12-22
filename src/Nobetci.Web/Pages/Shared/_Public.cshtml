@@ -1,0 +1,23 @@
+@inject SiteContext Site
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] - @Site.Name</title>
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+</head>
+<body class="public">
+    <a class="skip" href="#icerik">İçeriğe geç</a>
+    <header class="door"><p class="plate big">@Site.Name</p></header>
+    <main id="icerik">
+        @RenderBody()
+    </main>
+    <footer class="foot">
+        <p>Acil durumda 112. Gaz kokusunda 187.</p>
+        <p><a href="/aydinlatma">Kişisel verileriniz</a></p>
+    </footer>
+</body>
+</html>

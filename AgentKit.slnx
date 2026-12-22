@@ -6,6 +6,7 @@
   <Folder Name="/evals/">
     <Project Path="evals/Avci.Bench/Avci.Bench.csproj" />
     <Project Path="evals/Esnaf.Eval/Esnaf.Eval.csproj" />
+    <Project Path="evals/Nobetci.Eval/Nobetci.Eval.csproj" />
     <Project Path="evals/PrReview.Bench/PrReview.Bench.csproj" />
     <Project Path="evals/TrBiz.Eval/TrBiz.Eval.csproj" />
     <Project Path="evals/TrBiz.Load/TrBiz.Load.csproj" />
@@ -31,6 +32,9 @@
     <Project Path="src/Esnaf.Core/Esnaf.Core.csproj" />
     <Project Path="src/Esnaf.Knowledge/Esnaf.Knowledge.csproj" />
     <Project Path="src/Esnaf.Web/Esnaf.Web.csproj" />
+    <Project Path="src/Nobetci.Agent/Nobetci.Agent.csproj" />
+    <Project Path="src/Nobetci.Core/Nobetci.Core.csproj" />
+    <Project Path="src/Nobetci.Web/Nobetci.Web.csproj" />
     <Project Path="src/Omer.AgentKit/Omer.AgentKit.csproj" />
     <Project Path="src/PrReview.Agent/PrReview.Agent.csproj" />
     <Project Path="src/PrReview.Analyzers/PrReview.Analyzers.csproj" />
@@ -43,6 +47,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Avci.Tests/Avci.Tests.csproj" />
     <Project Path="tests/Esnaf.Tests/Esnaf.Tests.csproj" />
+    <Project Path="tests/Nobetci.Tests/Nobetci.Tests.csproj" />
     <Project Path="tests/Omer.AgentKit.Tests/Omer.AgentKit.Tests.csproj" />
     <Project Path="tests/PrReview.Tests/PrReview.Tests.csproj" />
     <Project Path="tests/TrBiz.Tests/TrBiz.Tests.csproj" />

@@ -1,0 +1,18 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY . .
+RUN dotnet publish src/Nobetci.Web/Nobetci.Web.csproj -c Release -o /out \
+    && mkdir -p /data
+
+# "extra" carries ICU and time zone data; dates, money and the 07:00 round need them.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
+WORKDIR /app
+COPY --from=build /out .
+COPY --from=build --chown=$APP_UID:$APP_UID /data /app/data
+ENV ASPNETCORE_URLS=http://+:8080 \
+    NOBETCI_DB=/app/data/nobetci.db \
+    NOBETCI_KEYS_DIR=/app/data/keys
+USER $APP_UID
+EXPOSE 8080
+VOLUME ["/app/data"]
+ENTRYPOINT ["dotnet", "Nobetci.Web.dll"]

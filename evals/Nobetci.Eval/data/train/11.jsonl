@@ -1,0 +1,200 @@
+{"text": "doğalgaz kokusu var bina içinde", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "gaz kokuyor merdivende", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "kazan dairesinde gaz kacagi var", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "karbonmonoksit alarmi caliyor", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "daire kapisinda yogun gaz kokusu", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "kombiden gaz siziyor sanki", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "gaz sayaci tıslıyor koku yayıldı", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "bodrumda gaz kokusu basti", "emergency": true, "kind": "Gas", "category": "Heating"}
+{"text": "5. katta yangın var", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "otoparkta araba yaniyor", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "kapının altından duman geliyor", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "cöp odasi alev aldı", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "yanık kokusu duman var", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "elektrik panosundan is ve duman", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "mutfakta yangin cikti yardim", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "bodrumdan kara duman cikiyor", "emergency": true, "kind": "Fire", "category": "Security"}
+{"text": "asansörde mahsur kaldık", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "asansor arada kaldi icinde cocuk var", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "asansorde kaldim nefes daraliyor", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "yaşlı kadın asansörde kilitli", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "asansor durdu 3 kisiyiz icerde", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "asansörde sıkıştım yardım edin", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "asansor katlar arasinda asili kaldı", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "hamile esim asansorde kaldi", "emergency": true, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "boru patladı su her yerde", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "bodrumu su bastı prizlere ulasti", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "tavandan sel gibi su akiyor", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "su baskini oldu pano suda", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "ana boru patladi daire su icinde", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "sayac panosuna su giriyor", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "otopark su altinda kaldi priz", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "patlayan borudan su fışkırıyor", "emergency": true, "kind": "Flood", "category": "Water"}
+{"text": "kablo suya değiyor çarpılırız", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "panodan kıvılcım çıkıyor", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "acik kablo var cocuk dokundu", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "kapıyı tutunca elektrik çarptı", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "trafo odasinda kivilcim ve patlama", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "koridorda kopuk kablo yerde sulu", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "priz cakti elim yandı", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "direkten kablo koptu havuzda", "emergency": true, "kind": "Electric", "category": "Electric"}
+{"text": "balkon çöktü", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "tavan alci parcasi dustu kafama", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "duvarda buyuk catlak yikilacak", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "merdiven korkuluğu koptu düştü", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "cephe parcasi dusmek uzere", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "otopark tavani cokuyor", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "balkon demiri sallanıyor kopacak", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "istinat duvarı yıkılıyor", "emergency": true, "kind": "Structure", "category": "Management"}
+{"text": "komşu bayıldı nefes almıyor", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "merdivende yaşlı adam düştü kanıyor", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "cocuk nobet geciriyor", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "nefes alamiyorum yardim", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "havuzda biri bayildi", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "babam kalp krizi geciriyor", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "kadın yerde hareketsiz yatıyor", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "basini vurdu bilinci kapali", "emergency": true, "kind": "Medical", "category": "Security"}
+{"text": "dairede yabancı biri var", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "kapiyi zorluyorlar hirsiz", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "otoparkta silahli adam var", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "biri bıçakla saldırdı", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "giris kapisini kirmaya calisiyorlar", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "hırsız balkondan girdi", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "komsuya saldiri var silah sesi", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "icerde yabanci adam silahli", "emergency": true, "kind": "Crime", "category": "Security"}
+{"text": "asansör butonu kırıldı", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor bozuk", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansörde ses var", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor aynasi catladi", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansör kapısı geç kapanıyor", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansorde ampul patladı", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor bakim ne zaman", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansörün kati yanlis gösteriyor", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor kokuyor", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansör kapısı sıkıştı sonra açıldı", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor acil zili test edilsin", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor tavan lambası yanmıyor", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "asansor 2 gundur calismiyor", "emergency": false, "kind": null, "category": "Elevator"}
+{"text": "musluk damlatıyor", "emergency": false, "kind": null, "category": "Water"}
+{"text": "lavabo gideri tıkandı", "emergency": false, "kind": null, "category": "Water"}
+{"text": "banyo gideri koku yapıyor", "emergency": false, "kind": null, "category": "Water"}
+{"text": "su akmıyor 4. kat", "emergency": false, "kind": null, "category": "Water"}
+{"text": "hortum patladı küçük sızıntı", "emergency": false, "kind": null, "category": "Water"}
+{"text": "tavanda su lekesi var", "emergency": false, "kind": null, "category": "Water"}
+{"text": "sifon kırıldı", "emergency": false, "kind": null, "category": "Water"}
+{"text": "su basıncı düşük", "emergency": false, "kind": null, "category": "Water"}
+{"text": "kapı önünde su birikintisi", "emergency": false, "kind": null, "category": "Water"}
+{"text": "mutfak bataryasi kirildi", "emergency": false, "kind": null, "category": "Water"}
+{"text": "su kesintisi var mi", "emergency": false, "kind": null, "category": "Water"}
+{"text": "wc rezervuari su kaciriyor", "emergency": false, "kind": null, "category": "Water"}
+{"text": "su sayaci okunmadi", "emergency": false, "kind": null, "category": "Water"}
+{"text": "merdiven lambası yanmıyor", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "zil bozuk", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "diyafon ses vermiyor", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "ampul patladı koridorda", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "sigorta attı", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "otomatik lamba surekli yaniyor", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "internet kablosu sarkıyor", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "kat lambası sensörü bozuk", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "diyafon kapıyı açmıyor", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "dis aydinlatma yanmiyor", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "elektrik kesildi 5 dk", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "lamba camı kırıldı", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "zil sesi cok kisik", "emergency": false, "kind": null, "category": "Electric"}
+{"text": "kalorifer ısınmıyor", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "sıcak su yok", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kalorifer borusu ses yapıyor", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "petek soğuk", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kombi hata veriyor", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kombi su basıncı düşük", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "sicak su yarim kaldi", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "radyatör vanası kirildi", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kazan dairesi kapisi acik", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kombi yanmıyor", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kalorifer peteği damlatıyor", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "kombi kapağı düştü", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "termostat bozuk", "emergency": false, "kind": null, "category": "Heating"}
+{"text": "çöp kokusu var", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "merdiven silinmemiş", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "bocek cikti", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "çöp konteyneri taştı", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "hamam böceği gördüm", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "asansor halisi kirli", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "cam silinmedi", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "çöp kapısı kırıldı", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "bodrumda koku var", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "ilaçlama ne zaman", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "sigara kokusu merdivende", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "kapi onune cop birakmislar", "emergency": false, "kind": null, "category": "Cleaning"}
+{"text": "kamera çalışmıyor", "emergency": false, "kind": null, "category": "Security"}
+{"text": "giriş kapısı kilidi bozuk", "emergency": false, "kind": null, "category": "Security"}
+{"text": "kartım okumuyor", "emergency": false, "kind": null, "category": "Security"}
+{"text": "bariyer kalktı inmiyor", "emergency": false, "kind": null, "category": "Security"}
+{"text": "yangın tüpü süresi dolmuş", "emergency": false, "kind": null, "category": "Security"}
+{"text": "güvenlik yok gece", "emergency": false, "kind": null, "category": "Security"}
+{"text": "kapı kapanmıyor", "emergency": false, "kind": null, "category": "Security"}
+{"text": "kapı camı kırıldı", "emergency": false, "kind": null, "category": "Security"}
+{"text": "yangin dolabi kilitli", "emergency": false, "kind": null, "category": "Security"}
+{"text": "yeni kart istiyorum", "emergency": false, "kind": null, "category": "Security"}
+{"text": "yangın alarmı bip ediyor pil", "emergency": false, "kind": null, "category": "Security"}
+{"text": "güvenlikçi uyuyor", "emergency": false, "kind": null, "category": "Security"}
+{"text": "aracım çizilmiş", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "otopark kapısı yavaş açılıyor", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "yerime araba park etmiş", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "arac fari kirildi otoparkta", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "ziyaretci park yeri", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "otopark zemini cukur", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "arabamin camı kirilmis", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "motor park yeri var mı", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "otopark lambasi yanmiyor", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "yanlış park etmiş araç", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "otoparkta yağ kokusu", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "park numaram değişsin", "emergency": false, "kind": null, "category": "Parking"}
+{"text": "havuz suyu bulanık", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "bahçe sulanmıyor", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "oyun parkı salıncak kırıldı", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "ağaç dalı düştü bahçede", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "çim biçilmedi", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "havuz saatleri nedir", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "bahçe lambası yanmıyor", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "kaydirak bozuk", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "bank kırıldı bahçede", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "havuz kapisi kilitli kaldi", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "cocuk parkinda cop var", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "ağaçlar budansın", "emergency": false, "kind": null, "category": "Garden"}
+{"text": "üst kat sesi var", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "komşu gece müzik", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "köpek havlıyor sürekli", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "kapı çarpma sesi", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "tadilat sesi cumartesi", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "kedi sesi bodrumda", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "gece 2de bağırıyorlar", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "dairede parti var", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "duvardan matkap sesi", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "çocuklar merdivende koşuyor", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "klima motoru ses yapıyor", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "komsu kapiyi vuruyor", "emergency": false, "kind": null, "category": "Noise"}
+{"text": "aidat borcum ne kadar", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "makbuz gelmedi", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "ödeme yaptım görünmüyor", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "su faturası yüksek gelmiş", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "aidat zammi neden", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "borç yapılandırma olur mu", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "iban numarası lazım", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "dogalgaz faturasi yanlis", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "kredi kartıyla ödeme var mı", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "borc kapandi mi", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "kırık cam bedeli aidata yazıldı", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "yanan ampul bedeli bizde mi", "emergency": false, "kind": null, "category": "Dues"}
+{"text": "toplantı ne zaman", "emergency": false, "kind": null, "category": "Management"}
+{"text": "karar defterini görmek istiyorum", "emergency": false, "kind": null, "category": "Management"}
+{"text": "bina sigortası var mı", "emergency": false, "kind": null, "category": "Management"}
+{"text": "yönetici telefon numarası", "emergency": false, "kind": null, "category": "Management"}
+{"text": "dask poliçe kopyası", "emergency": false, "kind": null, "category": "Management"}
+{"text": "öneri var bahçeye bank", "emergency": false, "kind": null, "category": "Management"}
+{"text": "toplantı kararı yanlış yazılmış", "emergency": false, "kind": null, "category": "Management"}
+{"text": "cam kırılması sigortalı mı", "emergency": false, "kind": null, "category": "Management"}
+{"text": "ikametgah belgesi istiyorum", "emergency": false, "kind": null, "category": "Management"}
+{"text": "genel kurul tutanağı", "emergency": false, "kind": null, "category": "Management"}
+{"text": "sakin listesi guncel mi", "emergency": false, "kind": null, "category": "Management"}
+{"text": "duman dedektörü önerisi", "emergency": false, "kind": null, "category": "Management"}

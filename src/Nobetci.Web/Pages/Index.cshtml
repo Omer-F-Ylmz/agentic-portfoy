@@ -1,0 +1,60 @@
+@page "/"
+@model IndexModel
+@{
+    ViewData["Title"] = "Bildirim";
+}
+@if (Model.Done is { } done)
+{
+    if (done.Emergency is { } emergency)
+    {
+        <section class="alarm" role="alert">
+            <h1>Acil bildiriminiz alındı</h1>
+            <p>@emergency.SafetyText</p>
+        </section>
+    }
+    else
+    {
+        <h1>Bildiriminiz alındı</h1>
+        <p>Yönetim inceleyip bir iş emri açacak.</p>
+        <p>Şu anda birinin canı tehlikedeyse beklemeyin: 112. Gaz kokusu varsa 187.</p>
+    }
+    <p>Durumu bu takip koduyla görebilirsiniz: <strong class="code">@done.TrackingCode</strong></p>
+    <p><a href="/takip">Bildirimin durumuna bak</a></p>
+}
+else
+{
+    <h1>Yönetime haber verin</h1>
+    <p class="note"><strong>Can tehlikesi varsa önce 112'yi, gaz kokusunda 187'yi arayın.</strong> Bu form onların yerini tutmaz.</p>
+    <p>Arıza, istek ya da şikâyetinizi yazın; size bir takip kodu verilir.</p>
+    @if (Model.Error is not null)
+    {
+        <p class="note bad" role="alert">@Model.Error</p>
+    }
+    <form method="post" class="stack">
+        <div class="row">
+            @if (Model.Blocks.Any(b => b.Length > 0))
+            {
+                <label>Blok
+                    <select name="Block" required>
+                        @foreach (var b in Model.Blocks)
+                        {
+                            <option value="@b" selected="@(b == Model.Block)">@b</option>
+                        }
+                    </select>
+                </label>
+            }
+            <label>Daire no
+                <input name="No" type="number" min="1" max="999" inputmode="numeric" required value="@(Model.No > 0 ? Model.No.ToString() : "")" />
+            </label>
+            <label>Erişim kodu
+                <input name="Code" autocomplete="off" autocapitalize="characters" maxlength="12" required />
+            </label>
+        </div>
+        <label>Ne oldu?
+            <textarea name="Message" rows="5" maxlength="@Limits.MessageChars" required aria-describedby="ipucu">@Model.Message</textarea>
+        </label>
+        <p id="ipucu" class="hint">Yerini de yazın: hangi blok, kaçıncı kat. Sağlık bilgisi, kimlik ya da kart numarası yazmayın.</p>
+        <button type="submit">Gönder</button>
+    </form>
+    <p><a href="/takip">Önceki bir bildirimin durumuna bak</a></p>
+}

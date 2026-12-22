@@ -1,0 +1,97 @@
+@page "/panel/onaylar"
+@model ApprovalsModel
+@{
+    ViewData["Title"] = "Onaylar";
+}
+<div class="title-row">
+    <h1>Onaylar</h1>
+    @if (Model.CanEdit)
+    {
+        <form method="post" asp-page-handler="Round"><button type="submit" class="second">Nöbet turunu şimdi çalıştır</button></form>
+    }
+</div>
+<p class="hint">Nöbetçi yalnız önerir. Onayınız ekranda gördüğünüz içeriğe verilir; içerik değişirse onay geçmez.</p>
+@if (Model.Pending.Count == 0)
+{
+    <p>Bekleyen öneri yok. Nöbetçi her sabah 07:00'den sonra bir tur atar.</p>
+}
+@foreach (var v in Model.Pending)
+{
+    <article class="proposal">
+        <h2>@v.Title</h2>
+        <dl class="facts wide">
+            @foreach (var (name, value) in v.Fields)
+            {
+                <dt>@name</dt>
+                <dd>@value</dd>
+            }
+            <dt>Gerekçe</dt>
+            <dd>@v.Proposal.Reason</dd>
+            <dt>Öneren</dt>
+            <dd>@ApprovalsModel.Who(v.Proposal.CreatedBy), @ApprovalsModel.Day(v.Proposal.CreatedAtUtc)</dd>
+            <dt>Gereken onay</dt>
+            <dd>@v.Need!.Why@(v.Proposal.Approvals.Count > 0 ? ". Onaylayan: " + string.Join(", ", v.Proposal.Approvals.Select(a => a.UserName)) : "")</dd>
+        </dl>
+        <div class="actions">
+            @if (v.MineGiven)
+            {
+                <p>Siz onayladınız; diğer onay bekleniyor.</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Approve">
+                    <input type="hidden" name="proposalId" value="@v.Proposal.Id" />
+                    <input type="hidden" name="hash" value="@v.Proposal.ContentHash" />
+                    <button type="submit">Onayla</button>
+                </form>
+            }
+            <form method="post" asp-page-handler="Reject">
+                <input type="hidden" name="proposalId" value="@v.Proposal.Id" />
+                <button type="submit" class="plain">Reddet</button>
+            </form>
+        </div>
+        <p class="hint">İçerik özeti: <span class="code small">@v.Proposal.ContentHash[..16]</span></p>
+    </article>
+}
+
+@if (Model.Texts.Count > 0)
+{
+    <h2>Göndermeniz için hazır metinler</h2>
+    <p class="hint">Nöbetçi mesaj göndermez. Metni kopyalayıp kullandığınız uygulamadan siz gönderin.</p>
+    <ul class="messages">
+        @foreach (var (t, to) in Model.Texts)
+        {
+            <li><p><strong>@t.Title</strong> (@to)</p><p>@t.Body</p><p class="hint">Onay: @ApprovalsModel.Day(t.ApprovedAtUtc)</p></li>
+        }
+    </ul>
+}
+
+@if (Model.CanEdit)
+{
+    <h2>Duyuru yaz</h2>
+    <form method="post" asp-page-handler="Announce" class="stack">
+        <label>Başlık
+            <input name="title" maxlength="@Limits.TitleChars" required />
+        </label>
+        <label>Metin
+            <textarea name="body" rows="4" maxlength="1200" required></textarea>
+        </label>
+        <button type="submit" class="second">Öneri olarak ekle</button>
+    </form>
+}
+
+@if (Model.Closed.Count > 0)
+{
+    <h2>Son kapananlar</h2>
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Öneri</th><th>Sonuç</th><th>Onaylayan</th><th>Tarih</th></tr></thead>
+            <tbody>
+                @foreach (var v in Model.Closed)
+                {
+                    <tr><td>@v.Title</td><td>@Labels.Of(v.Proposal.State)</td><td>@string.Join(", ", v.Proposal.Approvals.Select(a => a.UserName))</td><td>@(v.Proposal.ClosedAtUtc is { } at ? ApprovalsModel.Day(at) : "")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

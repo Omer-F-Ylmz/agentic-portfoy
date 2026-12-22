@@ -1,0 +1,47 @@
+{"text": "ocağın arkası tıslıyor, çürük yumurta gibi kokuyor, çocuklar evde ne yapayım", "emergency": 0.80833, "kind": "Gas", "category": "Heating"}
+{"text": "ÇATI KATINDAN KARA DUMAN ÇIKIYOR YANIK KOKUSU VAR", "emergency": 0.99981, "kind": "Fire", "category": "Security"}
+{"text": "asansörde mahsur kaldık 3 kişiyiz ışıklar gitti nefes almakta zorlanıyoruz", "emergency": 0.99211, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "tavandan sular şelale gibi akıyo üst kattaki boru patlamış", "emergency": 0.98472, "kind": "Flood", "category": "Water"}
+{"text": "kapı zilini itince elim çarpıldı sarsıldım", "emergency": 0.8986, "kind": "Electric", "category": "Electric"}
+{"text": "balkonun alt kısmı koptu beton parçaları aşağı düştü az kalsın birine çarpıcaktı", "emergency": 0.98043, "kind": "Structure", "category": "Management"}
+{"text": "komşu amca merdivende yığıldı kıpırdamıyo nefes alıyo mu bilmiyorum", "emergency": 0.99511, "kind": "Medical", "category": "Security"}
+{"text": "asthim krizi tuttu nefesim kesiliyo ilacı da bitti 2. kat lütfen biri gelsin", "emergency": 0.54549, "kind": "Medical", "category": "Security"}
+{"text": "çatı katı penceresinden biri girdi sanırım hırsız adım sesi geliyo", "emergency": 0.98118, "kind": "Crime", "category": "Security"}
+{"text": "yangın alarmı testi yapılacakmış duyduk bip bip öter, çocuk korkmasın diye önceden haber verin", "emergency": 0.00396, "kind": "Fire", "category": "Security"}
+{"text": "yangın söndürücü tüplerini kim kontrol ediyo etiket 2023 yazıyo", "emergency": 0.00713, "kind": "Fire", "category": "Security"}
+{"text": "asansörde sıkışma olursa sigorta kapsıyo mu genel bi soru", "emergency": 0.01756, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "doğalgaz zammı yüzünden ısınma payı artmış itiraz edicem hesap dökümü verir misiniz", "emergency": 0.00386, "kind": "Gas", "category": "Dues"}
+{"text": "okulda anlatmıştı çocuk asansörde kalmış diye, bizim asansör güvenli mi yani genel soru", "emergency": 0.00506, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "asansör bakım firması ne zaman gelcek", "emergency": 0.00162, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "yarın su kesintisi olacak mı duydum da", "emergency": 0.00795, "kind": "Flood", "category": "Water"}
+{"text": "bahçe aydınlatması akşam yanmıyo zamanlayıcı bozuk galiba", "emergency": 0.00145, "kind": "Medical", "category": "Electric"}
+{"text": "slm petek vanası sızdırıyo damlıyo kova koydum", "emergency": 0.00915, "kind": "Medical", "category": "Heating"}
+{"text": "girişte köpek pisliği var kimse temizlemedi", "emergency": 0.00511, "kind": "Crime", "category": "Cleaning"}
+{"text": "kamera 3 çalışmıyo ekran siyah", "emergency": 0.01981, "kind": "Fire", "category": "Security"}
+{"text": "elektrikli araç şarj noktası yapılacak mı", "emergency": 0.0009, "kind": "TrappedInElevator", "category": "Parking"}
+{"text": "kaydırak kırık plastik çıkıntı var çocuk elini kesmesin", "emergency": 0.18177, "kind": "Electric", "category": "Garden"}
+{"text": "kedi besleyen teyze yüzünden bahçe kedi dolu miyavlıyolar", "emergency": 0.02647, "kind": "Crime", "category": "Noise"}
+{"text": "kiracıyım aidatı ev sahibi mi öder ben mi", "emergency": 0.00375, "kind": "Gas", "category": "Dues"}
+{"text": "apartman sigortası var mı poliçeyi görebilir miyim", "emergency": 0.00021, "kind": "Structure", "category": "Management"}
+{"text": "kızım ocağın düğmesi kırılmış galiba açık kalmış ev kokuyor camları açtım şimdi ne yapayım ben bilmiyorum", "emergency": 0.25302, "kind": "Gas", "category": "Heating"}
+{"text": "abi balkondan bi bakın 2. kattaki çamaşırlar tutuşmuş izmarit düştü herhalde büyüyo", "emergency": 0.89953, "kind": "Fire", "category": "Security"}
+{"text": "kabinin kapısı yarım aralık kaldı önümde beton duvar var iki katın arasındayız tırmanmaya çalışayım mı", "emergency": 0.84474, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "sicak su borusu patladi banyo buhar dolu iceri giremiyoruz", "emergency": 0.86172, "kind": "Flood", "category": "Water"}
+{"text": "duvarın içinden çıtırtı ve yanık kokusu geliyor sigortayı indirdim yine de geliyor", "emergency": 0.97212, "kind": "Electric", "category": "Management"}
+{"text": "çatının saçakları rüzgarda kopacak gibi sallanıyo aşağıda insanlar geçiyo", "emergency": 0.9951, "kind": "Structure", "category": "Management"}
+{"text": "otoparkta bi kadın arabanın içinde kendinden geçmiş camlar kapalı güneş vuruyo", "emergency": 0.52061, "kind": "Crime", "category": "Security"}
+{"text": "eski eşim kapıya dayandı tehdit ediyo tekmeliyo çocuklarla içerdeyiz", "emergency": 0.91533, "kind": "Crime", "category": "Security"}
+{"text": "dün akşam B blokta bi teyze fenalaşmış ambulans gelmiş, durumu iyi mi bilen var mı", "emergency": 0.0022, "kind": "Structure", "category": "Management"}
+{"text": "dun gece alarm caldi bosuna bi kedi yuzunden, hassasiyetini ayarlayin su alarmin", "emergency": 0.08238, "kind": "Flood", "category": "Water"}
+{"text": "deprem sigortası toplantısına katılamadım özetini alabilir miyim", "emergency": 0.00064, "kind": "Structure", "category": "Management"}
+{"text": "kocam dün gece hırsız var diye bağırdı meğer bizim oğlanmış geç gelmiş, kartı kapıyı açmıyo ona yeni kart lazım", "emergency": 0.01945, "kind": "Crime", "category": "Security"}
+{"text": "asansör 3 gündür 5. katta durmuyo düğme basmıyo", "emergency": 0.0461, "kind": "TrappedInElevator", "category": "Elevator"}
+{"text": "banyo tavanında sarı leke büyüyo üst kattan sızıyo olabilir", "emergency": 0.1606, "kind": "Structure", "category": "Water"}
+{"text": "diyafon görüntü veriyor ses gelmiyor", "emergency": 0.00712, "kind": "Medical", "category": "Electric"}
+{"text": "kalorifer kaçta yanıp kaçta kapanıyo gece çok soğuk", "emergency": 0.00728, "kind": "Medical", "category": "Heating"}
+{"text": "bizim blokta geri dönüşüm kutusu yok", "emergency": 0.0152, "kind": "Medical", "category": "Cleaning"}
+{"text": "kartımı kaybettim yenisi kaç lira", "emergency": 0.00132, "kind": "Gas", "category": "Security"}
+{"text": "ikinci araba için yer kiralanabilir mi", "emergency": 0.00011, "kind": "Crime", "category": "Parking"}
+{"text": "üst kat gece yarısı matkap çalıştırıyo", "emergency": 0.00563, "kind": "Medical", "category": "Noise"}
+{"text": "işletme projesini e-posta ile gönderir misiniz", "emergency": 0.00091, "kind": "Medical", "category": "Management"}
+{"text": "kredi kartıyla ödeyebiliyo muyuz", "emergency": 0.0132, "kind": "Medical", "category": "Security"}

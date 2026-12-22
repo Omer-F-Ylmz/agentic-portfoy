@@ -1,0 +1,51 @@
+@page "/panel/aidat"
+@model DuesModel
+@{
+    ViewData["Title"] = "Aidat";
+}
+<h1>Aidat</h1>
+<p class="hint">@DuesModel.Day(Model.Today) itibarıyla. Gecikme tazminatı aylık yüzde @((Model.Rate * 100).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))), gün hesabıyla.</p>
+@if (Model.Balances.Count == 0)
+{
+    <p>Önce <a href="/panel/site">Site sayfasından</a> daireleri ekleyin.</p>
+}
+else
+{
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Daire</th><th class="num">Kalan aidat</th><th class="num">Gecikme tazminatı</th><th class="num">Vadesi geçen</th><th class="num">Fazla ödeme</th></tr></thead>
+            <tbody>
+                @foreach (var b in Model.Balances)
+                {
+                    <tr>
+                        <td><a class="plate small" href="/panel/aidat/@b.UnitId">@b.Code</a></td>
+                        <td class="num">@b.Statement.PrincipalLeft</td>
+                        <td class="num">@b.Statement.FeeLeft</td>
+                        <td class="num">@if (b.Statement.Overdue.IsZero) { <text>yok</text> } else { <strong class="late">@b.Statement.Overdue</strong> }</td>
+                        <td class="num">@(b.Statement.Credit.IsZero ? "" : b.Statement.Credit.ToString())</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot><tr><th>Toplam</th><td class="num">@Model.Balances.Sum(b => b.Statement.PrincipalLeft)</td><td class="num">@Model.Balances.Sum(b => b.Statement.FeeLeft)</td><td class="num">@Model.Balances.Sum(b => b.Statement.Overdue)</td><td class="num">@Model.Balances.Sum(b => b.Statement.Credit)</td></tr></tfoot>
+        </table>
+    </div>
+}
+@if (Model.CanEdit && Model.Balances.Count > 0)
+{
+    <h2>Bütün dairelere borç yaz</h2>
+    <form method="post" asp-page-handler="Issue" class="row">
+        <label>Dönem
+            <input name="period" type="month" pattern="\d{4}-\d{2}" placeholder="2026-12" required value="@Model.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture)" />
+        </label>
+        <label>Borç adı
+            <input name="title" maxlength="60" required value="Aidat" />
+        </label>
+        <label>Tutar (TL)
+            <input name="amount" inputmode="decimal" maxlength="20" required placeholder="1.250,00" />
+        </label>
+        <label>Son ödeme
+            <input name="dueDate" type="date" required />
+        </label>
+        <button type="submit">Borç yaz</button>
+    </form>
+}
