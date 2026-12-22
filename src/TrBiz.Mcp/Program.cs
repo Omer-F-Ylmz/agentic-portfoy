@@ -2,7 +2,9 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
+using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Protocol;
 using Omer.Web;
 using TrBiz.Core;
 using TrBiz.Mcp;
@@ -12,7 +14,7 @@ if (args.Contains("--stdio"))
     var host = Host.CreateApplicationBuilder(args);
     host.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
     host.Services.AddTrBizCore();
-    host.Services.AddMcpServer(o => o.ServerInfo = ServerInfo.Implementation).WithStdioServerTransport().WithTools<TrBizTools>();
+    host.Services.AddMcpServer(o => o.ServerInfo = ServerInfo.Implementation).WithStdioServerTransport().WithTools<TrBizTools>().AnswerMistakes();
     await host.Build().RunAsync();
     return;
 }
@@ -26,7 +28,8 @@ builder.WebHost.ConfigureKestrel(k =>
 builder.Services.AddTrBizCore();
 builder.Services.AddMcpServer(o => o.ServerInfo = ServerInfo.Implementation)
     .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
-    .WithTools<TrBizTools>();
+    .WithTools<TrBizTools>()
+    .AnswerMistakes();
 var proxy = ReverseProxy.Read(builder.Configuration, "TRBIZ_TRUSTED_PROXIES");
 proxy.AddTo(builder.Services);
 var perMinute = builder.Configuration.GetValue("TRBIZ_RATE_LIMIT_PER_MINUTE", 60);
@@ -59,6 +62,19 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseRateLimiter();
+
+app.Use(async (ctx, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (BadHttpRequestException ex) when (!ctx.Response.HasStarted)
+    {
+        // A body that is too large or cut off is the sender's fault; a stack trace for each one would fill the log.
+        ctx.Response.StatusCode = ex.StatusCode;
+    }
+});
 
 app.Use(async (ctx, next) =>
 {
@@ -110,6 +126,34 @@ namespace TrBiz.Mcp
 
     public static class ServiceRegistration
     {
+        /// <summary>
+        /// An amount or a date that cannot be read is an answer for the caller. The library would log each one as an unhandled
+        /// exception, and among thousands of those nobody would see a real failure.
+        /// </summary>
+        public static IMcpServerBuilder AnswerMistakes(this IMcpServerBuilder server) =>
+            server.WithRequestFilters(f => f.AddCallToolFilter(next => async (context, ct) =>
+            {
+                try
+                {
+                    return await next(context, ct);
+                }
+                catch (McpException ex) when (ex is not McpProtocolException)
+                {
+                    return Refuse(ex.Message);
+                }
+                catch (ArgumentException ex) when (ex.ParamName == "arguments")
+                {
+                    var missing = System.Text.RegularExpressions.Regex.Match(ex.Message, @"required parameter '(\w+)'");
+                    return Refuse(missing.Success ? $"'{missing.Groups[1].Value}' alanı zorunlu." : "Araca verilen alanlar okunamadı.");
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return Refuse("Bir alanın türü yanlış: tutar, tarih ve kimlik numarası metin olarak yazılır.");
+                }
+            }));
+
+        private static CallToolResult Refuse(string text) => new() { IsError = true, Content = [new TextContentBlock { Text = text }] };
+
         public static IServiceCollection AddTrBizCore(this IServiceCollection services)
         {
             services.AddSingleton(TimeProvider.System);

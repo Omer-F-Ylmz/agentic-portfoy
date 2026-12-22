@@ -166,7 +166,7 @@ public sealed class TrBizTools(ITcmbClient tcmb)
     private static DateOnly? ParseOptionalDate(string? date) => string.IsNullOrWhiteSpace(date) ? null : TrDate.Parse(date);
 
     private static decimal ParseAmount(string text) =>
-        TrNumber.TryParse(text, out var v) ? v : throw new ArgumentException("Sayı okunamadı. Örnek: 12.500 veya 12.500,75");
+        TrNumber.TryParse(text, out var v) ? v : throw new ArgumentException(TrNumber.Problem(text));
 
     private static VatMode ParseMode(string mode) => mode.Trim().ToLowerInvariant() switch
     {

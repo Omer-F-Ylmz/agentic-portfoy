@@ -97,6 +97,14 @@ public class McpServerTests : IClassFixture<TrBizFactory>
     }
 
     [Fact]
+    public async Task Wrong_arguments_are_explained()
+    {
+        await using var client = await _factory.ConnectAsync();
+        Assert.Equal("'amount' alanı zorunlu.", ErrorText(await client.CallToolAsync("convert_currency", new Dictionary<string, object?> { ["from"] = "USD", ["to"] = "TRY" })));
+        Assert.StartsWith("Bir alanın türü yanlış", ErrorText(await client.CallToolAsync("is_business_day", new Dictionary<string, object?> { ["date"] = new Dictionary<string, object?> { ["x"] = 1 } })), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Exchange_rate_and_conversion()
     {
         await using var client = await _factory.ConnectAsync();

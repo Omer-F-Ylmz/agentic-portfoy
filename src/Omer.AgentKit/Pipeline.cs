@@ -11,6 +11,11 @@ public sealed class AgentKitOptions
     public bool EnableSensitiveTelemetry { get; init; }
     public bool EnableFunctionInvocation { get; init; } = true;
     public int MaxToolIterations { get; init; } = 8;
+
+    /// <summary>For a person who waits: how long one provider may take before the next one is asked.</summary>
+    public TimeSpan? Patience { get; init; }
+
+    public Action<string, Exception>? ProviderFailed { get; init; }
 }
 
 public sealed class AgentKitClient : IDisposable
@@ -37,7 +42,7 @@ public static class AgentKit
     public static AgentKitClient Create(AgentKitOptions? options = null)
     {
         options ??= new AgentKitOptions();
-        var router = new LlmRouter(options.Providers ?? Omer.AgentKit.Providers.DefaultChain());
+        var router = new LlmRouter(options.Providers ?? Omer.AgentKit.Providers.DefaultChain(), patience: options.Patience, failed: options.ProviderFailed);
         var budget = options.MaxTokensPerRun is { } max ? new TokenBudget(max) : null;
 
         var builder = new ChatClientBuilder(router);

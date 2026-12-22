@@ -35,6 +35,36 @@ public class LlmRouterTests
         Assert.Contains("Araç", ex.Message);
     }
 
+    /// <summary>Answers only when the clock has run past the caller's patience.</summary>
+    private sealed class SlowClient(FakeTimeProvider clock, TimeSpan takes) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            clock.Advance(takes);
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "yavaş")));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    [Theory]
+    [InlineData(14, "yavaş")]
+    [InlineData(15, "hızlı")]
+    public async Task A_provider_that_keeps_a_person_waiting_loses_its_turn(int seconds, string expected)
+    {
+        var clock = new FakeTimeProvider();
+        var failed = new List<string>();
+        using var router = new LlmRouter([(P("a"), new SlowClient(clock, TimeSpan.FromSeconds(seconds))), (P("b"), new FakeClient(text: "hızlı"))], time: clock,
+            patience: TimeSpan.FromSeconds(15), failed: (name, _) => failed.Add(name));
+        Assert.Equal(expected, (await router.GetResponseAsync("x")).Text);
+        Assert.Equal(expected == "hızlı" ? ["a"] : [], failed);
+    }
+
     [Fact]
     public async Task Falls_back_to_next_provider_on_error()
     {

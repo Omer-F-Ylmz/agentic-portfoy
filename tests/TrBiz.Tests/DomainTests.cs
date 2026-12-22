@@ -147,6 +147,18 @@ public class BusinessCalendarTests
     [InlineData("18.12.2026", 2026, 12, 18)]
     [InlineData("8.3.2027", 2027, 3, 8)]
     [InlineData(" 2026-01-02 ", 2026, 1, 2)]
+    [InlineData("22 Aralık 2026", 2026, 12, 22)]
+    [InlineData("22 ARALIK 2026", 2026, 12, 22)]
+    [InlineData("1 kasim 2026", 2026, 11, 1)]
+    [InlineData("5 Ağu 2026", 2026, 8, 5)]
+    [InlineData("22/1/2027", 2027, 1, 22)]
+    [InlineData("22-12-2026", 2026, 12, 22)]
+    [InlineData("22 12 2026", 2026, 12, 22)]
+    [InlineData("22.12.26", 2026, 12, 22)]
+    [InlineData("2026/12/22", 2026, 12, 22)]
+    [InlineData("22.12.2026 14:30", 2026, 12, 22)]
+    [InlineData("2026-12-22T09:05:00", 2026, 12, 22)]
+    [InlineData("29.02.2028", 2028, 2, 29)]
     public void TrDate_parses_formats(string text, int y, int m, int d) => Assert.Equal(new DateOnly(y, m, d), TrDate.Parse(text));
 
     [Theory]
@@ -154,6 +166,17 @@ public class BusinessCalendarTests
     [InlineData("31.02.2026")]
     [InlineData("dün")]
     [InlineData("")]
+    [InlineData("29.02.2027")]
+    [InlineData("22.12-2026")]
+    [InlineData("22.12.99")]
+    [InlineData("22 Arabalık 2026")]
+    [InlineData("22 Foo 2026")]
+    [InlineData("12/22/2026")]
+    [InlineData("2026-12-22T22:00:00Z")]
+    [InlineData("2026-12-22T22:00:00+03:00")]
+    [InlineData("0000-01-01")]
+    [InlineData("22.12.2026 ve sonrası")]
+    [InlineData("٢٢.١٢.٢٠٢٦")]
     public void TrDate_rejects_invalid(string text) => Assert.False(TrDate.TryParse(text, out _));
 }
 

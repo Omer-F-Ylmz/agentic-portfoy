@@ -97,14 +97,23 @@ public sealed class LlmRouter : IChatClient
     private readonly TimeSpan _cooldown;
     private readonly TimeProvider _time;
     private readonly Lock _gate = new();
+    private readonly TimeSpan? _patience;
+    private readonly Action<string, Exception>? _failed;
 
-    public LlmRouter(IEnumerable<LlmProvider> providers, TimeSpan? cooldown = null, TimeProvider? time = null)
-        : this(providers.Where(p => p.IsConfigured).Select(p => (p, p.CreateClient())), cooldown, time)
+    public LlmRouter(IEnumerable<LlmProvider> providers, TimeSpan? cooldown = null, TimeProvider? time = null, TimeSpan? patience = null, Action<string, Exception>? failed = null)
+        : this(providers.Where(p => p.IsConfigured).Select(p => (p, p.CreateClient())), cooldown, time, patience, failed)
     {
     }
 
-    public LlmRouter(IEnumerable<(LlmProvider Provider, IChatClient Client)> chain, TimeSpan? cooldown = null, TimeProvider? time = null)
+    /// <param name="chain">Asked in this order.</param>
+    /// <param name="cooldown">How long a provider that failed goes to the end of the line.</param>
+    /// <param name="time">Clock, for tests.</param>
+    /// <param name="patience">How long one provider may think while somebody waits for the answer; after that the next one is asked.</param>
+    /// <param name="failed">Told about every provider that failed, so that the owner can see it in a log.</param>
+    public LlmRouter(IEnumerable<(LlmProvider Provider, IChatClient Client)> chain, TimeSpan? cooldown = null, TimeProvider? time = null, TimeSpan? patience = null, Action<string, Exception>? failed = null)
     {
+        _patience = patience;
+        _failed = failed;
         _chain = chain.ToList();
         if (_chain.Count == 0) throw new InvalidOperationException("Yapılandırılmış LLM sağlayıcısı yok");
         _cooldown = cooldown ?? TimeSpan.FromSeconds(60);
@@ -132,9 +141,12 @@ public sealed class LlmRouter : IChatClient
         UsageDetails? wasted = null;
         foreach (var (provider, client) in Candidates(options))
         {
+            using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using var clock = _patience is { } p ? new CancellationTokenSource(p, _time) : null;
+            using var link = clock?.Token.Register(attempt.Cancel);
             try
             {
-                var response = await client.GetResponseAsync(list, For(provider, options), cancellationToken).ConfigureAwait(false);
+                var response = await client.GetResponseAsync(list, For(provider, options), attempt.Token).ConfigureAwait(false);
                 if (IsEmpty(response, list))
                 {
                     empty = (provider.Name, response);
@@ -146,6 +158,7 @@ public sealed class LlmRouter : IChatClient
             catch (Exception ex) when (IsRetryable(ex, cancellationToken))
             {
                 MarkFailed(provider);
+                _failed?.Invoke(provider.Name, ex);
                 errors.Add(new LlmProviderException(provider.Name, ex));
             }
         }
