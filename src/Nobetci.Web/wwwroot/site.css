@@ -198,6 +198,9 @@ button.plain:hover { border-color: transparent; background: none; text-decoratio
 .gate main { width: min(30rem, 100% - 2rem); margin: clamp(1.5rem, 9vh, 6rem) auto 3rem; background: var(--paper); padding: 2rem clamp(1.2rem, 5vw, 2.4rem); box-shadow: 0 18px 26px -20px rgba(20, 37, 46, .8); border-top: 14px solid var(--wall); }
 .gate .stack { margin: 0; }
 
+@media (max-width: 72rem) {
+  .lobby nav a { min-width: max-content; padding-inline: .45rem; flex: 0 1 5.4rem; }
+}
 @media (max-width: 64rem) {
   .split { grid-template-columns: minmax(0, 1fr); }
   .todo { order: -1; border-left: 0; border-bottom: 12px solid #7a4a26; }

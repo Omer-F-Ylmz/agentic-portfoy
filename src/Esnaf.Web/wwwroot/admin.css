@@ -101,7 +101,7 @@ button.ikinci:hover { background: #f6e4e6; }
 .kapak :focus-visible { outline-color: #ffd98a; }
 .kapak .hata { background: #fff; color: #841229; margin-top: 1rem; }
 
-@media (max-width: 58rem) {
+@media (max-width: 68rem) {
   .defter { grid-template-columns: minmax(0, 1fr); }
   .sol { box-shadow: none; }
   .sag { box-shadow: none; border-left: 0; border-top: 6px double #9fb4bb; }

@@ -37,7 +37,7 @@ function sayfaCevir({ detail }) {
   bolum = yeni;
   if (!eski || eski === yeni || hareketsiz() || $('defter').hidden) return;
   // Under this width the book lies open on a single page.
-  const y = el('span', $('defter').clientWidth < 928 ? 'yaprak tek' : 'yaprak');
+  const y = el('span', $('defter').clientWidth < 1088 ? 'yaprak tek' : 'yaprak');
   y.setAttribute('aria-hidden', 'true');
   $('defter').after(y);
   oyna(y, [{ transform: 'perspective(1600px) rotateY(0)' }, { transform: 'perspective(1600px) rotateY(-100deg)' }], { duration: 460, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'forwards' }).then(() => y.remove());

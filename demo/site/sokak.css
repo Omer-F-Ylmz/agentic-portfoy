@@ -210,13 +210,14 @@ html:not([data-vakit="aksam"], [data-vakit="gece"]) .bina:not(.acik) .pencere { 
 footer { padding: 1.4rem clamp(1.1rem, 3vw, 2.5rem) 2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.6rem; background: #22292b; color: #cfd6d3; border-top: 1px solid #46545a; }
 footer a { color: inherit; padding: .5rem 0; }
 
-@media (min-width: 72rem) {
+@media (min-width: 60rem) {
   .soz { position: absolute; z-index: 1; left: 53.6%; top: 0; right: 0; padding: clamp(1.4rem, 2vw, 2.6rem) 3vw 0 0; pointer-events: none; }
   .dugmeler { pointer-events: auto; position: absolute; right: 2.4vw; top: 1.4vw; margin: 0; flex-direction: column; align-items: flex-end; }
   .soz p.dugmeler { font-size: 1.05rem; }
-  .soz h1 { font-size: 8.4vw; margin-bottom: .16em; }
+  .soz h1 { font-size: 7.4vw; margin-bottom: .16em; }
   .soz p { font-size: clamp(1.02rem, 1.28vw, 1.7rem); line-height: 1.45; max-width: 34em; }
 }
+@media (min-width: 72rem) { .soz h1 { font-size: 8.4vw; } }
 @media (max-width: 52rem) {
   .dukkan { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 0; }
   .kural > div { grid-template-columns: minmax(0, 1fr); }
