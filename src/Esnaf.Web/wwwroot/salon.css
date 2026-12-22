@@ -61,6 +61,13 @@ main { max-width: 88rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.2rem) clamp
   .ayna .esnaf-widget { height: clamp(26rem, calc(100vh - 11rem), 40rem); }
   .duvar { grid-template-columns: minmax(0, 1fr); }
 }
+/* A short window (a tablet on its side, a small phone) must still show the message box. */
+@media (max-height: 42rem) {
+  header { padding-top: .5rem; padding-bottom: .5rem; }
+  h1 svg { height: 2.6rem; }
+  main { padding-top: .8rem; }
+  .ayna .esnaf-widget { height: clamp(17rem, calc(100vh - 10rem), 46rem); }
+}
 /* The bulbs come on when the salon opens and the price board is chalked line by line. */
 .ayna::before { animation: yak 1.1s steps(1) backwards; }
 .ayna::after { animation: yak 1.1s .3s steps(1) backwards; }

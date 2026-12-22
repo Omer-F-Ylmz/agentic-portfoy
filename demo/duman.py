@@ -52,6 +52,11 @@ async def street(page):
 async def salon(page):
     await page.wait_for_selector("#bekle", state="detached", timeout=120_000)
     shop, book = page.frame_locator("#musteri"), page.frame_locator("#defter")
+    size = page.viewport_size
+    for short in ({"width": 1024, "height": 670}, {"width": 375, "height": 667}):
+        await page.set_viewport_size(short)
+        await expect(shop.locator("#esnaf-input")).to_be_in_viewport(ratio=1)
+    await page.set_viewport_size(size)
     for text in ("yarın erkek saç kesimi istiyorum", "16:30", "Deniz Kaya 0532 111 22 33"):
         await shop.locator("#esnaf-input").fill(text)
         await shop.locator("#esnaf-input").press("Enter")
