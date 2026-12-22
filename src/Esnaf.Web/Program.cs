@@ -57,9 +57,13 @@ builder.Services.AddSingleton(sp =>
     if (!path.StartsWith("file:", StringComparison.Ordinal)) Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     return new KnowledgeService(new KnowledgeBase(cs, sp.GetRequiredService<IEmbedder>()));
 });
-builder.Services.AddSingleton<IChatClient>(_ => string.Equals(builder.Configuration["ESNAF_LLM"], "offline", StringComparison.OrdinalIgnoreCase)
+builder.Services.AddSingleton<IChatClient>(sp => string.Equals(builder.Configuration["ESNAF_LLM"], "offline", StringComparison.OrdinalIgnoreCase)
     ? new OfflineChatClient()
-    : Omer.AgentKit.AgentKit.CreateChatClient());
+    : Omer.AgentKit.AgentKit.Create(new Omer.AgentKit.AgentKitOptions
+    {
+        Patience = TimeSpan.FromSeconds(15),
+        ProviderFailed = (name, ex) => sp.GetRequiredService<ILoggerFactory>().CreateLogger("Esnaf.Web").LogWarning("LLM sağlayıcısı {Name} yanıt vermedi: {Error}", name, ex.GetType().Name + (ex is System.ClientModel.ClientResultException c ? " " + c.Status : "")),
+    }).Chat);
 builder.Services.AddSingleton<ConversationStore>();
 builder.Services.AddSingleton<Esnaf.Agent.VerificationGuard>();
 builder.Services.AddSingleton<DailyTokenBudget>();
@@ -148,7 +152,7 @@ app.MapPost("/api/chat", async (ChatRequest req, HttpContext http, ConversationS
         if (conversation.Session.Turn >= opt.Value.MaxTurnsPerConversation)
             return Results.Ok(new ChatResponseDto(id, LimitMessage, conversation.Session.HandedOff));
         var reply = await conversation.Agent.RespondAsync(req.Message.Trim(), ct);
-        return Results.Ok(new ChatResponseDto(id, reply.Text, conversation.Session.HandedOff));
+        return Results.Ok(new ChatResponseDto(id, reply.VisitorText, conversation.Session.HandedOff));
     }
     catch (DailyBudgetException)
     {
@@ -161,7 +165,7 @@ app.MapPost("/api/chat", async (ChatRequest req, HttpContext http, ConversationS
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
         app.Logger.LogWarning(ex, "Sohbet hatası");
-        return Results.Ok(new ChatResponseDto(id, "Şu an yanıt veremiyorum; lütfen biraz sonra tekrar deneyin ya da salonu arayın.", false));
+        return Results.Ok(new ChatResponseDto(id, Esnaf.Agent.EsnafAgent.Busy, conversation.Session.HandedOff));
     }
     finally
     {

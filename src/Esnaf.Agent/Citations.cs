@@ -26,6 +26,22 @@ public static partial class Citations
     public static IReadOnlyList<string> Extract(string text) =>
         Tag().Matches(text).SelectMany(m => m.Groups[1].Value.Split([',', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).ToList();
 
+    /// <summary>
+    /// The model cites chunk ids inside its sentences, which is what the checks need. A customer reads the sentences without
+    /// them and the names of the documents once, at the end.
+    /// </summary>
+    public static string ForVisitor(string text, Func<string, string?> title, IReadOnlyDictionary<string, string>? plainNames = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(title);
+        var names = Extract(text).Select(title).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        var plain = Spaces().Replace(Tag().Replace(text, ""), " ");
+        plain = LooseEnd().Replace(plain, "$1").Trim();
+        foreach (var (name, word) in plainNames ?? new Dictionary<string, string>())
+            if (name.Contains('_', StringComparison.Ordinal)) plain = Regex.Replace(plain, $@"[`*]*\b{name}\b(?:\(\))?[`*]*", word, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        return names.Count == 0 ? plain : $"{plain}\n\nKaynak: {string.Join(", ", names)}";
+    }
+
     private static string Fold(string id)
     {
         var sb = new StringBuilder(id.Length);
@@ -36,6 +52,10 @@ public static partial class Citations
 
     [GeneratedRegex(@"\[kaynak:\s*([^\]]*)\]", RegexOptions.IgnoreCase)]
     private static partial Regex Tag();
+
+    /// <summary>What a tag leaves behind: a blank before a full stop or at the end of a line, and empty lines.</summary>
+    [GeneratedRegex(@"[ \t]+([.,;:!?\n])", RegexOptions.CultureInvariant)]
+    private static partial Regex LooseEnd();
 
     [GeneratedRegex(@"[ \t]{2,}")]
     private static partial Regex Spaces();

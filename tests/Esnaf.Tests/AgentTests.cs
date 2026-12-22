@@ -20,17 +20,50 @@ public sealed class ScriptedChatClient : IChatClient
 
     public ScriptedChatClient Call(string name, Dictionary<string, object?> args) => CallWith(name, _ => args);
 
+    public ScriptedChatClient Call(string name, Dictionary<string, object?> args, string alongside)
+    {
+        _steps.Enqueue(_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, [new TextContent(alongside), new FunctionCallContent(Guid.NewGuid().ToString("N"), name, args)])));
+        return this;
+    }
+
     public ScriptedChatClient Say(string text)
     {
         _steps.Enqueue(_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, text)));
         return this;
     }
 
+    /// <summary>The providers are down, or answer so late that the clock has moved on.</summary>
+    public ScriptedChatClient Fail()
+    {
+        _steps.Enqueue(_ => throw new AggregateException("Bütün LLM sağlayıcıları başarısız"));
+        return this;
+    }
+
+    public ScriptedChatClient Hang(Microsoft.Extensions.Time.Testing.FakeTimeProvider clock, TimeSpan time)
+    {
+        _steps.Enqueue(_ =>
+        {
+            clock.Advance(time);
+            Late = true;
+            return new ChatResponse(new ChatMessage(ChatRole.Assistant, "çok geç kalan yanıt"));
+        });
+        return this;
+    }
+
+    private bool Late { get; set; }
+
     public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         var list = messages.ToList();
         Seen.Add(list);
-        return Task.FromResult(_steps.Count > 0 ? _steps.Dequeue()(list) : new ChatResponse(new ChatMessage(ChatRole.Assistant, "")));
+        if (_steps.Count > 0)
+        {
+            var answer = _steps.Dequeue()(list);
+            if (Late) cancellationToken.ThrowIfCancellationRequested();
+            Late = false;
+            return Task.FromResult(answer);
+        }
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "")));
     }
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -106,13 +139,191 @@ public class AgentScenarioTests
         Assert.Equal(["find_slots", "prepare_booking"], r1.ToolsCalled);
         Assert.Equal(0, await h.AppointmentCount());
 
-        h.Llm.CallWith("confirm", AgentHarness.ConfirmLast).Say("Randevunuz oluşturuldu.");
+        var asked = h.Llm.Seen.Count;
         var r2 = await h.Agent.RespondAsync("Evet, onaylıyorum");
-        Assert.Contains("confirm", r2.ToolsCalled);
-        Assert.Equal("booked", ScriptedChatClient.Prop(ScriptedChatClient.LastResult(h.Llm.Seen[^1], "confirm"), "status"));
+        Assert.Equal(["confirm"], r2.ToolsCalled);
+        Assert.Equal(asked, h.Llm.Seen.Count);
         Assert.Equal(1, await h.AppointmentCount());
         await using var db = h.F.NewDb();
         Assert.NotNull((await db.Customers.SingleAsync()).KvkkConsentAtUtc);
+    }
+
+    private static async Task<AgentHarness> WaitingForYes()
+    {
+        var h = new AgentHarness();
+        h.Llm.Call("prepare_booking", AgentHarness.BookArgs(h.F.Haircut, h.F.Ayse, AgentHarness.Tue10)).Say("Özet: Saç kesimi · Ayşe · 17 Mart 10:00. Onaylıyor musunuz?");
+        await h.Agent.RespondAsync("Yarın 10:00'da saç kesimi istiyorum. Adım Deniz, 0532 111 22 33");
+        return h;
+    }
+
+    private static async Task<string> CodeOf(AgentHarness h)
+    {
+        await using var db = h.F.NewDb();
+        return (await db.Appointments.SingleAsync()).Code;
+    }
+
+    /// <summary>Models forgot to call confirm, asked twice, or were down at the worst moment. A plain yes needs none of them.</summary>
+    [Fact]
+    public async Task A_yes_books_without_a_model_and_the_next_model_knows_it()
+    {
+        await using var h = await WaitingForYes();
+        h.Llm.Fail();
+        var r = await h.Agent.RespondAsync("Evet, her şey doğru, onaylıyorum. Teşekkürler.");
+        Assert.Contains("Randevu kodunuz: " + await CodeOf(h), r.Text, StringComparison.Ordinal);
+        Assert.Contains("Saç kesimi · Ayşe · 17 Mart 2026 Salı 10:00", r.Text, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<AggregateException>(() => h.Agent.RespondAsync("kaç para tutacak"));
+        h.Llm.Say("750 TL.");
+        await h.Agent.RespondAsync("kaç para tutacak");
+        Assert.Equal("booked", ScriptedChatClient.Prop(ScriptedChatClient.LastResult(h.Llm.Seen[^1], "confirm"), "status"));
+        await h.Agent.RespondAsync("evet");
+        Assert.Equal(1, await h.AppointmentCount());
+    }
+
+    [Theory]
+    [InlineData("Randevunuz başarıyla oluşturuldu: Tek renk boya, 24 Aralık 09:00. Randevu kodunuz size iletilecektir.")]
+    [InlineData("Tamamdır, randevunuzu 10:00 için kaydettim!")]
+    [InlineData("Randevunuz iptal edildi.")]
+    [InlineData("Randevunuz 24 Aralık 09:00 için başarıyla oluşturulmuştur.")]
+    [InlineData("Randevunuzu perşembeye taşıdık.")]
+    public async Task A_booking_that_nobody_made_is_never_reported(string lie)
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Say(lie);
+        var r = await h.Agent.RespondAsync("yarın 10 saç kesimi, Deniz 0532 111 22 33, evet onaylıyorum");
+        Assert.StartsWith("Randevunuz henüz oluşturulmadı.", r.Text, StringComparison.Ordinal);
+        Assert.Equal(0, await h.AppointmentCount());
+
+        await using var w = await WaitingForYes();
+        w.Llm.Say(lie);
+        var again = await w.Agent.RespondAsync("hadi yapalım o zaman");
+        Assert.Contains("Onayınıza sunulan işlem", again.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("başarıyla", again.Text, StringComparison.Ordinal);
+        await w.Agent.RespondAsync("evet");
+        Assert.Equal(1, await w.AppointmentCount());
+    }
+
+    [Theory]
+    [InlineData("Randevunuz henüz oluşturulmadı, onayınızı bekliyorum.")]
+    [InlineData("Randevunuz iptal edildi mi emin olmak için kodu yazın.")]
+    [InlineData("Randevu almak için hizmeti seçin.")]
+    [InlineData("O saatte başka randevu alındı, 11:00 olur mu?")]
+    public async Task Other_sentences_about_appointments_stay_as_they_are(string text)
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Say(text);
+        Assert.Equal(text, (await h.Agent.RespondAsync("merhaba")).Text);
+    }
+
+    [Fact]
+    public async Task A_real_appointment_may_be_talked_about()
+    {
+        await using var h = await WaitingForYes();
+        await h.Agent.RespondAsync("evet");
+        h.Llm.Say("Evet, randevunuz oluşturuldu, sizi bekliyoruz.");
+        Assert.Equal("Evet, randevunuz oluşturuldu, sizi bekliyoruz.", (await h.Agent.RespondAsync("oldu mu şimdi")).Text);
+    }
+
+    [Fact]
+    public async Task A_message_promised_to_the_owner_is_really_sent()
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Say("Şikâyetiniz işletme sahibine iletildi, size dönülecek.");
+        await h.Agent.RespondAsync("Boyam berbat oldu");
+        await using var db = h.F.NewDb();
+        Assert.Equal("Boyam berbat oldu", (await db.Handoffs.SingleAsync()).Summary);
+        Assert.True(h.Session.HandedOff);
+    }
+
+    [Fact]
+    public async Task What_is_said_after_a_handoff_reaches_the_owner_too()
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Call("handoff_to_human", new() { ["reason"] = "şikâyet", ["summary"] = "Boya kötü olmuş" }).Say("Şikâyetiniz işletme sahibine iletildi.")
+             .Say("İade talebiniz de işletme sahibine iletilmiştir.")
+             .Call("handoff_to_human", new() { ["reason"] = "ek", ["summary"] = "Müdürle görüşmek istiyor", ["phone"] = "0532 111 22 33" }).Say("İletildi.")
+             .Say("Rica ederim.");
+        foreach (var said in new[] { "Boyam berbat oldu", "Paramı geri istiyorum", "Müdürünüz beni arasın", "teşekkürler" }) await h.Agent.RespondAsync(said);
+        await using var db = h.F.NewDb();
+        var note = await db.Handoffs.SingleAsync();
+        Assert.Equal("Boya kötü olmuş\n+ Paramı geri istiyorum\n+ Müdürle görüşmek istiyor", note.Summary);
+        Assert.Equal("+905321112233", note.Phone);
+    }
+
+    [Fact]
+    public async Task A_note_that_the_owner_has_closed_is_not_written_into()
+    {
+        await using var h = new AgentHarness();
+        await h.Tools.HandoffToHuman("şikâyet", "ilk");
+        await using (var db = h.F.NewDb())
+        {
+            (await db.Handoffs.SingleAsync()).ResolvedAtUtc = h.F.Time.GetUtcNow();
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal("handed_off", (await h.Tools.HandoffToHuman("şikâyet", "ikinci")).Status);
+        for (var i = 0; i < 12; i++) await h.Tools.HandoffToHuman("x", new string((char)('a' + i), 400));
+        await using var check = h.F.NewDb();
+        Assert.Equal(["ilk", "ikinci"], (await check.Handoffs.OrderBy(x => x.Id).ToListAsync()).Select(x => x.Summary.Split('\n')[0]));
+        Assert.InRange((await check.Handoffs.OrderBy(x => x.Id).LastAsync()).Summary.Length, 1000, 2000);
+    }
+
+    [Fact]
+    public async Task Words_before_a_tool_call_and_tool_names_stay_inside()
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Call("list_services", [], "Merhaba! Önce hizmetlerimizi inceleyeyim.").Say("Merhaba! Fiyatları `list_services` ile görebilirsiniz.");
+        Assert.Equal("Merhaba! Fiyatları hizmet listesi ile görebilirsiniz.", (await h.Agent.RespondAsync("fiyatlar")).VisitorText);
+    }
+
+    [Theory]
+    [InlineData("09:00", "09:00")]
+    [InlineData("09:00 09:15 09:30 14:00 14:15 17:00", "09:00–09:30, 14:00–14:15, 17:00 (15 dakikada bir)")]
+    public void Long_lists_of_hours_have_a_short_form(string times, string expected) =>
+        Assert.Equal(expected, EsnafTools.Range([.. times.Split(' ').Select(t => TimeOnly.Parse(t, System.Globalization.CultureInfo.InvariantCulture))]));
+
+    [Fact]
+    public async Task A_weekly_closed_day_is_named()
+    {
+        await using var h = new AgentHarness();
+        var answer = Assert.IsType<ToolMessage>(await h.Tools.FindSlots(h.F.Coloring, "2026-03-29"));
+        Assert.Contains("bu hizmet Pazar günleri verilmiyor", answer.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Old_turns_are_sent_without_their_tool_results()
+    {
+        await using var h = new AgentHarness();
+        for (var i = 0; i < 6; i++)
+        {
+            h.Llm.Call("find_slots", new() { ["serviceId"] = h.F.Haircut, ["fromDate"] = "2026-03-17" }).Say($"yanıt {i}");
+            await h.Agent.RespondAsync($"soru {i}");
+        }
+        var sent = h.Llm.Seen[^1];
+        Assert.Equal(EsnafAgent.FullTurns, sent.Count(m => m.Role == ChatRole.Tool));
+        for (var i = 0; i < 6; i++) Assert.Contains(sent, m => m.Text == $"soru {i}");
+        for (var i = 0; i < 5; i++) Assert.Contains(sent, m => m.Text == $"yanıt {i}");
+    }
+
+    [Fact]
+    public async Task A_summary_that_is_ready_is_shown_when_the_model_stops_and_the_next_yes_counts()
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Call("prepare_booking", AgentHarness.BookArgs(h.F.Haircut, h.F.Ayse, AgentHarness.Tue10)).Fail();
+        var r = await h.Agent.RespondAsync("Yarın 10:00'da saç kesimi istiyorum. Adım Deniz, 0532 111 22 33");
+        Assert.Contains("Onaylıyor musunuz?", r.Text, StringComparison.Ordinal);
+        await h.Agent.RespondAsync("evet");
+        Assert.Equal(1, await h.AppointmentCount());
+    }
+
+    [Fact]
+    public async Task Nobody_waits_longer_than_the_turn_limit()
+    {
+        await using var h = new AgentHarness();
+        h.Llm.Hang(h.F.Time, EsnafAgent.TurnLimit);
+        await Assert.ThrowsAsync<TimeoutException>(() => h.Agent.RespondAsync("merhaba"));
+        h.Llm.Hang(h.F.Time, EsnafAgent.TurnLimit - TimeSpan.FromSeconds(1));
+        Assert.Equal("çok geç kalan yanıt", (await h.Agent.RespondAsync("merhaba")).Text);
+        h.Llm.Fail();
+        await Assert.ThrowsAsync<AggregateException>(() => h.Agent.RespondAsync("merhaba"));
     }
 
     [Fact]
@@ -149,7 +360,7 @@ public class AgentScenarioTests
         h.Llm.Call("prepare_booking", AgentHarness.BookArgs(h.F.Haircut, h.F.Ayse, AgentHarness.Tue10)).Say("Onaylıyor musunuz?");
         await h.Agent.RespondAsync("Yarın 10:00 saç kesimi. Deniz 0532 111 22 33");
         h.F.Time.Advance(TimeSpan.FromMinutes(16));
-        h.Llm.CallWith("confirm", AgentHarness.ConfirmLast).Say("...");
+        h.Llm.Say("...");
         await h.Agent.RespondAsync("evet");
         Assert.Equal("expired", ScriptedChatClient.Prop(ScriptedChatClient.LastResult(h.Llm.Seen[^1], "confirm"), "status"));
         Assert.Equal(0, await h.AppointmentCount());
@@ -185,7 +396,7 @@ public class AgentScenarioTests
         await h.Agent.RespondAsync("Yarın 10:00 saç kesimi. Deniz 0532 111 22 33");
         var other = await h.F.Customer("0533 222 33 44");
         await h.F.Book(other.Id, AgentHarness.Tue10);
-        h.Llm.CallWith("confirm", AgentHarness.ConfirmLast).Say("...");
+        h.Llm.Say("...");
         await h.Agent.RespondAsync("evet");
         Assert.Equal("slottaken", ScriptedChatClient.Prop(ScriptedChatClient.LastResult(h.Llm.Seen[^1], "confirm"), "status"));
         Assert.Equal(1, await h.AppointmentCount());
@@ -284,7 +495,7 @@ public class AgentScenarioTests
     {
         await using var h = new AgentHarness();
         h.Llm.Call("handoff_to_human", new() { ["reason"] = "şikâyet", ["summary"] = "Müşteri boyadan memnun değil", ["name"] = "Deniz", ["phone"] = "0532 111 22 33" })
-             .Call("handoff_to_human", new() { ["reason"] = "tekrar", ["summary"] = "tekrar" })
+             .Call("handoff_to_human", new() { ["reason"] = "tekrar", ["summary"] = "müşteri boyadan memnun değil" })
              .Say("İşletmeye iletildi.");
         await h.Agent.RespondAsync("Boyam berbat oldu, yetkiliyle görüşmek istiyorum");
         await using var db = h.F.NewDb();

@@ -29,7 +29,7 @@ public class SecurityTests
         var c = f.Client();
         string? id = null;
         var replies = new List<string>();
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 8; i++)
         {
             var r = await (await c.PostAsJsonAsync("/api/chat", new { conversationId = id, message = "selam" })).Content.ReadFromJsonAsync<JsonElement>();
             id = r.GetProperty("conversationId").GetString();

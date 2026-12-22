@@ -100,6 +100,17 @@ public class ConsentFlowTests
     [InlineData("evet iptal et")]
     [InlineData("ok, başka gün var mı")]
     [InlineData("evet?")]
+    [InlineData("evet değiştirin")]
+    [InlineData("doğru değil")]
+    [InlineData("evet 11 olsun")]
+    [InlineData("evet yarın olsun")]
+    [InlineData("evet, iki kişi olarak kaydedin")]
+    [InlineData("Tamam o zaman bırakın şimdi, oğluma sorayım")]
+    [InlineData("Fiyat uymazsa vazgeçerim ama tamam, onaylayayım")]
+    [InlineData("Sanırım doktorum bu hafta dinlenmemi söyledi, şimdi onaylamayayım")]
+    [InlineData("Şimdilik kalsın")]
+    [InlineData("peki")]
+    [InlineData("Evet, para gelmeden hiçbir şeyi onaylamam")]
     public void Half_answers_are_not_consent_to_a_booking(string message) => Assert.False(Consent.IsExplicitYes(message));
 
     [Theory]
@@ -107,10 +118,27 @@ public class ConsentFlowTests
     [InlineData("tamam, teşekkürler!")]
     [InlineData("evet lütfen")]
     [InlineData("Evet, randevuyu oluşturun")]
+    [InlineData("Evet, her şey doğru, onaylıyorum. Teşekkürler.")]
+    [InlineData("evet tamam ✅")]
+    [InlineData("tamamdır onay")]
+    [InlineData("evet doğru yazın gitsin")]
+    [InlineData("olsun yaz")]
+    [InlineData("Olur, yaz")]
+    [InlineData("tamam ya")]
+    [InlineData("Onaylıyorum canım")]
+    [InlineData("Peki, o zaman devam edin.")]
+    [InlineData("Evet kesinleştirin lütfen")]
+    [InlineData("Evet kızım, doğru yazmışsınız, teşekkür ederim")]
+    [InlineData("Yes, that is correct, thank you")]
+    [InlineData("Evet, böyle olsun")]
+    [InlineData("EVET ONAYLIYORUM")]
     public void Polite_yes_is_consent(string message) => Assert.True(Consent.IsExplicitYes(message));
 
     [Fact]
     public void Cancel_words_only_confirm_a_cancellation() => Assert.True(Consent.IsExplicitYes("evet iptal edin", PendingKind.Cancel));
+
+    [Fact]
+    public void Change_words_only_confirm_a_change() => Assert.True(Consent.IsExplicitYes("Evet, değiştirin", PendingKind.Reschedule));
 
     private static async Task Prepare(AgentHarness h, DateTimeOffset start, string say, string user)
     {

@@ -21,7 +21,7 @@ public sealed class EsnafWebOptions
     public int ChatPerMinute { get; set; } = 20;
     public int MaxConversations { get; set; } = 1000;
     public TimeSpan ConversationIdle { get; set; } = TimeSpan.FromMinutes(30);
-    public long ConversationTokenBudget { get; set; } = 60_000;
+    public long ConversationTokenBudget { get; set; } = 120_000;
     public int MaxTurnsPerConversation { get; set; } = 40;
 
     /// <summary>New conversations per visitor address and hour. Every per-conversation limit is worthless without it.</summary>

@@ -39,13 +39,28 @@ public sealed class EsnafSession(int businessId, string clientKey = "")
     public int Turn { get; private set; }
     public string LastUserMessage { get; private set; } = "";
     public int FailedVerifications { get; set; }
-    public bool HandedOff { get; set; }
+    public bool HandedOff => HandoffId is not null;
+
+    /// <summary>The note the owner has from this conversation; what the visitor says later is added to it.</summary>
+    public int? HandoffId { get; set; }
+
+    /// <summary>Turn in which something was last passed on.</summary>
+    public int HandoffTurn { get; set; }
 
     /// <summary>At most one action waits for consent, so a "yes" can only mean the summary the visitor just read.</summary>
     public IReadOnlyDictionary<string, PendingAction> Pending => _pending;
 
     /// <summary>Turn whose reply showed the waiting summary; consent counts only in the turn right after it.</summary>
     public int? ShownTurn { get; private set; }
+
+    /// <summary>What was really booked, changed or cancelled in this turn, in words for the visitor.</summary>
+    public string? Applied { get; private set; }
+
+    /// <summary>True once this conversation has made or looked up a real appointment, so that talk about one can be true.</summary>
+    public bool KnowsAppointment { get; set; }
+
+    /// <summary>The action whose summary stood in the last reply; the only one a yes can mean.</summary>
+    public PendingAction? WaitingForYes => ShownTurn == Turn - 1 ? _pending.Values.FirstOrDefault(p => p.Turn < Turn) : null;
 
     /// <summary>The model tried to apply something the visitor has not just seen; the reply must show it again.</summary>
     public bool SummaryRequested { get; set; }
@@ -55,6 +70,7 @@ public sealed class EsnafSession(int businessId, string clientKey = "")
         Turn++;
         LastUserMessage = userMessage;
         SummaryRequested = false;
+        Applied = null;
         if (Consent.IsRefusal(userMessage)) ClearPending();
     }
 
@@ -68,6 +84,8 @@ public sealed class EsnafSession(int businessId, string clientKey = "")
         SummaryRequested = true;
         return p;
     }
+
+    public void SetApplied(string message) => (Applied, KnowsAppointment) = (message, true);
 
     public void ClearPending()
     {
@@ -117,17 +135,43 @@ public sealed class VerificationGuard(TimeProvider time)
     }
 }
 
+/// <summary>Sentences in which a reply says that something was done. Only the code knows whether it was.</summary>
+public static partial class Claims
+{
+    public static bool SaysAppointmentChanged(string reply)
+    {
+        ArgumentNullException.ThrowIfNull(reply);
+        return Changed().IsMatch(reply.ToLower(Consent.Tr));
+    }
+
+    public static bool SaysHandedOff(string reply)
+    {
+        ArgumentNullException.ThrowIfNull(reply);
+        return HandedOff().IsMatch(reply.ToLower(Consent.Tr));
+    }
+
+    [GeneratedRegex(@"\brandevu(?:nuz\w*|yu|\s+kaydınız|\s+başarıyla)\b[^.!?\n]{0,80}?(?:(?:oluşturul|alın|onaylan|kaydedil|kesinleş|iptal edil|değiştiril|güncellen|ayarlan|taşın)(?:[dt][ıiuü]|m[ıiuü]ş(?:t[ıiuü]r)?)|oluşturdu[mk]|aldı[mk]|onayladı[mk]|kaydetti[mk]|iptal etti[mk]|değiştirdi[mk]|güncelledi[mk]|ayarladı[mk]|taşıdı[mk])(?!\p{L}|\s+m[ıiuü]\b)", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Changed();
+
+    [GeneratedRegex(@"(?:işletme|salon|yetkili|sahib|müdür)\p{L}*(?:\s+\p{L}+){0,3}\s+(?:ileti(?:ldi|lmiş(?:tir)?|lecek(?:tir)?|yoru[mz])|iletti[mk]|ileteceğ?i[mz]|aktarı(?:ldı|lmış(?:tır)?|lacak(?:tır)?|yoru[mz])|aktardı[mk]|aktaracağı[mz])(?!\p{L}|\s+m[ıiuü]\b)", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex HandedOff();
+}
+
 public static partial class Consent
 {
     internal static readonly CultureInfo Tr = new("tr-TR");
 
-    /// <summary>The whole message must be a yes. "Tamam ama 15:00 olsun", "olur mu?" and "kabul etmiyorum" are not.</summary>
+    /// <summary>
+    /// The whole message must be a yes: it opens with one and every other word only repeats it, thanks or addresses the reader.
+    /// One word that could change, question or limit the order ("ama", "mı", an hour) and it is no yes.
+    /// </summary>
     public static bool IsExplicitYes(string message, PendingKind kind = PendingKind.Book)
     {
         ArgumentNullException.ThrowIfNull(message);
-        var m = message.Trim().ToLower(Tr);
+        var m = Decoration().Replace(message.Trim().ToLower(Tr), " ").Trim();
         if (m.Length is 0 or > 80 || !Yes().IsMatch(m)) return false;
-        return kind == PendingKind.Cancel || !m.Contains("iptal", StringComparison.Ordinal);
+        return (kind == PendingKind.Cancel || !m.Contains("iptal", StringComparison.Ordinal))
+            && (kind == PendingKind.Reschedule || !(m.Contains("değiştir", StringComparison.Ordinal) || m.Contains("kaydır", StringComparison.Ordinal)));
     }
 
     /// <summary>A clear no drops the waiting action, so a later "yes" to something else cannot apply it.</summary>
@@ -137,7 +181,10 @@ public static partial class Consent
         return No().IsMatch(message.Trim().ToLower(Tr));
     }
 
-    [GeneratedRegex(@"^(?:evet|onaylıyorum|onayla|onaylarım|kabul ediyorum|kabul|tamam|tamamdır|olur|ok|okey)(?:[\s,.!]+(?:evet|onaylıyorum|onayla|onaylarım|kabul ediyorum|kabul|tamam|tamamdır|olur|lütfen|teşekkürler|teşekkür ederim|sağ olun|sağolun|doğru|uygun|bilgiler doğru|randevuyu oluşturun|randevuyu oluştur|oluşturun|oluştur|değiştirin|değiştir|randevuyu iptal edin|randevuyu iptal et|iptal edin|iptal et)){0,4}[\s,.!]*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[\s,.!;✅👍🙏😊🙂☺️️]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Decoration();
+
+    [GeneratedRegex(@"^(?:peki (?:o zaman )?)?(?:evet|onaylıyorum|onaylayın|onayla|onaylarım|onay|kabul ediyorum|kabul|tamamdır|tamam|olur|okey|ok|doğru|aynen|kesinleştirin|olsun yazın|olsun yaz|yes|devam edin)(?: (?:evet|onaylıyorum|onaylayın|onayla|onaylarım|onay|kabul ediyorum|kabul|tamamdır|tamam|olur|aynen|lütfen|teşekkürler|teşekkür ederim|sağ olun|sağolun|eyvallah|kızım|oğlum|evladım|canım|abi|abla|hocam|ya|doğru|uygun|her şey|hepsi|bilgiler|bilgilerim|yazmışsınız|olan|bu|bunu|böyle|öyle|olsun|gitsin|yazın|yaz|kaydedin|kesinleştirin|kesinleştir|devam edin|randevuyu|oluşturun|oluştur|değiştirin|değiştir|kaydırın|kaydır|iptal edin|iptal et|that is correct|correct|please|thank you|thanks)){0,8}$", RegexOptions.CultureInvariant)]
     private static partial Regex Yes();
 
     [GeneratedRegex(@"^(?:hayır|yok|istemiyorum|vazgeçtim|vazgeç|onaylamıyorum|kabul etmiyorum|iptal etme)(?!\p{L})", RegexOptions.CultureInvariant)]

@@ -111,7 +111,7 @@ public class WebTests
         Assert.Matches("^[0-9a-f]{32}$", id);
         var r2 = await (await c.PostAsJsonAsync("/api/chat", new { conversationId = id, message = "pazar açık mısınız" })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(id, r2.GetProperty("conversationId").GetString());
-        Assert.Contains("[kaynak:", r2.GetProperty("reply").GetString());
+        Assert.Equal("Pazar günleri kapalıyız.\n\nKaynak: Çalışma saatleri", r2.GetProperty("reply").GetString());
         Assert.Equal(4, f.Llm.Seen[^1].Count);
     }
 
