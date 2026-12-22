@@ -76,6 +76,27 @@ public class CriticTests
     [InlineData("<a href=\"/urun/1\">HEMEN AL</a>")]
     public void Shop_reviewer_cases_are_not_absent(string body) => Assert.NotEqual(Presence.Absent, F(Html(body), "ecommerce", "Butik").Presence);
 
+    /// <summary>Sixty-four pages written by strangers: each of these was called missing in the first run, and an offer would have said so.</summary>
+    [Theory]
+    [InlineData("contact", "Pastane", "<a href=\"https://api.whatsapp.com/send?phone=905550000303\"><svg></svg></a> Sipariş hattı", Presence.Present)]
+    [InlineData("contact", "Pastane", "<script type=\"application/ld+json\">{\"@type\":\"Bakery\",\"telephone\":\"0212 555 01 42\"}</script>", Presence.Unknown)]
+    [InlineData("menu-catalog", "Pastane", "<h3>Bugünkü tezgah</h3><ul><li>Baklava - kg 1.450 TL</li><li>Kurabiye - kg 520 TL</li><li>Yaş pasta - 780 TL</li></ul>", Presence.Present)]
+    [InlineData("menu-catalog", "Lokanta", "<h3>Bugünün yemekleri</h3><ul><li>Kuru fasulye - 140 ₺<li>Tavuk sote - 160 ₺<li>Sütlaç - 80 ₺</ul>", Presence.Present)]
+    [InlineData("menu-catalog", "Pastane", "<b>FİYAT LİSTEMİZ</b> (fotoğraf)<img src=\"img/x.jpg\">", Presence.Unknown)]
+    [InlineData("menu-catalog", "Pastane", "<img src=\"img/fiyat-listesi-IMG_2231.jpg\">", Presence.Unknown)]
+    [InlineData("menu-catalog", "Pastane", "<p>50 TL üzeri ücretsiz teslimat, 20 TL kurye</p>", Presence.Absent)]
+    [InlineData("ecommerce", "Takı Mağazası", "<div itemscope itemtype=\"https://schema.org/Product\"><div itemprop=\"offers\" itemscope itemtype=\"https://schema.org/Offer\">280 TL</div></div>", Presence.Present)]
+    [InlineData("ecommerce", "Takı Mağazası", "<p>Tüm ürünler Etsy mağazamızda</p>", Presence.Unknown)]
+    [InlineData("booking", "Butik Otel", "<form action=\"/buchen.php\"><input type=\"date\" name=\"an\"><input type=\"date\" name=\"ab\"><button>Jetzt buchen</button></form>", Presence.Present)]
+    [InlineData("booking", "Butik Otel", "<a href=\"/x\">Jetzt buchen</a>", Presence.Present)]
+    [InlineData("booking", "Erkek Berberi", "<iframe src=\"https://randevu.kemalusta.example/widget\"></iframe>", Presence.Present)]
+    [InlineData("booking", "Erkek Berberi", "<a href=\"/randevu\"><svg></svg></a>", Presence.Unknown)]
+    [InlineData("social", "Butik Giyim", "<p>insta: butik.nehir</p>", Presence.Unknown)]
+    [InlineData("social", "Butik Giyim", "<p>Bizi takip edin: @nehirbutik</p>", Presence.Unknown)]
+    [InlineData("social", "Butik Giyim", "<p>bilgi@nehirbutik.example</p>", Presence.Absent)]
+    public void Things_people_write_in_their_own_way_are_not_called_missing(string id, string sector, string body, Presence expected) =>
+        Assert.Equal(expected, F(Html(body), id, sector).Presence);
+
     [Fact]
     public void Duplicate_viewport_with_width_counts() =>
         Assert.Equal(Presence.Present, F(Html("", "<meta name=\"viewport\" content=\"initial-scale=1\">").Replace("<meta name=\"viewport\" content=\"width=device-width\">", "<meta name=\"viewport\" content=\"initial-scale=1\"><meta name=\"viewport\" content=\"width=device-width\">"), "mobile").Presence);
@@ -91,6 +112,13 @@ public class CriticTests
     [InlineData("{\"@type\":\"Corporation\",\"name\":\"x\"}")]
     public void Nested_and_extra_schema_types_count(string json) =>
         Assert.Equal(Presence.Present, F(Html($"<script type=\"application/ld+json\">{json}</script>"), "local-schema").Presence);
+
+    [Theory]
+    [InlineData("{\"@type\":\"Bakery\",\"name\":\"x\",}")]
+    [InlineData("{\"@type\":\"Bakery\" \"name\":\"x\"}")]
+    [InlineData("/* işletme */ {\"@type\":\"Bakery\"}")]
+    public void Structured_data_a_search_engine_cannot_read_is_neither_there_nor_missing(string json) =>
+        Assert.Equal(Presence.Unknown, F(Html($"<script type=\"application/ld+json\">{json}</script>"), "local-schema").Presence);
 
     [Fact]
     public void Microdata_type_with_trailing_slash_counts() =>

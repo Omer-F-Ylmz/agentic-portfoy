@@ -122,6 +122,39 @@ public class AuditBenchTests
         Assert.Contains(cells, c => jsOnly.Contains(c.Site) && c.Actual == "Absent" && c.Detector == "whatsapp");
     }
 
+    /// <summary>
+    /// Pages that sixty-four invented business owners wrote for their own trade, with their own list of what a visitor finds there.
+    /// Nobody who knows the detectors wrote a line of them. The first run called ten things missing that were on the page.
+    /// </summary>
+    [Fact]
+    public void Nothing_that_an_owner_put_on_the_page_is_called_missing()
+    {
+        var names = new Dictionary<string, string>
+        {
+            ["whatsapp"] = "whatsapp", ["social"] = "social", ["contact"] = "contact", ["booking"] = "booking", ["analytics"] = "analytics", ["schema"] = "local-schema",
+            ["menu"] = "menu-catalog", ["shop"] = "ecommerce", ["mobile"] = "mobile", ["maintenance"] = "maintenance",
+        };
+        var bad = new List<string>();
+        var (said, right) = (0, 0);
+        foreach (var line in File.ReadLines(Path.Combine(Fixtures.RepoRoot, "bench", "avci-crowd.jsonl")))
+        {
+            var owner = JsonDocument.Parse(line).RootElement;
+            var id = owner.GetProperty("id").GetString()!;
+            var url = new Uri($"https://{id}.ornek.test/");
+            var report = new Auditor().Audit(new Business(id, "Örnek " + id, owner.GetProperty("sector").GetString()!, Website: url.ToString()), [Fixtures.Page(url, owner.GetProperty("html").GetString()!)], Fixtures.Year);
+            foreach (var (key, detector) in names)
+            {
+                if (report.Get(detector)?.Presence != Presence.Absent || !owner.GetProperty("has").TryGetProperty(key, out var has) || has.ValueKind == JsonValueKind.Null) continue;
+                said++;
+                if (has.ValueKind == JsonValueKind.False) right++;
+                // k31 describes a product, not the business; its owner calls the label debatable as well.
+                else if ((id, detector) != ("k31", "local-schema")) bad.Add($"{id} {detector}: {owner.GetProperty("why").GetString()}");
+            }
+        }
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
+        Assert.True(right >= 120, $"yalnız {right}/{said} eksik bulundu");
+    }
+
     [Fact]
     public void Every_present_or_absent_finding_carries_evidence()
     {

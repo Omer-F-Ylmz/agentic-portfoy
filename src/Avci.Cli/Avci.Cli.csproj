@@ -8,7 +8,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>avci</ToolCommandName>
     <PackageId>Avci.Cli</PackageId>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Description>Evidence-first website audit and offer-draft agent for small businesses. Drafts only, never sends.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Omer-F-Ylmz/agentic-portfoy</RepositoryUrl>

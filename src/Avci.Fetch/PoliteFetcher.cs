@@ -114,7 +114,7 @@ public sealed class PoliteFetcher : IDisposable
                 }
                 await WaitTurnAsync(current, timeout.Token).ConfigureAwait(false);
                 using var request = new HttpRequestMessage(HttpMethod.Get, current);
-                using var response = await SendAsync(request, timeout.Token).ConfigureAwait(false);
+                using var response = await SendAsync(request, current, timeout.Token).ConfigureAwait(false);
                 var status = (int)response.StatusCode;
                 if (status is >= 300 and < 400 && response.Headers.Location is { } location)
                 {
@@ -170,7 +170,7 @@ public sealed class PoliteFetcher : IDisposable
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            using var response = await SendAsync(request, timeout.Token).ConfigureAwait(false);
+            using var response = await SendAsync(request, null, timeout.Token).ConfigureAwait(false);
             var status = (int)response.StatusCode;
             var headers = response.Headers.Concat(response.Content.Headers)
                 .GroupBy(h => h.Key.ToLowerInvariant(), StringComparer.Ordinal)
@@ -210,10 +210,18 @@ public sealed class PoliteFetcher : IDisposable
             : Task.FromResult(new FetchResult(new Uri("about:blank"), null, FetchFailure.InvalidUrl, url));
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, Uri? turn, CancellationToken ct)
     {
         Interlocked.Increment(ref _requests);
-        return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        try
+        {
+            return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Connecting takes time too: counted from the start of the call, a slow site would be asked again sooner than promised.
+            if (turn is not null) _gates.GetOrAdd(HostKey(turn), _ => new HostGate()).Touch();
+        }
     }
 
     private FetchFailure? CheckUrl(Uri url)
@@ -360,7 +368,7 @@ public sealed class PoliteFetcher : IDisposable
         {
             await WaitTurnAsync(robotsUrl, ct).ConfigureAwait(false);
             using var request = new HttpRequestMessage(HttpMethod.Get, robotsUrl);
-            using var response = await SendAsync(request, ct).ConfigureAwait(false);
+            using var response = await SendAsync(request, robotsUrl, ct).ConfigureAwait(false);
             var status = (int)response.StatusCode;
             if (status is >= 400 and < 500) return RobotsTxt.AllowAll;
             if (status >= 500) return RobotsTxt.DisallowAll;
@@ -389,9 +397,8 @@ public sealed class PoliteFetcher : IDisposable
         try
         {
             var delay = gate.Delay ?? _o.PerHostDelay;
-            var wait = gate.Last + delay - DateTime.UtcNow;
-            if (gate.Last != default && wait > TimeSpan.Zero) await Task.Delay(wait, ct).ConfigureAwait(false);
-            gate.Last = DateTime.UtcNow;
+            while (gate.Left(delay) is { Ticks: > 0 } wait) await Task.Delay(wait, ct).ConfigureAwait(false);
+            gate.Touch();
         }
         finally
         {
@@ -408,7 +415,13 @@ public sealed class PoliteFetcher : IDisposable
     private sealed class HostGate
     {
         public SemaphoreSlim Lock { get; } = new(1, 1);
-        public DateTime Last { get; set; }
         public TimeSpan? Delay { get; set; }
+
+        private long _last;
+
+        public void Touch() => Interlocked.Exchange(ref _last, System.Diagnostics.Stopwatch.GetTimestamp());
+
+        /// <summary>A clock that someone sets back cannot make this wait longer.</summary>
+        public TimeSpan Left(TimeSpan delay) => Interlocked.Read(ref _last) is var last and not 0 ? delay - System.Diagnostics.Stopwatch.GetElapsedTime(last) : TimeSpan.Zero;
     }
 }

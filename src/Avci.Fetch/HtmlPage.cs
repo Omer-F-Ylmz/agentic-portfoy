@@ -34,7 +34,9 @@ public sealed class HtmlPage
             .Where(t => t.Length > 0)
             .Select(t => t.Length > 100_000 ? t[..100_000] : t)
             .Take(200)];
-        JsonLd = [.. ParseJsonLd(document)];
+        var data = ParseJsonLd(document).ToList();
+        JsonLd = [.. data.Where(d => d.Root is not null).Select(d => d.Root!.Value)];
+        BrokenJsonLd = data.Count(d => !d.Valid);
         VisibleText = TextOf(document.Body);
     }
 
@@ -113,7 +115,11 @@ public sealed class HtmlPage
 
     public IReadOnlyList<string> InlineScripts { get; }
 
+    /// <summary>Read leniently: a trailing comma does not hide what the owner wanted to say.</summary>
     public IReadOnlyList<JsonElement> JsonLd { get; }
+
+    /// <summary>Blocks that are not valid JSON. A search engine does not read them, but the site is not without structured data either.</summary>
+    public int BrokenJsonLd { get; }
 
     public string VisibleText { get; }
 
@@ -169,21 +175,26 @@ public sealed class HtmlPage
         return html.Length > max ? html[..max] + "…" : html;
     }
 
-    private static IEnumerable<JsonElement> ParseJsonLd(IHtmlDocument doc)
+    private static IEnumerable<(JsonElement? Root, bool Valid)> ParseJsonLd(IHtmlDocument doc)
     {
         foreach (var s in doc.QuerySelectorAll("script[type='application/ld+json']").Take(50))
         {
-            JsonElement root;
-            try
-            {
-                using var d = JsonDocument.Parse(s.TextContent, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = 32 });
-                root = d.RootElement.Clone();
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-            yield return root;
+            if (string.IsNullOrWhiteSpace(s.TextContent)) continue;
+            var strict = TryParse(s.TextContent, new JsonDocumentOptions { MaxDepth = 32 });
+            yield return (strict ?? TryParse(s.TextContent, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = 32 }), strict is not null);
+        }
+    }
+
+    private static JsonElement? TryParse(string text, JsonDocumentOptions options)
+    {
+        try
+        {
+            using var d = JsonDocument.Parse(text, options);
+            return d.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

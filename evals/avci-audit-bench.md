@@ -6,6 +6,6 @@
 
 | Mod | Gerçeğe göre yanlış yokluk | Doğruluk (kendi beklentisine göre) | Yokluk recall (gerçeğe göre) | Süre |
 |---|---|---|---|---|
-| Statik Auditor (ham katman, teklife gitmez) | **12** | 100.0 % (672/672) | 99.5 % (200/201) | 601 ms |
-| Teklif hattı, tarayıcı yok | **0** | 100.0 % (672/672) | 43.3 % (87/201) | 82 ms |
-| Teklif hattı, Chromium ile çizilmiş | **0** | 100.0 % (672/672) | 100.0 % (201/201) | 25608 ms |
+| Statik Auditor (ham katman, teklife gitmez) | **12** | 100.0 % (672/672) | 99.5 % (199/200) | 601 ms |
+| Teklif hattı, tarayıcı yok | **0** | 100.0 % (672/672) | 43.0 % (86/200) | 82 ms |
+| Teklif hattı, Chromium ile çizilmiş | **0** | 100.0 % (672/672) | 100.0 % (200/200) | 26311 ms |

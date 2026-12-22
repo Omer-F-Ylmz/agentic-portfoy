@@ -17,8 +17,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+Console.OutputEncoding = Encoding.UTF8;
 var repo = FindRoot();
-var root = Path.Combine(repo, "bench", "avci-sites");
+// --sites <folder> reads other sites in the same format, for example those of the crowd test; nothing is written then.
+var other = Array.IndexOf(args, "--sites") is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;
+var root = other ?? Path.Combine(repo, "bench", "avci-sites");
 var truth = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "truth.json"))).RootElement;
 var year = truth.GetProperty("year").GetInt32();
 var sites = truth.GetProperty("sites").EnumerateArray().ToList();
@@ -132,7 +135,7 @@ foreach (var m in modes)
     foreach (var w in wrong) sb.AppendLine(CultureInfo.InvariantCulture, $"- {w.Site} `{w.Detector}`: beklenen {w.Expected}, çıkan {w.Actual} ({w.Note})");
 }
 Console.WriteLine(sb.ToString());
-if (withRender) File.WriteAllText(Path.Combine(repo, "evals", "avci-audit-bench.md"), sb.ToString());
+if (withRender && other is null) File.WriteAllText(Path.Combine(repo, "evals", "avci-audit-bench.md"), sb.ToString());
 return exit;
 
 void Collect(List<Cell> into, JsonElement site, string key, AuditReport report)
@@ -159,7 +162,7 @@ static HtmlPage Page(Uri url, string html, int status, bool truncated) =>
     HtmlPage.Parse(new PageSnapshot(url, url, status, "text/html", new Dictionary<string, string>(), html, [], TimeSpan.FromMilliseconds(120), Encoding.UTF8.GetByteCount(html), truncated));
 
 static Task<IPAddress[]> OfflineResolve(string host, CancellationToken ct) =>
-    System.Text.RegularExpressions.Regex.IsMatch(host, @"^s\d\d\.ornek\.test$")
+    System.Text.RegularExpressions.Regex.IsMatch(host, @"^s\d{2,3}\.ornek\.test$")
         ? Task.FromResult(new[] { IPAddress.Loopback })
         : throw new SocketException((int)SocketError.HostNotFound);
 

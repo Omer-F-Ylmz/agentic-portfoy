@@ -298,7 +298,8 @@ def raw_truth(s):
     t["https"] = "Present" if s.get("https", True) else "Absent"
     t["mobile"] = "Present" if s.get("viewport", True) else "Absent"
     t["seo-basics"] = "Present" if (s.get("desc", True) and not maint and s.get("title", "x")) else "Absent"
-    t["local-schema"] = "Present" if s.get("schema") in ("jsonld", "graph", "micro") else "Absent"
+    # A block that is not valid JSON helps nobody, but "you have no structured data" would be answered with "yes we do".
+    t["local-schema"] = {"jsonld": "Present", "graph": "Present", "micro": "Present", "broken": "Unknown"}.get(s.get("schema"), "Absent")
     t["analytics"] = "Present" if s.get("analytics") else "Absent"
     b = s.get("booking")
     t["booking"] = {"text": "Unknown", "js-widget": "Unknown"}.get(b, "Present" if b else "Absent")

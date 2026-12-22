@@ -180,7 +180,7 @@ internal sealed class LocalSchemaDetector : DetectorBase
     {
         foreach (var page in input.Pages)
         {
-            foreach (var node in JsonLdNodes(page))
+            foreach (var node in page.BrokenJsonLd == 0 ? JsonLdNodes(page) : [])
                 foreach (var t in Types(node))
                     if (IsLocal(t))
                         return Present(new Evidence(EvidenceKind.Selector, page.Snapshot.FinalUrl.ToString(), "JSON-LD @type " + t));
@@ -188,6 +188,7 @@ internal sealed class LocalSchemaDetector : DetectorBase
             if (micro is not null)
                 return Present(new Evidence(EvidenceKind.Selector, page.Snapshot.FinalUrl.ToString(), "microdata itemtype " + micro.GetAttribute("itemtype")));
         }
+        if (input.Pages.Any(p => p.BrokenJsonLd > 0)) return Unknown("yapısal veri bloğu var ama JSON yazımı bozuk, arama motorları okuyamaz");
         return Absent(input.Home, "LocalBusiness yapısal verisi (JSON-LD/microdata) yok");
     }
 }
@@ -261,9 +262,13 @@ internal sealed class BookingDetector : DetectorBase
     ];
 
     private static readonly Regex Booking = Rx(@"online randevu|randevu (?:al|olustur|talep|formu|sistemi)|randevu ?al\b|rezervasyon (?:yap|olustur|formu|talep)|hemen (?:randevu|rezervasyon)|" +
-                                                @"book (?:now|online|an appointment)|reserve (?:a table|now)|masa ayir|musaitlik (?:sorgula|kontrol)|oda (?:ayir|rezervasyon)|online rezervasyon");
+                                                @"book (?:now|online|an appointment|your)|reserve (?:a table|now)|masa ayir|musaitlik (?:sorgula|kontrol)|oda (?:ayir|rezervasyon)|online rezervasyon|" +
+                                                @"(?:jetzt|online|zimmer|tisch) (?:buchen|reservieren)|termin (?:buchen|vereinbaren)|verfugbarkeit prufen|забронировать");
     private static readonly Regex Order = Rx(@"online siparis|siparis ver|hemen siparis|order (?:now|online)|paket servis siparis");
-    private static readonly Regex Mention = Rx(@"randevu|rezervasyon|appointment|booking|reservation|siparis|masa ayir");
+    private static readonly Regex Mention = Rx(@"randevu|rezervasyon|appointment|booking|reserv|siparis|masa ayir|\bbuch(?:en|ung)|\btermin|бронир");
+
+    /// <summary>A tool of the business's own shows only in the address of what is embedded.</summary>
+    private static readonly Regex Address = Rx(@"randevu|rezervasyon|appointment|booking|reserv|buchen|buchung|siparis");
 
     public override Finding Detect(AuditInput input)
     {
@@ -274,6 +279,8 @@ internal sealed class BookingDetector : DetectorBase
             foreach (var form in page.Document.QuerySelectorAll("form").Take(50))
             {
                 var text = Fold(Label(form, 20_000, 20_000) + " " + string.Join(' ', form.QuerySelectorAll("input,button,select,textarea,label").Take(500).Select(e => (e.GetAttribute("name") ?? "") + " " + (e.GetAttribute("placeholder") ?? "") + " " + Label(e))));
+                if (input.Sector == SectorKind.Lodging && form.QuerySelector("input[type=date], input[type=datetime-local]") is not null)
+                    return Present(Element(page, form, "tarih seçilen rezervasyon formu"));
                 if (Mention.IsMatch(text) && form.QuerySelector("input[type=date], input[type=datetime-local], input[type=time], select, input[name*=tarih i], input[name*=date i], input[name*=saat i]") is not null)
                     return Present(Element(page, form, "randevu/rezervasyon formu"));
             }
@@ -282,6 +289,10 @@ internal sealed class BookingDetector : DetectorBase
             return Present(Element(c.Page, c.El, "çağrı düğmesi"));
         foreach (var page in input.Pages)
         {
+            if (page.Embeds.FirstOrDefault(e => Address.IsMatch(e.Url.Host + e.Url.AbsolutePath)) is { } embedded)
+                return Present(LinkEvidence(page, embedded, "sayfaya gömülü araç"));
+            if (page.Links.FirstOrDefault(l => l.Url.Scheme is "http" or "https" && Address.IsMatch(l.Url.AbsolutePath)) is { } named)
+                return Unknown("adresinde randevu/rezervasyon/sipariş geçen bir bağlantı var: " + Trim(named.Url.ToString(), 160));
             var folded = Fold(page.VisibleText + " " + string.Join(' ', page.Document.QuerySelectorAll("img[alt], [aria-label], [title]").Take(MaxElements).Select(e => Label(e, 300, 200))));
             if (Mention.Match(folded) is { Success: true } m)
                 return Unknown("sayfada randevu/rezervasyon/sipariş geçiyor ama online araç bulunamadı: " + Trim(folded.Substring(Math.Max(0, m.Index - 30), Math.Min(80, folded.Length - Math.Max(0, m.Index - 30)))));
@@ -335,6 +346,10 @@ internal sealed partial class ContactDetector : DetectorBase
             if (form is not null) return Present(new Evidence(EvidenceKind.Selector, url, "iletişim formu: " + Trim(HtmlPage.Squash(form.OuterHtml), 120)));
         }
         if (FindInCode(input, Forms) is { } hit) return Present(hit.Ev);
+        if (FindLink(input.Pages, l => HostIs(l.Url, "wa.me", "api.whatsapp.com", "wa.link") || l.Url.Scheme == "whatsapp") is { } chat)
+            return Present(LinkEvidence(chat.Page, chat.Link, "WhatsApp ile ulaşılıyor"));
+        if (input.Pages.Any(p => JsonLdNodes(p).Any(n => n.TryGetProperty("telephone", out _) || n.TryGetProperty("email", out _))))
+            return Unknown("telefon ya da e-posta yapısal veride var, sayfada görünmüyor");
         return Absent(input.Home, "e-posta, telefon, iletişim formu yok");
     }
 }
@@ -379,6 +394,9 @@ internal sealed class SocialDetector : DetectorBase
 
     private static readonly string[] Hosts = ["instagram.com", "facebook.com", "fb.com", "fb.me", "tiktok.com", "linkedin.com", "youtube.com", "youtu.be", "x.com", "twitter.com", "pinterest.com", "threads.net"];
 
+    /// <summary>"insta: butik.nehir", "ig: ..." and "@butiknehir", but not the second half of an e-mail address.</summary>
+    private static readonly Regex Handle = Rx(@"\binsta(?:miz|da)?\b|\b(?:ig|fb|face|tt)\s*[:/]\s*@?[a-z0-9_.]{3,}|(?<![\w.@+-])@[a-z][a-z0-9_.]{2,29}\b(?!\s*@)|sosyal medya");
+
     private static readonly Signature[] Widgets = [new("Instagram/Facebook eklentisi", Rx(@"snapwidget\.com|lightwidget\.com|elfsight[^""']{0,200}instagram|instagram-feed|sbi_|facebook\.com/plugins/(?:page|likebox)"))];
 
     public override Finding Detect(AuditInput input)
@@ -394,6 +412,8 @@ internal sealed class SocialDetector : DetectorBase
             if (!linked && input.Pages.Any(p => Fold(p.VisibleText).Contains(name, StringComparison.Ordinal)))
                 return Unknown($"{name} metinde geçiyor ama hesap bağlantısı bulunamadı");
         }
+        if (input.Pages.Select(p => Handle.Match(Fold(p.VisibleText))).FirstOrDefault(m => m.Success) is { } handle)
+            return Unknown("hesap adı metinde geçiyor ama bağlantısı yok: " + Trim(handle.Value, 60));
         return Absent(input.Home, "sosyal medya hesabı bağlantısı yok");
     }
 }
@@ -408,7 +428,12 @@ internal sealed class MenuDetector : DetectorBase
 
     public override bool AppliesTo(SectorKind sector) => Sectors.NeedsMenu(sector);
 
-    private static readonly Regex Word = Rx(@"\bmenu(?:muz|ler|yu|su)?\b|\bqr ?menu|fiyat listesi|\bfiyatlar|urunler|cesitler|lezzetler|katalog|yemek listesi|yemeklerimiz|mutfagimiz|kahvalti|pastalarimiz|tatlilarimiz|icecekler|carte|\bmenu\b");
+    private static readonly Regex Word = Rx(@"\bmenu(?:muz|ler|yu|su)?\b|\bqr ?menu|fiyat liste\w*|\bfiyatlar|gunun yeme\w*|bugunun yemek\w*|urunler|cesitler|lezzetler|katalog|yemek listesi|yemeklerimiz|mutfagimiz|kahvalti|pastalarimiz|tatlilarimiz|icecekler|carte|\bmenu\b");
+    private static readonly Regex Price = Rx(@"\d[\d.,]*\s*(?:tl|try|₺|lira)\b|₺\s*\d");
+
+    /// <summary>Fewer than this many prices can be a delivery fee or an offer; from here on they are a list.</summary>
+    private const int PricesOfAList = 3;
+
     private static readonly Signature[] Providers = [new("QR menü", Rx(@"qrmenu|menulux|fincanmenu|qr-?menu|menu\.app|finedinemenu|menuvox|qrmenum|e-?menu"))];
 
     public override Finding Detect(AuditInput input)
@@ -423,6 +448,17 @@ internal sealed class MenuDetector : DetectorBase
                 return Present(Element(page, heading, "menü bölümü"));
             if (JsonLdNodes(page).Any(n => n.TryGetProperty("hasMenu", out _) || Types(n).Contains("Menu")))
                 return Present(new Evidence(EvidenceKind.Selector, page.Snapshot.FinalUrl.ToString(), "JSON-LD hasMenu/Menu"));
+            var text = Fold(page.VisibleText);
+            if (Price.Matches(text) is { Count: >= PricesOfAList } prices)
+                return Present(new Evidence(EvidenceKind.Text, page.Snapshot.FinalUrl.ToString(), $"fiyatlı liste ({prices.Count} fiyat): " + Excerpt(page.VisibleText, prices[0].Index, prices[0].Length)));
+        }
+        foreach (var page in input.Pages)
+        {
+            // The label of a dead link is not a mention: that is the menu that was never made.
+            var dead = page.Document.QuerySelectorAll("a[href='#'], a[href='']").Take(MaxElements).Sum(a => Word.Count(Fold(Label(a))));
+            if (Word.Matches(Fold(page.VisibleText)) is { } words && words.Count > dead && words[0] is { } word) return Unknown("menü ya da fiyat listesi metinde geçiyor ama kendisi okunamadı: " + Trim(word.Value, 60));
+            if (page.Document.QuerySelectorAll("img").Take(MaxElements).FirstOrDefault(i => Word.IsMatch(Fold((i.GetAttribute("src") ?? "").Replace('-', ' ').Replace('_', ' ') + " " + (i.GetAttribute("alt") ?? "")))) is { } photo)
+                return Unknown("menü fotoğraf olarak konmuş olabilir: " + Trim(HtmlPage.Squash(photo.OuterHtml), 120));
         }
         return Absent(input.Home, "menü sayfası, QR menü ya da menü bölümü yok");
     }
@@ -448,6 +484,8 @@ internal sealed class EcommerceDetector : DetectorBase
         new("Sepet adresi", Rx(@"action=[^\n]{0,300}/(?:sepet|cart|basket)(?:/|\b)")),
     ];
 
+    private static readonly Regex Marketplace = Rx(@"\b(?:etsy|trendyol|hepsiburada|n11|shopier|ciceksepeti|pttavm|dolap\.com|amazon\.com)\b");
+
     private static readonly Regex Cart = Rx(@"sepete ekle|sepetim|\bsepet\b|add to cart|\bcart\b|satin al\b|hemen al\b|alisverise basla|odemeye gec|odeme yap|checkout|siparisi tamamla");
 
     public override Finding Detect(AuditInput input)
@@ -458,6 +496,13 @@ internal sealed class EcommerceDetector : DetectorBase
         foreach (var page in input.Pages)
             if (JsonLdNodes(page).Any(n => Types(n).Contains("Product") && n.TryGetProperty("offers", out _)))
                 return Present(new Evidence(EvidenceKind.Selector, page.Snapshot.FinalUrl.ToString(), "JSON-LD Product + offers"));
+        foreach (var page in input.Pages)
+        {
+            if (page.Document.QuerySelector("[itemtype$='/Product'] [itemprop=offers], [itemtype$='/Product'][itemprop=offers]") is { } offer)
+                return Present(Element(page, offer, "microdata Product + offers"));
+            if (Marketplace.Match(Fold(page.VisibleText + " " + string.Join(' ', page.Links.Select(l => l.Url.Host + l.Url.AbsolutePath)))) is { Success: true } m)
+                return Unknown("pazaryeri mağazasından söz ediliyor: " + m.Value);
+        }
         return Absent(input.Home, "sepet, ödeme ya da e-ticaret altyapısı yok");
     }
 }
