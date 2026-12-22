@@ -99,7 +99,7 @@ Gerçek banka bağlantısı (ekstre CSV olarak yüklenir), icra takibi, muhasebe
 - **F3:** ayıklama, sabah nöbeti ve rapor ajanları; model kapalıyken hepsi kurallarla çalışır.
 - **F4:** sakin formu, takip sayfası, on sayfalık panel, arka plan işleri, deneme kurulumu.
 - **F5:** bağımsız güvenlik incelemesi (20 bulgu, hepsi düzeltildi: `docs/security-review-p5.md`), CI, konteyner.
-- **Testler:** 351, anahtarsız.
+- **Testler:** 369, anahtarsız.
 
 ### %100 hedefi neden tutmadı
 Kuralları ben yazdım ve ilk ölçüm mesajlarında eksikleri kapatarak %100'e çıkardım. Ama bu, sınavın sorularını çalışmaktı. Kuralları hiç görmemiş bir oturuma ikinci bir küme yazdırınca aynı kurallar acil mesajların yalnız **%58,6**'sını yakaladı: insanlar tehlikenin adını söylemiyor ("merdiven boşluğu bembeyaz, inemiyoruz").

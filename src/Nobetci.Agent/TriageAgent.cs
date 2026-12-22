@@ -223,7 +223,8 @@ public sealed partial class TriageAgent(IChatClient? chat, NobetciStore store, O
         string reply;
         try
         {
-            reply = (await chat!.GetResponseAsync(messages, new ChatOptions { Temperature = 0f, MaxOutputTokens = 600 }, ct).ConfigureAwait(false)).Text;
+            // The answer is forty tokens long; the rest is for models that think first and would otherwise return nothing.
+            reply = (await chat!.GetResponseAsync(messages, new ChatOptions { Temperature = 0f, MaxOutputTokens = 2000 }, ct).ConfigureAwait(false)).Text;
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

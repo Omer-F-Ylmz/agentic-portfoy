@@ -208,5 +208,35 @@
   "file": "src/Shared/ReverseProxy.cs",
   "old": "context.Request.Scheme = \"https\";",
   "new": ";"
+ },
+ {
+  "name": "raporda kayıtsız iddia kabul edilir",
+  "file": "src/Nobetci.Agent/ReportWriter.cs",
+  "old": "if (ClaimRx().Match(folded) is { Success: true } c1)",
+  "new": "if (ClaimRx().Match(folded) is { Success: true, Length: > 999 } c1)"
+ },
+ {
+  "name": "raporda sayısız cümle kabul edilir",
+  "file": "src/Nobetci.Agent/ReportWriter.cs",
+  "old": "s.Any(char.IsLetter) && !KeyRx()",
+  "new": "s.Length > 9999 && !KeyRx()"
+ },
+ {
+  "name": "okuyup duran model uyarılmaz",
+  "file": "src/Nobetci.Agent/OperationsAgent.cs",
+  "old": "called.Count == 0 || (work &&",
+  "new": "called.Count == 0 || (work && called.Count > 99 &&"
+ },
+ {
+  "name": "yeni hatırlatılan daire yeniden gösterilir",
+  "file": "src/Nobetci.Agent/OperationsAgent.cs",
+  "old": " && !reminded.Contains($\"reminder:{b.UnitId}\")",
+  "new": ""
+ },
+ {
+  "name": "onay bekleyen iş yapılacak iş sayılır",
+  "file": "src/Nobetci.Agent/OperationsAgent.cs",
+  "old": "s.OverdueUnits.Any(u => !waiting.Contains($\"reminder:{u.UnitId}\"))",
+  "new": "s.OverdueUnits.Count > 0"
  }
 ]

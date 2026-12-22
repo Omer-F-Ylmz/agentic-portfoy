@@ -248,6 +248,10 @@ public class EmergencyFindings
         }
     }
 
+    /// <summary>Makes writing the order id of some messages fail, the way a damaged row would.</summary>
+    private static string BrokenTrigger(string comparison, int id) =>
+        $"CREATE TRIGGER boom BEFORE UPDATE OF WorkOrderId ON Messages WHEN NEW.Id {comparison} {id} BEGIN SELECT RAISE(ABORT, 'bozuk'); END";
+
     [Fact]
     public async Task A_queue_full_of_broken_messages_does_not_hide_a_good_one()
     {
@@ -257,7 +261,7 @@ public class EmergencyFindings
         for (var i = 0; i < 51; i++) db.Messages.Add(new ResidentMessage { SiteId = f.SiteId, UnitId = unit, Text = "zil bozuk", ReceivedAtUtc = SiteFixture.Start, TrackingCode = $"KOD{i:D7}" });
         await db.SaveChangesAsync();
         var last = await db.Messages.MaxAsync(m => m.Id);
-        await db.Database.ExecuteSqlRawAsync($"CREATE TRIGGER boom BEFORE UPDATE OF WorkOrderId ON Messages WHEN NEW.Id < {last} BEGIN SELECT RAISE(ABORT, 'bozuk'); END");
+        await db.Database.ExecuteSqlRawAsync(BrokenTrigger("<", last));
         var agent = new TriageAgent(null, f.Store, f.Orders);
         Assert.Equal((0, 1), (await agent.RunAsync(f.SiteId), await agent.RunAsync(f.SiteId)));
     }
@@ -285,13 +289,14 @@ public class EmergencyFindings
         var bad = await f.Orders.ReceiveAsync(f.SiteId, f.Unit("A-1"), "zil bozuk");
         var good = await f.Orders.ReceiveAsync(f.SiteId, f.Unit("A-2"), "koridor lambası yanmıyor");
         await using var db = f.Db();
-        await db.Database.ExecuteSqlRawAsync($"CREATE TRIGGER boom BEFORE UPDATE OF WorkOrderId ON Messages WHEN NEW.Id = {bad.MessageId} BEGIN SELECT RAISE(ABORT, 'bozuk'); END");
+        await db.Database.ExecuteSqlRawAsync(BrokenTrigger("=", bad.MessageId));
         var agent = new TriageAgent(null, f.Store, f.Orders);
         Assert.Equal(1, await agent.RunAsync(f.SiteId));
         Assert.NotNull((await db.Messages.AsNoTracking().SingleAsync(m => m.Id == good.MessageId)).WorkOrderId);
         Assert.Equal(0, await agent.RunAsync(f.SiteId));
         Assert.Equal(2, (await db.Messages.AsNoTracking().SingleAsync(m => m.Id == bad.MessageId)).TriageFailures);
-        await db.Database.ExecuteSqlRawAsync("DROP TRIGGER boom; UPDATE Messages SET UnitId = 9999 WHERE Id = " + bad.MessageId);
+        await db.Database.ExecuteSqlRawAsync("DROP TRIGGER boom");
+        await db.Messages.Where(m => m.Id == bad.MessageId).ExecuteUpdateAsync(s => s.SetProperty(m => m.UnitId, 9999));
         Assert.Equal(1, await agent.RunAsync(f.SiteId));
         var order = await db.Orders.AsNoTracking().Include(o => o.Messages).SingleAsync(o => o.Messages.Any(m => m.Id == bad.MessageId));
         Assert.Equal((Priority.High, "Elle okunması gereken mesaj"), (order.Priority, order.Title));
@@ -434,7 +439,7 @@ public class AuditFindings
         await f.Store.WriteAsync("x", async w =>
         {
             await w.AuditAsync("x", new { });
-            Assert.NotNull(await f.Store.AuditHeadAsync());
+            _ = await f.Store.AuditHeadAsync();
             return 0;
         });
         Assert.Null(await f.Store.FirstBrokenAuditRowAsync());

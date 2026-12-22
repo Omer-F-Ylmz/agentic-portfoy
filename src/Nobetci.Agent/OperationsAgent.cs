@@ -56,7 +56,10 @@ public sealed class OperationsTools(NobetciStore store, ProposalService proposal
         var ids = active.ConvertAll(o => o.Id);
         var quotes = (await db.Quotes.AsNoTracking().Where(q => q.SiteId == siteId && ids.Contains(q.WorkOrderId)).ToListAsync(ct).ConfigureAwait(false)).Where(q => !used.Contains(q.WorkOrderId)).ToList();
         var waiting = await db.Proposals.AsNoTracking().Where(p => p.SiteId == siteId && p.State == ProposalState.Pending).Select(p => p.Target).ToListAsync(ct).ConfigureAwait(false);
-        var overdue = (await DuesService.BalancesAsync(db, siteId, today, ct).ConfigureAwait(false)).Where(b => !b.Statement.Overdue.IsZero).OrderByDescending(b => b.Statement.Overdue.Kurus).Take(40);
+        // A unit reminded in the last two weeks would be refused, so it is not offered either.
+        var since = now - Quiet;
+        var reminded = (await db.Proposals.AsNoTracking().Where(p => p.SiteId == siteId && p.Kind == ProposalKind.Reminder && p.State != ProposalState.Pending && p.CreatedAtUtc > since).Select(p => p.Target).ToListAsync(ct).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
+        var overdue = (await DuesService.BalancesAsync(db, siteId, today, ct).ConfigureAwait(false)).Where(b => !b.Statement.Overdue.IsZero && !reminded.Contains($"reminder:{b.UnitId}")).OrderByDescending(b => b.Statement.Overdue.Kurus).Take(40);
         var budget = await db.Sites.AsNoTracking().Where(s => s.Id == siteId).Select(s => s.MonthlyBudget).SingleAsync(ct).ConfigureAwait(false);
         var spent = await ProposalService.SpentAsync(db, siteId, today, ct).ConfigureAwait(false);
         var names = await Pii.NamesAsync(db, siteId, ct).ConfigureAwait(false);
@@ -69,6 +72,16 @@ public sealed class OperationsTools(NobetciStore store, ProposalService proposal
             [.. overdue.Select(b => new OverdueItem(b.UnitId, b.Code, b.Statement.Overdue.ToString(), b.Statement.OverdueCount))],
             waiting,
             spent <= budget ? (budget - spent).ToString() : "0,00 TL (bütçe aşıldı)");
+    }
+
+    /// <summary>True when the state holds something that can be proposed and is not waiting yet.</summary>
+    public async Task<bool> HasWorkAsync(CancellationToken ct = default)
+    {
+        var s = await GetState(ct).ConfigureAwait(false);
+        var waiting = s.AlreadyWaiting.ToHashSet(StringComparer.Ordinal);
+        return s.OrdersWithoutVendor.Any(o => !waiting.Contains($"assign:{o.OrderId}") && s.Vendors.Any(v => v.Category == o.Category))
+            || s.QuotesWaiting.Any(q => !waiting.Contains($"spend:{q.OrderId}"))
+            || s.OverdueUnits.Any(u => !waiting.Contains($"reminder:{u.UnitId}"));
     }
 
     public Task<ToolResult> ProposeVendor([Description("get_state içindeki orderId")] int orderId, [Description("get_state içindeki vendorId")] int vendorId, [Description("Yöneticiye tek cümle gerekçe")] string reason, CancellationToken ct = default) =>
@@ -169,17 +182,21 @@ public sealed class OperationsAgent(IChatClient? chat, NobetciStore store, Propo
                         """),
                     new(ChatRole.User, "Bugünkü nöbeti yap."),
                 ];
-                var options = new ChatOptions { Tools = [.. tools.All()], Temperature = 0.1f, MaxOutputTokens = 2000 };
-                // Small models sometimes describe the round instead of doing it; one reminder is usually enough.
-                for (var attempt = 0; attempt < 2 && called.Count == 0; attempt++)
+                var options = new ChatOptions { Tools = [.. tools.All()], Temperature = 0.1f, MaxOutputTokens = 6000 };
+                // Small models sometimes describe the round instead of doing it, or stop after reading the state; one reminder is usually enough.
+                var work = await tools.HasWorkAsync(ct).ConfigureAwait(false);
+                bool Idle() => called.Count == 0 || (work && !called.Exists(c => c.StartsWith("propose_", StringComparison.Ordinal)));
+                for (var attempt = 0; attempt < 2 && Idle(); attempt++)
                 {
                     var response = await chat.GetResponseAsync(messages, options, ct).ConfigureAwait(false);
-                    called = [.. response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Select(c => c.Name)];
+                    called.AddRange(response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Select(c => c.Name));
                     note = OperationsTools.SafeReason(response.Text);
                     messages.AddRange(response.Messages);
-                    messages.Add(new(ChatRole.User, "Hiç araç çağırmadın. Önce get_state çağır, sonra önerilerini yalnız araçlarla yaz."));
+                    messages.Add(new(ChatRole.User, called.Count == 0
+                        ? "Hiç araç çağırmadın. Önce get_state çağır, sonra önerilerini yalnız araçlarla yaz."
+                        : "Durumu okudun ama hiç öneri yazmadın. Ustası olmayan işler, bekleyen teklifler ve gecikmiş daireler için öneri araçlarını şimdi çağır."));
                 }
-                failed = called.Count == 0;
+                failed = Idle();
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {

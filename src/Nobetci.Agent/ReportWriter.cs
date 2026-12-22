@@ -11,7 +11,8 @@ namespace Nobetci.Agent;
 
 /// <summary>
 /// Writes the monthly report. The model never sees a figure and may not write one: it places {{keys}} and code puts the
-/// values in. Any digit, number word or claim of a rise or fall in its own words sends the draft back.
+/// values in. Any digit, number word or claim of a rise or fall in its own words sends the draft back, and so does a
+/// sentence without a figure or a word about lawsuits, plans and reasons: those are not in the records.
 /// </summary>
 public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
 {
@@ -63,6 +64,7 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
             new(ChatRole.System, new StringBuilder()
                 .AppendLine("Bir site yönetiminin kat maliklerine aylık raporunu yazıyorsun. Üç kısa paragraf: para, gecikmiş borçlar, iş emirleri. Sade, dürüst, resmî Türkçe.")
                 .AppendLine("Sayıları bilmiyorsun ve yazamazsın. Sayı gereken yere yer tutucuyu aynen koy, örnek: {{tahsilat}}. Rakam, sayı sözcüğü (iki, yüz, yarısı, yüzde) ve \"arttı, azaldı, yükseldi, düştü\" gibi karşılaştırma yazma; karşılaştırma için fark yer tutucularını kullan.")
+                .AppendLine("Her cümlede en az bir yer tutucu olsun. Kayıtlarda olmayan hiçbir şey yazma: yasal işlem, borç takibi, neden, plan, önlem, gelecek zaman. Başlık, selamlama ve kapanış cümlesi yok.")
                 .AppendLine("Övgü, suçlama, vaat ve daire ya da kişi adı yok. Yalnız rapor metnini döndür. Yer tutucular:")
                 .AppendJoin('\n', Meaning.Select(m => $"{{{{{m.Key}}}}}: {m.Value}"))
                 .AppendLine().Append("Şunlar mutlaka geçmeli: ").AppendJoin(", ", Required.Select(r => $"{{{{{r}}}}}")).ToString()),
@@ -73,7 +75,7 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
             string reply;
             try
             {
-                reply = (await chat.GetResponseAsync(messages, new ChatOptions { Temperature = 0.3f, MaxOutputTokens = 1500 }, ct).ConfigureAwait(false)).Text.Trim();
+                reply = (await chat.GetResponseAsync(messages, new ChatOptions { Temperature = 0.3f, MaxOutputTokens = 4000 }, ct).ConfigureAwait(false)).Text.Trim();
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -101,6 +103,9 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
         var folded = TrFold.Fold(rest);
         if (NumberWordRx().Match(folded) is { Success: true } n) problems.Add($"sayı sözcüğü var: {n.Value}");
         if (TrendRx().Match(folded) is { Success: true } t) problems.Add($"karşılaştırma var: {t.Value}");
+        if (ClaimRx().Match(folded) is { Success: true } c1) problems.Add($"kayıtlarda olmayan iddia var: {c1.Value}");
+        if (SentenceRx().Matches(draft).Select(m => m.Value.Trim()).FirstOrDefault(s => s.Any(char.IsLetter) && !KeyRx().IsMatch(s)) is { } bare)
+            problems.Add($"yer tutucusu olmayan cümle var: {(bare.Length > 60 ? bare[..60] : bare)}");
         if (rest.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t'))) problems.Add("görünmez karakter var");
         if (LinkRx().IsMatch(folded)) problems.Add("bağlantı var");
         return problems;
@@ -128,6 +133,13 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
 
     [GeneratedRegex(@"\b(?:artti|artmis|artis|artarak|azaldi|azalmis|azalis|azalarak|yukseldi|yukselmis|yukselis|dustu|dusmus|dusus|geriledi|iyilesti|kotulesti|katlandi|rekor)\w*", RegexOptions.CultureInvariant)]
     private static partial Regex TrendRx();
+
+    /// <summary>A report once said "legal proceedings are under way" about a debt nobody had sued for. The figures were right; the sentence was not.</summary>
+    [GeneratedRegex(@"\b(?:(?:yasal|hukuk|icra|dava|avukat|mahkeme|haciz|hacz|ihtar|sorusturma|takib|takip|planlan|hedeflen|onlem|tedbir|basari|baslatil)\w*|sayesinde|nedeniyle|sebebiyle|yuzunden|\w{2,}(?:ecek|acak)(?:tir|ler|lar|lerdir|lardir)?)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex ClaimRx();
+
+    [GeneratedRegex(@"[^.!?\n]+", RegexOptions.CultureInvariant)]
+    private static partial Regex SentenceRx();
 
     [GeneratedRegex(@"https?:|www\.|@", RegexOptions.CultureInvariant)]
     private static partial Regex LinkRx();

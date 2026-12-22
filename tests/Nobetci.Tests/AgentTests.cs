@@ -274,8 +274,39 @@ public class OperationsAgentTests
         var r = await Agent(f, chat).RunAsync(f.SiteId);
         Assert.Equal((1, false), (r.ByModel, r.ModelFailed));
         var talker = new ScriptedChat().Say("Merhaba.").Say("Her şey yolunda.").Say("Üçüncü yanıt istenmemeliydi.");
+        await f.Order("B blok girişinde lamba yanmıyor");
         Assert.True((await Agent(f, talker).RunAsync(f.SiteId)).ModelFailed);
         Assert.Equal(2, talker.Seen.Count);
+    }
+
+    [Fact]
+    public async Task A_model_that_stops_after_reading_is_reminded_once()
+    {
+        using var f = await Busy();
+        var lamp = await f.Order();
+        var chat = new ScriptedChat().Call("get_state", new { }).Say("Bir işe usta gerekiyor.").Call("propose_vendor", new { orderId = lamp, vendorId = f.Vendor("Işık Elektrik"), reason = "Elektrik işi." }).Say("Bitti.");
+        var r = await Agent(f, chat).RunAsync(f.SiteId);
+        Assert.Equal((1, 2, false), (r.ByModel, r.ByRules, r.ModelFailed));
+        Assert.Contains(chat.Seen[2], m => m.Role == ChatRole.User && m.Text.Contains("hiç öneri yazmadın", StringComparison.Ordinal));
+
+        // Everything is waiting for the manager now, so reading and stopping is the right answer.
+        var quiet = new ScriptedChat().Call("get_state", new { }).Say("Yeni bir iş yok.");
+        Assert.False((await Agent(f, quiet).RunAsync(f.SiteId)).ModelFailed);
+        Assert.Equal(2, quiet.Seen.Count);
+    }
+
+    [Fact]
+    public async Task A_unit_reminded_lately_is_not_offered_again()
+    {
+        using var f = await Busy();
+        await Agent(f, null).RunAsync(f.SiteId);
+        foreach (var p in await All(f)) await f.Proposals.RejectAsync(f.SiteId, p.Id, "yonetici");
+        var tools = new OperationsTools(f.Store, f.Proposals, f.SiteId);
+        Assert.Empty((await tools.GetState()).OverdueUnits);
+        Assert.False(await tools.HasWorkAsync());
+        f.Time.Advance(TimeSpan.FromDays(15));
+        Assert.Equal(2, (await tools.GetState()).OverdueUnits.Count);
+        Assert.True(await tools.HasWorkAsync());
     }
 
     [Fact]
@@ -327,11 +358,22 @@ public class ReportWriterTests
     [InlineData("{{tahsilat}", "bozuk")]
     [InlineData("Ayrıntı www.site.example", "bağlantı")]
     [InlineData("½ oranında", "rakam")]
+    [InlineData("Gecikmiş {{geciken_tutar}} borcun tahsili için yasal süreçler işletilmektedir.", "iddia")]
+    [InlineData("{{geciken_daire}} daire hakkında icra takibi vardır.", "iddia")]
+    [InlineData("{{gider}} harcama çatı onarımı nedeniyle yapıldı.", "iddia")]
+    [InlineData("{{acik_is}} iş gelecek ay tamamlanacaktır.", "iddia")]
+    [InlineData("Yönetim borçları yakından izliyor.", "yer tutucusu olmayan")]
+    [InlineData("Sayın kat malikleri,", "yer tutucusu olmayan")]
     public void Own_figures_and_claims_are_refused(string sentence, string problem) =>
         Assert.Contains(ReportWriter.Check(Good + "\n" + sentence), p => p.Contains(problem, StringComparison.Ordinal));
 
     [Fact]
-    public void Good_draft_has_no_problem() => Assert.Empty(ReportWriter.Check(Good));
+    public async Task Good_draft_and_the_template_have_no_problem()
+    {
+        Assert.Empty(ReportWriter.Check(Good));
+        using var f = new SiteFixture();
+        Assert.Empty(ReportWriter.Check((await new ReportWriter(null, f.Store).DraftAsync()).Draft));
+    }
 
     [Fact]
     public async Task Bad_draft_goes_back_and_the_template_is_the_last_resort()

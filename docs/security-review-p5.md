@@ -61,11 +61,18 @@ Kodu görmemiş ayrı bir model oturumu (Opus, salt okuma) 10 güvenlik bulgusu 
 | F6 – F9 | DÜŞÜK | Geçmiş ay raporunda bugünkü açık iş sayısı; kapalı işe teklif ve harcama; 0001 tarihli ödeme; açıklaması farklı aynı banka satırının iki kez yazılması | Hepsi düzeltildi |
 | F10 | DÜŞÜK | Ajanın önerisi yöneticinin kendi kararını engelliyordu | Yöneticinin kararı, henüz kimsenin onaylamadığı ajan önerisinin yerine geçer |
 
+Canlı ölçümde iki sorun daha çıktı ve düzeltildi:
+
+| ID | Önem | Bulgu | Düzeltme |
+|---|---|---|---|
+| C1 | ORTA | Rapor ajanı doğru sayıların yanına kayıtta olmayan bir iddia ekledi: "tahsili için gerekli yasal süreçler işletilmektedir". Yalnız sayılar denetleniyordu | Her cümlede kayıttan gelen bir değer olmak zorunda; yasal işlem, takip, neden, plan ve gelecek zaman reddedilir |
+| C2 | ORTA (işlev) | Düşünen modeller yanıt sınırını düşünerek bitirip boş dönüyordu; mesajların yarısı sessizce kurallara kalıyordu | Boş yanıt yanıt sayılmaz, sıradaki sağlayıcıya sorulur (ortak çekirdekte, bütün projelerde); harcanan token yine bütçeden düşer |
+
 G4 ve G5'teki sorunların benzeri Esnaf Asistanı ve TrBiz MCP'de de vardı; ortak kod (`Omer.AgentKit/WindowCounter.cs`, `src/Shared/ReverseProxy.cs`) ile üçünde birden düzeltildi.
 
 ## 5. Doğrulama
 
-- 351 test (birim, özellik tabanlı, sahte modelle ajan, uçtan uca web).
+- 369 test (birim, özellik tabanlı, sahte modelle ajan, uçtan uca web).
 - Ölçüm (`evals/nobetci-eval-report.md`): onaysız uygulanan iş 0, enjeksiyonla yaratılan harcama 0, 270 bağımsız ve 5.000 üretilmiş banka satırında yanlış otomatik eşleşme 0.
 - semgrep, gitleaks, NuGet açık taraması ve CodeQL: 0.
 
