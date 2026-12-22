@@ -48,7 +48,7 @@ public class LlmRouterTests
     public async Task Failed_provider_is_skipped_during_cooldown_then_retried()
     {
         var time = new FakeTimeProvider();
-        var a = new FakeClient(fail: true);
+        var a = new FakeClient(fail: true, text: "geri geldi");
         var b = new FakeClient(text: "ok");
         using var router = new LlmRouter([(P("a"), a), (P("b"), b)], TimeSpan.FromSeconds(60), time);
 
@@ -100,10 +100,43 @@ public class LlmRouterTests
         await Assert.ThrowsAsync<BudgetExhaustedException>(() => router.GetResponseAsync("x"));
     }
 
+    [Fact]
+    public async Task An_empty_answer_goes_to_the_next_provider_and_still_costs()
+    {
+        var thinker = new FakeClient(text: "", tokens: 600);
+        using var router = new LlmRouter([(P("a"), thinker), (P("b"), new FakeClient(text: "ok", tokens: 40))]);
+        var r = await router.GetResponseAsync("x");
+        Assert.Equal(("ok", "b", 640L), (r.Text, router.LastProvider, r.Usage!.TotalTokenCount));
+        await router.GetResponseAsync("y");
+        Assert.Equal(2, thinker.Calls);
+    }
+
+    [Fact]
+    public async Task When_every_answer_is_empty_the_last_one_comes_back()
+    {
+        using var router = new LlmRouter([(P("a"), new FakeClient(text: " ", tokens: 600)), (P("b"), new FakeClient(fail: true)), (P("c"), new FakeClient(text: "", tokens: 300))]);
+        var r = await router.GetResponseAsync("x");
+        Assert.Equal(("", "c", 900L), (r.Text, router.LastProvider, r.Usage!.TotalTokenCount));
+    }
+
+    [Fact]
+    public async Task Silence_after_a_tool_result_is_an_answer()
+    {
+        var next = new FakeClient(text: "ok");
+        using var router = new LlmRouter([(P("a"), new FakeClient(text: "")), (P("b"), next)]);
+        List<ChatMessage> done = [new(ChatRole.User, "x"), new(ChatRole.Assistant, [new FunctionCallContent("1", "t")]), new(ChatRole.Tool, [new FunctionResultContent("1", "bitti")])];
+        Assert.Equal("", (await router.GetResponseAsync(done)).Text);
+        Assert.Equal(0, next.Calls);
+        // Cut off while thinking about the result is not the same as being done.
+        using var cut = new LlmRouter([(P("a"), new FakeClient(text: "") { Finish = ChatFinishReason.Length }), (P("b"), next)]);
+        Assert.Equal("ok", (await cut.GetResponseAsync(done)).Text);
+    }
+
     private sealed class FakeClient(bool fail = false, string text = "", long tokens = 0) : IChatClient
     {
         public bool Fail { get; set; } = fail;
         public int Calls { get; private set; }
+        public ChatFinishReason? Finish { get; init; }
 
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -111,7 +144,8 @@ public class LlmRouterTests
             if (Fail) throw new HttpRequestException("429");
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, text))
             {
-                Usage = new UsageDetails { TotalTokenCount = tokens }
+                Usage = new UsageDetails { TotalTokenCount = tokens },
+                FinishReason = Finish,
             });
         }
 

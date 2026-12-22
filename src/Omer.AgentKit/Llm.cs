@@ -128,15 +128,20 @@ public sealed class LlmRouter : IChatClient
     {
         var list = messages as IList<ChatMessage> ?? messages.ToList();
         var errors = new List<Exception>();
+        (string Provider, ChatResponse Response)? empty = null;
+        UsageDetails? wasted = null;
         foreach (var (provider, client) in Candidates(options))
         {
             try
             {
                 var response = await client.GetResponseAsync(list, For(provider, options), cancellationToken).ConfigureAwait(false);
-                LastProvider = provider.Name;
-                response.AdditionalProperties ??= new();
-                response.AdditionalProperties["agentkit.provider"] = provider.Name;
-                return response;
+                if (IsEmpty(response, list))
+                {
+                    empty = (provider.Name, response);
+                    if (response.Usage is { } lost) (wasted ??= new UsageDetails()).Add(lost);
+                    continue;
+                }
+                return Answer(provider.Name, response);
             }
             catch (Exception ex) when (IsRetryable(ex, cancellationToken))
             {
@@ -144,8 +149,35 @@ public sealed class LlmRouter : IChatClient
                 errors.Add(new LlmProviderException(provider.Name, ex));
             }
         }
+        if (empty is { } last)
+        {
+            last.Response.Usage = null;
+            return Answer(last.Provider, last.Response);
+        }
         throw new AggregateException("Bütün LLM sağlayıcıları başarısız", errors);
+
+        ChatResponse Answer(string provider, ChatResponse response)
+        {
+            LastProvider = provider;
+            if (wasted is not null)
+            {
+                if (response.Usage is { } used) wasted.Add(used);
+                response.Usage = wasted;
+            }
+            response.AdditionalProperties ??= new();
+            response.AdditionalProperties["agentkit.provider"] = provider;
+            return response;
+        }
     }
+
+    /// <summary>
+    /// Reasoning models can spend the whole output limit thinking and return nothing. That is no answer, so the next provider is
+    /// asked. An empty message right after a tool result is different: the model has done its work and has nothing to add.
+    /// </summary>
+    private static bool IsEmpty(ChatResponse response, IList<ChatMessage> messages) =>
+        string.IsNullOrWhiteSpace(response.Text)
+        && !response.Messages.SelectMany(m => m.Contents).Any(c => c is FunctionCallContent)
+        && (response.FinishReason == ChatFinishReason.Length || messages.Count == 0 || messages[^1].Role != ChatRole.Tool);
 
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
