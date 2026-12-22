@@ -92,6 +92,14 @@ public class CliParseTests
     }
 
     [Fact]
+    public async Task Version_is_the_version_of_the_program()
+    {
+        using var stdout = new StringWriter();
+        Assert.Equal(0, await Cli.Cli.RunAsync(["--version"], stdout, TextWriter.Null, TextReader.Null, interactive: false));
+        Assert.Matches(@"^prr \d+\.\d+\.\d+\s*$", stdout.ToString());
+    }
+
+    [Fact]
     public async Task Run_reports_missing_patch_file_as_error()
     {
         using var stdout = new StringWriter();
@@ -111,8 +119,10 @@ public class GitRefsEndToEndTests
         Assert.True(r.Code == 0, r.Err);
     }
 
-    [Fact]
-    public async Task Reviews_two_local_refs_and_cleans_up_the_worktree()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reviews_two_local_refs_and_cleans_up_the_worktree(bool keyless)
     {
         var dir = Directory.CreateTempSubdirectory("prr-git-").FullName;
         try
@@ -129,13 +139,16 @@ public class GitRefsEndToEndTests
 
             using var stdout = new StringWriter();
             using var stderr = new StringWriter();
-            var code = await Cli.Cli.RunAsync(["review", "--base", "main", "--head", "feature", "--repo", dir, "--offline", "--analyzers", "inproc", "--format", "json"],
-                stdout, stderr, TextReader.Null, interactive: false);
+            string[] offline = keyless ? [] : ["--offline"];
+            var code = await Cli.Cli.RunAsync(["review", "--base", "main", "--head", "feature", "--repo", dir, .. offline, "--analyzers", "inproc", "--format", "json"],
+                stdout, stderr, TextReader.Null, interactive: false, chain: []);
             Assert.True(code == 0, stderr.ToString());
             using var doc = JsonDocument.Parse(stdout.ToString());
             var f = Assert.Single(doc.RootElement.GetProperty("findings").EnumerateArray());
             Assert.Equal("src/A.cs", f.GetProperty("path").GetString());
             Assert.Equal(4, f.GetProperty("line").GetInt32());
+            Assert.Equal(0, doc.RootElement.GetProperty("tokens").GetInt64());
+            Assert.Equal(keyless, doc.RootElement.GetProperty("warnings").EnumerateArray().Any(w => w.GetString() == Cli.Cli.NoKey));
             var list = await Sources.RunAsync("git", dir, ["worktree", "list"]);
             Assert.Single(list.Out.Split('\n', StringSplitOptions.RemoveEmptyEntries));
             Assert.DoesNotContain("silinemedi", stderr.ToString(), StringComparison.Ordinal);

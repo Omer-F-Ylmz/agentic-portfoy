@@ -39,6 +39,11 @@ namespace Avci.Cli
                 output.WriteLine(Usage);
                 return args.Length == 0 ? 2 : 0;
             }
+            if (args[0] == "--version")
+            {
+                output.WriteLine("avci " + typeof(AvciCommand).Assembly.GetName().Version!.ToString(3));
+                return 0;
+            }
             if (args[0] != "audit")
             {
                 error.WriteLine("Bilinmeyen komut: " + args[0]);

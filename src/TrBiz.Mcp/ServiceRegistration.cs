@@ -8,7 +8,7 @@ namespace TrBiz.Mcp;
 
 public static class ServerInfo
 {
-    public static readonly ModelContextProtocol.Protocol.Implementation Implementation = new() { Name = "trbiz-mcp", Version = "0.5.0", Title = "TrBiz — Türkiye iş verisi" };
+    public static readonly ModelContextProtocol.Protocol.Implementation Implementation = new() { Name = "trbiz-mcp", Version = typeof(ServerInfo).Assembly.GetName().Version!.ToString(3), Title = "TrBiz — Türkiye iş verisi" };
 }
 
 public static class ServiceRegistration

@@ -104,7 +104,7 @@ public sealed class ReviewAgent(IChatClient model, ReviewOptions? options = null
 
         var filtered = FindingFilter.Apply([.. input.AnalyzerFindings, .. tools.Reported], index,
             p => lines.GetValueOrDefault(DiffIndex.Normalize(p)), _options.Filter);
-        return new ReviewResult(filtered.Kept, filtered.Rejected, called, budget.Used, sw.Elapsed, exhausted, signals, error);
+        return new ReviewResult(filtered.Kept, filtered.Rejected, called, model is OfflineReviewClient ? 0 : budget.Used, sw.Elapsed, exhausted, signals, error);
     }
 
     internal static string BuildRequest(string meta, string diffText, IReadOnlyList<Finding> analyzerFindings)

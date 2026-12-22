@@ -168,6 +168,7 @@ public sealed class CliTests : IAsyncLifetime
     [Theory]
     [InlineData(new string[0], 2)]
     [InlineData(new[] { "help" }, 0)]
+    [InlineData(new[] { "--version" }, 0)]
     [InlineData(new[] { "send" }, 2)]
     [InlineData(new[] { "audit", "--input", "yok.jsonl", "--out", "x" }, 2)]
     public async Task Bad_invocations_fail_cleanly(string[] args, int expected)

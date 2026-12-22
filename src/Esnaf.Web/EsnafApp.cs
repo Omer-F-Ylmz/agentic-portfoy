@@ -63,15 +63,8 @@ public static class EsnafApp
         });
         builder.Services.AddSingleton<IChatClient>(sp =>
         {
-            var rules = Esnaf.Agent.RuleChatClient.WithTools(sp.GetRequiredService<TimeProvider>());
-            if (string.Equals(builder.Configuration["ESNAF_LLM"], "offline", StringComparison.OrdinalIgnoreCase)) return rules;
-            var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger("Esnaf.Web");
-            var models = Omer.AgentKit.AgentKit.Create(new Omer.AgentKit.AgentKitOptions
-            {
-                Patience = TimeSpan.FromSeconds(15),
-                ProviderFailed = (name, ex) => log.LogWarning("LLM sağlayıcısı {Name} yanıt vermedi: {Error}", name, ex.GetType().Name + (ex is System.ClientModel.ClientResultException c ? " " + c.Status : "")),
-            }).Chat;
-            return new Esnaf.Agent.FallbackChatClient(models, rules, TimeSpan.FromSeconds(30), ex => log.LogWarning("Modeller yanıt vermedi, mesajı kurallar yanıtlıyor: {Error}", ex.GetType().Name));
+            var offline = string.Equals(builder.Configuration["ESNAF_LLM"], "offline", StringComparison.OrdinalIgnoreCase);
+            return Assistant(offline ? [] : Omer.AgentKit.Providers.DefaultChain(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILoggerFactory>().CreateLogger("Esnaf.Web"));
         });
         builder.Services.AddSingleton<ConversationStore>();
         builder.Services.AddSingleton<Esnaf.Agent.VerificationGuard>();
@@ -193,6 +186,26 @@ public static class EsnafApp
         await Startup.SeedAsync(app.Services, app.Services.GetRequiredService<IOptions<EsnafWebOptions>>().Value, app.Logger);
         if (app.Services.GetRequiredService<IOptions<EsnafWebOptions>>().Value.AdminPasswordHash is null)
             app.Logger.LogWarning("ESNAF_ADMIN_HASH tanımlı değil: yönetim paneline giriş kapalı. Üretmek için: dotnet run --project src/Esnaf.Web -- hash-password <parola>");
+        // Chosen now, so that the owner reads in the log who will answer, and not a customer in the chat.
+        _ = app.Services.GetRequiredService<IChatClient>();
+    }
+
+    /// <summary>The models of the chain with the rules behind them. Without a single key the rules answer alone.</summary>
+    public static IChatClient Assistant(IReadOnlyList<Omer.AgentKit.LlmProvider> chain, TimeProvider time, ILogger log)
+    {
+        var rules = Esnaf.Agent.RuleChatClient.WithTools(time);
+        if (!chain.Any(p => p.IsConfigured))
+        {
+            log.LogInformation("Dil modeli yok (anahtar tanımlı değil ya da ESNAF_LLM=offline): mesajları kurallar yanıtlıyor.");
+            return rules;
+        }
+        var models = Omer.AgentKit.AgentKit.Create(new Omer.AgentKit.AgentKitOptions
+        {
+            Providers = chain,
+            Patience = TimeSpan.FromSeconds(15),
+            ProviderFailed = (name, ex) => log.LogWarning("LLM sağlayıcısı {Name} yanıt vermedi: {Error}", name, ex.GetType().Name + (ex is System.ClientModel.ClientResultException c ? " " + c.Status : "")),
+        }).Chat;
+        return new Esnaf.Agent.FallbackChatClient(models, rules, TimeSpan.FromSeconds(30), ex => log.LogWarning("Modeller yanıt vermedi, mesajı kurallar yanıtlıyor: {Error}", ex.GetType().Name));
     }
 }
 

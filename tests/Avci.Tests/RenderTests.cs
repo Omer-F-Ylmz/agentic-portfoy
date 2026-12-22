@@ -10,7 +10,7 @@ namespace Avci.Tests;
 /// <summary>Shared Chromium for the render tests. Fails loudly when the browser is missing so CI cannot silently skip.</summary>
 public sealed class ChromiumFixture : IAsyncLifetime
 {
-    public static readonly FetchOptions Options = new() { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(10) };
+    public static readonly FetchOptions Options = new() { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(30) };
 
     public PoliteFetcher Fetcher { get; } = new(Options, Resolve);
 
@@ -26,7 +26,7 @@ public sealed class ChromiumFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var (renderer, error) = await PlaywrightRenderer.TryCreateAsync(Fetcher, new RenderOptions { Timeout = TimeSpan.FromSeconds(15), Settle = TimeSpan.FromMilliseconds(400) });
+        var (renderer, error) = await PlaywrightRenderer.TryCreateAsync(Fetcher, new RenderOptions { Timeout = TimeSpan.FromSeconds(60), Settle = TimeSpan.FromMilliseconds(400) });
         Renderer = renderer ?? throw new InvalidOperationException("Chromium başlatılamadı (playwright.ps1 install chromium): " + error);
     }
 

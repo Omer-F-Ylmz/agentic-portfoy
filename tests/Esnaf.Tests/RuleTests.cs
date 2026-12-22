@@ -306,6 +306,14 @@ public class RuleTests
     }
 
     [Fact]
+    public async Task Without_a_single_key_the_rules_answer()
+    {
+        using var assistant = Esnaf.Web.EsnafApp.Assistant([new("anahtarsiz", new Uri("https://model.example/v1"), "ESNAF_TEST_OLMAYAN_ANAHTAR", "m")], new FakeTimeProvider(SlotEngineTests.Utc(2026, 3, 16, 8)), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        await using var d = new RuleDesk(assistant);
+        Assert.Contains("Onaylıyor musunuz?", await d.Hear("Çarşamba 16:30'da sakal tıraşı randevusu. Adım Mert Demir, 0532 111 22 33"));
+    }
+
+    [Fact]
     public async Task A_model_that_answers_is_not_interrupted()
     {
         await using var d = new RuleDesk(new ScriptedChatClient().Say("Merhaba, hoş geldiniz!"));

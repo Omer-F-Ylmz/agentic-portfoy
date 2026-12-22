@@ -3,6 +3,7 @@ using PrReview.Agent;
 using PrReview.Cli;
 using PrReview.Core;
 using PrReview.TestGen;
+using Omer.AgentKit;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 return await Cli.RunAsync(args, Console.Out, Console.Error, Console.In, !Console.IsInputRedirected);
@@ -42,7 +43,11 @@ namespace PrReview.Cli
               --trust-build         PR derleme dosyalarını değiştirse de derle (yalnız güvendiğiniz PR'larda)
               --offline             LLM kullanma, yalnız analizörler
               --post                Bulguları PR'a inceleme yorumu olarak gönder (önce özet ve onay)
+
+            prr --version
             """;
+
+        public const string NoKey = "Dil modeli anahtarı bulunamadı; yalnız derleyici ve hazır kurallar çalıştı. Mantık hataları için GROQ_API_KEY gibi bir anahtar tanımlayın.";
 
         public static (CliOptions? Options, string? Error) Parse(string[] args)
         {
@@ -106,11 +111,18 @@ namespace PrReview.Cli
             return (o, null);
         }
 
-        public static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, TextReader stdin, bool interactive)
+        /// <param name="chain">The model providers to use; the usual ones when nothing is given.</param>
+        public static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, TextReader stdin, bool interactive, IReadOnlyList<LlmProvider>? chain = null)
         {
+            ArgumentNullException.ThrowIfNull(args);
             ArgumentNullException.ThrowIfNull(stdout);
             ArgumentNullException.ThrowIfNull(stderr);
             ArgumentNullException.ThrowIfNull(stdin);
+            if (args is ["--version"])
+            {
+                await stdout.WriteLineAsync("prr " + typeof(Cli).Assembly.GetName().Version!.ToString(3)).ConfigureAwait(false);
+                return 0;
+            }
             var (o, error) = Parse(args);
             if (o is null)
             {
@@ -146,14 +158,17 @@ namespace PrReview.Cli
                 }
 
                 var change = ChangeSet.FromPatch(root, patch, title, body);
-                var model = ReviewModels.Create(o.Offline ? "offline" : null);
+                var noKey = !o.Offline && !(chain ?? Providers.DefaultChain()).Any(p => p.SupportsToolCalls && p.IsConfigured);
+                var mode = o.Offline || noKey ? "offline" : null;
+                var model = ReviewModels.Create(mode);
                 if (o.Tests)
                     await stderr.WriteLineAsync("Uyarı: --tests PR kodunu bu makinede derleyip çalıştırır. Güvenmediğiniz PR'larda yalnız tek kullanımlık bir ortamda kullanın.").ConfigureAwait(false);
                 var pipeline = new ReviewPipeline(model, new PipelineOptions(
                     o.Analyzers, o.Tests, o.Scope,
                     new ReviewOptions(Filter: new FindingFilterOptions(MaxComments: o.MaxComments)), TrustBuild: o.TrustBuild),
-                    ReviewModels.CreateForTests(o.Offline ? "offline" : null));
+                    ReviewModels.CreateForTests(mode));
                 var result = await pipeline.RunAsync(change).ConfigureAwait(false);
+                if (noKey) result = result with { Warnings = [NoKey, .. result.Warnings] };
 
                 var text = o.Format switch
                 {

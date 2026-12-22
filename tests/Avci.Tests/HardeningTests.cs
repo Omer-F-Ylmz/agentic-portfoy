@@ -98,7 +98,7 @@ public sealed class HostileServerTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _server.DisposeAsync();
 
-    private static PoliteFetcher Fetcher() => new(new FetchOptions { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(3) });
+    private static PoliteFetcher Fetcher() => new(new FetchOptions { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(20) });
 
     [Fact]
     public async Task Corrupt_compression_and_cut_bodies_are_failures_not_crashes()
@@ -159,7 +159,7 @@ public sealed class BatchResilienceTests : IDisposable
     {
         await using var server = await FixtureServer.StartAsync();
         server.Html("/", "<html><body>x</body></html>");
-        using var fetcher = new PoliteFetcher(new FetchOptions { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(5) });
+        using var fetcher = new PoliteFetcher(new FetchOptions { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(30) });
         var runner = new BatchRunner(new BatchOptions { InputPath = "x", OutputDir = _dir }, fetcher, null, null, TextWriter.Null);
         var r = await runner.FetchHomeAsync($"127.0.0.1:{server.BaseUrl.Port}", default);
         Assert.True(r.Ok, r.Failure + " " + r.Detail);

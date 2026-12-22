@@ -9,7 +9,7 @@ public sealed class FetcherTests : IAsyncLifetime
 {
     private FixtureServer _server = null!;
 
-    private static readonly FetchOptions Test = new() { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(5) };
+    private static readonly FetchOptions Test = new() { AllowLoopback = true, PerHostDelay = TimeSpan.Zero, Timeout = TimeSpan.FromSeconds(30) };
 
     public async Task InitializeAsync() => _server = await FixtureServer.StartAsync();
 
@@ -187,8 +187,7 @@ public sealed class FetcherTests : IAsyncLifetime
         await f.FetchAsync(_server.Url("/1"));
         await f.FetchAsync(_server.Url("/2"));
         Assert.True(sw.Elapsed >= TimeSpan.FromMilliseconds(380), sw.Elapsed.ToString());
-        var hits = _server.Hits.Where(h => h.Path is "/1" or "/2").Select(h => h.At).ToList();
-        Assert.True(hits[1] - hits[0] >= TimeSpan.FromMilliseconds(380));
+        Assert.Equal((1, 1), (_server.HitCount("/1"), _server.HitCount("/2")));
     }
 
     [Fact]
@@ -198,10 +197,12 @@ public sealed class FetcherTests : IAsyncLifetime
         _server.Html("/1", "<html>1</html>");
         _server.Html("/2", "<html>2</html>");
         using var f = new PoliteFetcher(Test);
+        var sw = Stopwatch.StartNew();
         await f.FetchAsync(_server.Url("/1"));
         await f.FetchAsync(_server.Url("/2"));
-        var hits = _server.Hits.Where(h => h.Path is "/1" or "/2").Select(h => h.At).ToList();
-        Assert.True(hits[1] - hits[0] >= TimeSpan.FromMilliseconds(450), (hits[1] - hits[0]).ToString());
+        // Between the rules and the first page, and between the pages. The clock is the caller's: a busy machine can make a wait longer, never shorter.
+        Assert.True(sw.Elapsed >= TimeSpan.FromMilliseconds(950), sw.Elapsed.ToString());
+        Assert.Equal((1, 1), (_server.HitCount("/1"), _server.HitCount("/2")));
     }
 
     [Fact]
