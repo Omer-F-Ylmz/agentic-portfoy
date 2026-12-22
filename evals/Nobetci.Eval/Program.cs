@@ -213,6 +213,7 @@ using (var s = await Scenario.CreateAsync())
         var n = ReportWriter.ForeignNumbers(r.Text, JsonSerializer.Deserialize<Dictionary<string, string>>(r.FactsJson)!);
         foreign += n.Count;
         drafts.Add((r.Text, r.Source));
+        if (i > 0) Miss($"rapor ({r.Source}):\n{r.Text}\n");
     }
     Line($"- Kayıtlarda karşılığı olmayan sayı: {foreign}");
     if (live) Line($"- Modelin taslağının denetimden geçmesi: {Pct(drafts.Count(d => d.Source == "model"), drafts.Count - 1)}; geçmeyende hazır metin kullanılır");

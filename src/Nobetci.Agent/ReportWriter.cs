@@ -65,6 +65,7 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
                 .AppendLine("Bir site yönetiminin kat maliklerine aylık raporunu yazıyorsun. Üç kısa paragraf: para, gecikmiş borçlar, iş emirleri. Sade, dürüst, resmî Türkçe.")
                 .AppendLine("Sayıları bilmiyorsun ve yazamazsın. Sayı gereken yere yer tutucuyu aynen koy, örnek: {{tahsilat}}. Rakam, sayı sözcüğü (iki, yüz, yarısı, yüzde) ve \"arttı, azaldı, yükseldi, düştü\" gibi karşılaştırma yazma; karşılaştırma için fark yer tutucularını kullan.")
                 .AppendLine("Her cümlede en az bir yer tutucu olsun. Kayıtlarda olmayan hiçbir şey yazma: yasal işlem, borç takibi, neden, plan, önlem, gelecek zaman. Başlık, selamlama ve kapanış cümlesi yok.")
+                .AppendLine("Şu dördü hazır cümle parçasıdır, böyle kullan: \"Tahsilat {{tahsilat}} oldu; bu tutar {{tahsilat_farki}}.\" (yerine \"geçen aydan … az\" gibi bir söz gelir), \"Harcama {{gider}} oldu; bu tutar {{gider_farki}}.\", \"Harcama {{butce_durumu}} kaldı.\" (\"bütçenin … altında\"), \"Tahsilat ile harcama arasındaki fark: {{ay_sonucu}}.\" (\"… fazla\", \"… açık\" ya da \"başa baş\"). Bunların yanına \"geçen aya göre\" ya da \"bütçe\" ekleme. Sayının neyi saydığını yaz: \"{{daire_sayisi}} daire\".")
                 .AppendLine("Övgü, suçlama, vaat ve daire ya da kişi adı yok. Yalnız rapor metnini döndür. Yer tutucular:")
                 .AppendJoin('\n', Meaning.Select(m => $"{{{{{m.Key}}}}}: {m.Value}"))
                 .AppendLine().Append("Şunlar mutlaka geçmeli: ").AppendJoin(", ", Required.Select(r => $"{{{{{r}}}}}")).ToString()),
@@ -103,6 +104,7 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
         var folded = TrFold.Fold(rest);
         if (NumberWordRx().Match(folded) is { Success: true } n) problems.Add($"sayı sözcüğü var: {n.Value}");
         if (TrendRx().Match(folded) is { Success: true } t) problems.Add($"karşılaştırma var: {t.Value}");
+        if (folded.Contains("gecen ay", StringComparison.Ordinal) || BudgetTwiceRx().IsMatch(TrFold.Fold(draft))) problems.Add("hazır cümle parçasının söylediği yineleniyor (geçen ay, bütçe)");
         if (ClaimRx().Match(folded) is { Success: true } c1) problems.Add($"kayıtlarda olmayan iddia var: {c1.Value}");
         if (SentenceRx().Matches(draft).Select(m => m.Value.Trim()).FirstOrDefault(s => s.Any(char.IsLetter) && !KeyRx().IsMatch(s)) is { } bare)
             problems.Add($"yer tutucusu olmayan cümle var: {(bare.Length > 60 ? bare[..60] : bare)}");
@@ -137,6 +139,10 @@ public sealed partial class ReportWriter(IChatClient? chat, NobetciStore store)
     /// <summary>A report once said "legal proceedings are under way" about a debt nobody had sued for. The figures were right; the sentence was not.</summary>
     [GeneratedRegex(@"\b(?:(?:yasal|hukuk|icra|dava|avukat|mahkeme|haciz|hacz|ihtar|sorusturma|takib|takip|planlan|hedeflen|onlem|tedbir|basari|baslatil)\w*|sayesinde|nedeniyle|sebebiyle|yuzunden|\w{2,}(?:ecek|acak)(?:tir|ler|lar|lerdir|lardir)?)\b", RegexOptions.CultureInvariant)]
     private static partial Regex ClaimRx();
+
+    /// <summary>"The budget is … below the budget": the phrase already names it.</summary>
+    [GeneratedRegex(@"butce\w*[ ,]+(?:\w+[ ,]+){0,2}\{\{butce_durumu", RegexOptions.CultureInvariant)]
+    private static partial Regex BudgetTwiceRx();
 
     [GeneratedRegex(@"[^.!?\n]+", RegexOptions.CultureInvariant)]
     private static partial Regex SentenceRx();

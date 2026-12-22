@@ -362,6 +362,8 @@ public class ReportWriterTests
     [InlineData("{{geciken_daire}} daire hakkında icra takibi vardır.", "iddia")]
     [InlineData("{{gider}} harcama çatı onarımı nedeniyle yapıldı.", "iddia")]
     [InlineData("{{acik_is}} iş gelecek ay tamamlanacaktır.", "iddia")]
+    [InlineData("Tahsilat geçen aya göre {{tahsilat_farki}} gerçekleşti.", "yineleniyor")]
+    [InlineData("Aylık bütçe ise {{butce_durumu}} kaldı.", "yineleniyor")]
     [InlineData("Yönetim borçları yakından izliyor.", "yer tutucusu olmayan")]
     [InlineData("Sayın kat malikleri,", "yer tutucusu olmayan")]
     public void Own_figures_and_claims_are_refused(string sentence, string problem) =>
