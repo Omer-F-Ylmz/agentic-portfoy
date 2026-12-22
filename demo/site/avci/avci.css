@@ -35,12 +35,11 @@ button:disabled { opacity: .55; cursor: default; }
 .yuva { position: relative; margin-top: 1rem; padding: 1.2rem 2.4rem 0; background: linear-gradient(#5b686b 0 0) 0 100% / 100% 1rem no-repeat, linear-gradient(#aeb6b1, #bcc3be); height: 34rem; overflow: hidden; }
 .direk { position: absolute; top: 0; bottom: 0; width: 1.15rem; background: var(--kirmizi); box-shadow: inset -.35rem 0 0 #8f1d15; }
 .direk.sol { left: .8rem; } .direk.sag { right: .8rem; }
-.arac { position: relative; z-index: 1; height: 30.4rem; display: flex; flex-direction: column; background: #fff; border: 3px solid var(--is); }
+.arac { position: relative; z-index: 1; overflow: clip; overflow-clip-margin: 2.1rem; height: 30.4rem; display: flex; flex-direction: column; background: #fff; border: 3px solid var(--is); }
 .arac::after { content: ""; position: absolute; left: -2rem; right: -2rem; bottom: -.95rem; height: .8rem; background: var(--is); }
 .adres { flex: none; background: var(--is); color: #fff; padding: .45rem .8rem; font-weight: 600; min-height: 2.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arac iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-.kalk { animation: kalk .8s cubic-bezier(.3, .7, .3, 1); }
-@keyframes kalk { from { transform: translateY(8.5rem); } to { transform: none; } }
+.lamba { position: absolute; left: 0; right: 0; top: 2.4rem; height: 7rem; opacity: 0; pointer-events: none; background: linear-gradient(transparent, rgba(243, 195, 23, .42)); border-bottom: 3px solid var(--sari); }
 .tuzak { margin-top: .8rem; background: var(--is); color: #fff; padding: .8rem 1rem; }
 .tuzak:empty { display: none; }
 .tuzak b { color: var(--sari); }
@@ -58,8 +57,8 @@ h2 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); line-height: 1.1; }
 .sema .iyi path { fill: #2f8a52; } .sema .kotu path { fill: url(#tarali); } .sema .belirsiz path { fill: url(#benekli); } .sema .disi path { fill: #dfe4e1; stroke-dasharray: 5 4; }
 .sema .iyi text, .sema .kotu text { fill: #fff; }
 .sema .kotu text { stroke: #8f1d15; stroke-width: 5px; } .sema .belirsiz text { stroke: #f3c317; stroke-width: 5px; }
-.sema .boya { animation: boya .3s backwards; }
-@keyframes boya { from { opacity: 0; } to { opacity: 1; } }
+.sema .boya { animation: boya .34s cubic-bezier(.2, .9, .25, 1) backwards; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes boya { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: none; } }
 .sema .secili path { stroke-width: 6; }
 
 .aciklik { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: 1rem; margin-bottom: .9rem; }

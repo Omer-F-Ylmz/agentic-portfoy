@@ -1,4 +1,5 @@
 import { el } from '../ortak/cekirdek.js';
+import { hareketsiz, oyna } from '../ortak/hareket.js';
 import { Uygulama, Pencere } from '../ortak/pencere.js';
 
 const $ = (id) => document.getElementById(id);
@@ -90,16 +91,59 @@ function soyle(metin, isler) {
 async function tek(is) {
   if (mesgul) return;
   mesgul = true;
-  try { await is(); } catch (hata) { console.error(hata); soyle('Bu adım yarıda kaldı. Sayfayı yenileyip yeniden deneyin.'); } finally { mesgul = false; }
+  document.body.setAttribute('aria-busy', 'true');
+  try { await is(); } catch (hata) { console.error(hata); soyle('Bu adım yarıda kaldı. Sayfayı yenileyip yeniden deneyin.'); } finally { mesgul = false; document.body.removeAttribute('aria-busy'); }
+}
+
+const KAT = { sakin: ['3', 3], denetci: ['1', 1], yonetici: ['Z', 0] };
+let seferler = 0;
+const KAPI = [{ transform: 'scaleX(0)' }, { transform: 'none' }];
+
+/** Whoever changes roles takes the lift: the doors close on one flat and open on another floor. */
+async function asansor(nereden, nereye, yolculuk) {
+  if (nereden === nereye || hareketsiz()) return yolculuk();
+  const kapilar = [...$('asansor').querySelectorAll('span')], kat = $('kat');
+  const sefer = ++seferler;
+  for (const k of kapilar) for (const a of k.getAnimations()) a.cancel();
+  kat.textContent = KAT[nereden][0];
+  $('asansor').hidden = false;
+  try {
+    await Promise.all(kapilar.map((k) => oyna(k, KAPI, { duration: 260, easing: 'cubic-bezier(.4, 0, .2, 1)' })));
+    const asagi = KAT[nereye][1] < KAT[nereden][1];
+    kat.textContent = `${asagi ? '▼' : '▲'} ${KAT[nereden][0]}`;
+    await Promise.all([yolculuk(), oyna(kat, [{ transform: 'none' }, { transform: `translateY(${asagi ? 5 : -5}px)` }, { transform: 'none' }], { duration: 460 })]);
+    kat.textContent = KAT[nereye][0];
+  } finally {
+    // Nobody waits for the doors: the buttons of the new role work while they open.
+    Promise.all(kapilar.map((k) => oyna(k, KAPI, { duration: 340, delay: 120, direction: 'reverse', easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' }))).then(() => {
+      if (sefer !== seferler) return;
+      $('asansor').hidden = true;
+      for (const k of kapilar) for (const a of k.getAnimations()) a.cancel();
+    });
+  }
 }
 
 async function ol(yeni) {
-  if (rol !== 'sakin') await cikis();
-  rol = yeni;
-  for (const b of roller) b.setAttribute('aria-pressed', String(b.dataset.rol === rol));
-  if (rol !== 'sakin') await uygulama.form('/panel/giris', { Name: rol, Password: 'deneme-sitesi' });
-  await pencere.git(ROL[rol].yol);
-  soyle(ROL[rol].soz, ROL[rol].isler);
+  const eski = rol;
+  await asansor($('bekle') ? yeni : eski, yeni, async () => {
+    if (rol !== 'sakin') await cikis();
+    rol = yeni;
+    for (const b of roller) b.setAttribute('aria-pressed', String(b.dataset.rol === rol));
+    if (rol !== 'sakin') await uygulama.form('/panel/giris', { Name: rol, Password: 'deneme-sitesi' });
+    await pencere.git(ROL[rol].yol);
+    soyle(ROL[rol].soz, ROL[rol].isler);
+  });
+}
+
+/** The front door opens and the visitor walks in. */
+async function gir() {
+  const kapi = $('bekle');
+  const [sol, sag] = kapi.querySelectorAll('.kanat');
+  kapi.classList.add('acik');
+  const ac = { duration: 520, fill: 'forwards', easing: 'cubic-bezier(.4, 0, .2, 1)' };
+  await Promise.all([oyna(sol, [{ transform: 'none' }, { transform: 'scaleX(.16)' }], ac), oyna(sag, [{ transform: 'none' }, { transform: 'scaleX(.16)' }], ac),
+    oyna(kapi, [{ transform: 'none', opacity: 1 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 520, delay: 300, fill: 'forwards', easing: 'cubic-bezier(.6, 0, .9, .6)' })]);
+  kapi.remove();
 }
 
 async function cikis() {
@@ -122,7 +166,7 @@ try {
   await uygulama.hazir;
   $('sayfa').hidden = false;
   await ol('sakin');
-  $('bekle').remove();
+  await gir();
 } catch (hata) {
   console.error(hata);
   soyle('Program bu tarayıcıda açılamadı. Güncel bir Chrome, Edge, Firefox ya da Safari ile deneyin.');

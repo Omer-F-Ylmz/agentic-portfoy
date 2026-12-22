@@ -29,7 +29,7 @@ Demolar için ayrı bir "demo sürümü" yazılmadı. Aynı C# kodu .NET WebAsse
 | PR İnceleme Ajanı | Roslyn derleyicisi, analizörler, araçlar, kanıt süzgeci | Modelin cevapları kayıttır (22 Aralık 2026, `bench/prs/*/recording.json`) |
 | AVCI | 14 dedektör, yokluk kapısı, taslak süzgeci | Site ziyaret edilmez; 64 uydurma site ya da yapıştırılan HTML |
 
-Yayın hattı ([`demo.yml`](.github/workflows/demo.yml)) her sürümde beş demoyu Chrome, Firefox, Safari'nin motoru ve iPhone görünümünde baştan sona gezer: randevu alır, acil bildirir, iki imzayla harcama onaylar, 30 değişikliği inceler, 64 siteyi denetler. Konsol hatası, dışarıya istek ya da telefonda taşma varsa yayın durur. Yerelde: `dotnet workload install wasm-tools`, sonra `demo/` içindeki üç projeyi yayımlayıp `python demo/duman.py <klasör>`.
+Yayın hattı ([`demo.yml`](.github/workflows/demo.yml)) her sürümde beş demoyu Chrome, Firefox, Safari'nin motoru ve iPhone görünümünde, bir de hareketi kapatmış bir ziyaretçi olarak baştan sona gezer: randevu alır, acil bildirir, iki imzayla harcama onaylar, 30 değişikliği inceler, 64 siteyi denetler; yanlış tutar, boş sayfa ve bozuk kod da yazar. Konsol hatası, dışarıya istek ya da telefonda taşma varsa yayın durur. Yerelde: `dotnet workload install wasm-tools`, sonra `demo/` içindeki üç projeyi yayımlayıp `python demo/duman.py <klasör>`.
 
 ## Kendi bilgisayarınızda
 
@@ -400,7 +400,7 @@ Bağımsız inceleme 10 güvenlik bulgusu ve 10 işlev hatası çıkardı; ikisi
 ## Test ve kalite
 
 ```bash
-dotnet test                       # 1.802 test, birim + entegrasyon (LLM gerekmez)
+dotnet test                       # 1.852 test, birim + entegrasyon (LLM gerekmez)
 dotnet run --project evals/Nobetci.Eval                     # Nöbetçi kabul kapıları (LLM gerekmez)
 dotnet run --project evals/Avci.Bench -- --render           # AVCI bench'i, Chromium ile
 TRBIZ_LIVE=1 dotnet test --filter Category=Live

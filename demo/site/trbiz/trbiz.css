@@ -25,9 +25,9 @@ h2 { font: 400 1.75rem/1.1 "Rozha", serif; }
 .hal { margin-top: .8rem; padding-top: .7rem; border-top: 2px solid var(--murekkep); font-weight: 700; font-size: 1.15rem; line-height: 1.3; min-height: 3.9rem; }
 .kala { margin-top: auto; color: var(--sonuk); }
 .tatil .sayi, .tatil .gun, .tatil .hal { color: var(--kirmizi); }
-.dusen { position: absolute; inset: 2.4rem .7rem auto; z-index: 2; animation: dus .75s cubic-bezier(.4, 0, .9, .6) forwards; transform-origin: 12% 0; pointer-events: none; }
-@keyframes dus { 25% { transform: rotate(7deg); } to { transform: translate(-3rem, 60vh) rotate(28deg); opacity: 0; } }
+.kopuk { position: absolute; inset: 2.4rem .7rem auto; z-index: 2; transform-origin: 12% 0; pointer-events: none; }
 .kopar { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+.kopar .yanlis { grid-column: 1 / -1; margin: 0; color: #8a0f16; }
 .kopar label { grid-column: 1 / -1; display: flex; align-items: center; gap: .7rem; font-weight: 600; white-space: nowrap; }
 
 button { background: var(--murekkep); color: #fff; border: 2px solid var(--murekkep); border-radius: 3px; font-weight: 600; padding: .55rem .8rem; min-height: 2.75rem; }
@@ -71,6 +71,14 @@ form h2 { margin-bottom: .8rem; }
 .doviz .ust > :first-child { grid-column: 1 / -1; }
 .sayac { grid-area: sayac; border: 6px solid var(--kirmizi); }
 .buyuk { font: 400 2.1rem/1.15 "Rozha", serif; margin-top: 1rem; overflow-wrap: anywhere; }
+
+.buyuk:empty { display: none; }
+.gunler { display: grid; grid-template-rows: repeat(7, .72rem); grid-auto-flow: column; grid-auto-columns: .72rem; gap: 4px; margin-top: .9rem; }
+.gunler:empty { display: none; }
+.gunler i { background: var(--murekkep); border-radius: 1px; }
+.gunler .hafta { background: none; box-shadow: inset 0 0 0 1.5px #b9ad97; }
+.gunler .tatil { background: var(--kirmizi); }
+.gunler .yok { background: none; }
 
 .dokum { grid-area: dokum; padding: 1.4rem 3.6rem 1.6rem; position: relative; box-shadow: 0 14px 20px -16px rgba(68, 38, 12, .9);
   background: radial-gradient(circle at 1.5rem 1rem, var(--duvar) 6px, transparent 6.6px) 0 0 / 3rem 2rem repeat-y, radial-gradient(circle at 1.5rem 1rem, var(--duvar) 6px, transparent 6.6px) 100% 0 / 3rem 2rem repeat-y, #fff; }

@@ -1,4 +1,5 @@
 import { KOK, calistir, el } from '../ortak/cekirdek.js';
+import { cevir, damgala, hareketsiz, oyna } from '../ortak/hareket.js';
 
 const $ = (id) => document.getElementById(id);
 const para = (n) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -43,13 +44,18 @@ async function tatilleri(yil) {
   return tatiller.get(yil);
 }
 
+function bas(s, d) {
+  s.querySelector('.ay').textContent = d.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+  s.querySelector('.sayi').textContent = String(d.getDate());
+  s.querySelector('.gun').textContent = d.toLocaleDateString('tr-TR', { weekday: 'long' });
+}
+
 async function yaprak(sessiz = false) {
   const t = yaz(gun);
   $('tarih').value = t;
+  $('takvimnot').textContent = '';
   const s = $('yaprak');
-  s.querySelector('.ay').textContent = gun.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-  s.querySelector('.sayi').textContent = String(gun.getDate());
-  s.querySelector('.gun').textContent = gun.toLocaleDateString('tr-TR', { weekday: 'long' });
+  bas(s, gun);
   $('geri').disabled = t <= '2025-01-01';
   $('ileri').disabled = t >= '2027-12-31';
   try {
@@ -65,23 +71,49 @@ async function yaprak(sessiz = false) {
   }
 }
 
-function gunGec(n) {
-  if (n > 0) {
-    const eski = $('yaprak').cloneNode(true);
-    eski.removeAttribute('id');
-    eski.setAttribute('aria-hidden', 'true');
-    eski.classList.add('dusen');
-    eski.addEventListener('animationend', () => eski.remove());
-    $('kart').append(eski);
+function kopya(d) {
+  const y = $('yaprak').cloneNode(true);
+  y.removeAttribute('id');
+  y.removeAttribute('aria-live');
+  y.setAttribute('aria-hidden', 'true');
+  y.classList.add('kopuk');
+  if (d) { bas(y, d); y.querySelector('.hal').textContent = ''; y.querySelector('.kala').textContent = ''; }
+  $('kart').append(y);
+  return y;
+}
+
+/** A leaf is torn off going forward and hung back going to the past; a long way is five leaves, not five hundred. */
+function yapraklar(eski, yeni) {
+  if (hareketsiz()) return;
+  const fark = Math.round((yeni - eski) / 864e5);
+  if (!fark) return;
+  const adet = Math.min(Math.abs(fark), 5);
+  if (fark < 0) { const alt = kopya(); setTimeout(() => alt.remove(), 700 + (adet - 1) * 90); }
+  for (let i = adet - 1; i >= 0; i--) {
+    const d = i ? new Date(eski.getTime() + (yeni - eski) * i / adet) : null;
+    const y = kopya(fark > 0 ? d : i ? d : yeni);
+    const egik = 18 + 6 * (i % 3);
+    const dusus = [{ transform: 'none', opacity: 1 }, { transform: 'rotate(6deg)', offset: .22, opacity: 1 }, { transform: `translate(${-2 - i % 2 * 4}rem, 58vh) rotate(${egik}deg)`, opacity: 0 }];
+    oyna(y, dusus, { duration: 720, delay: (fark > 0 ? i : adet - 1 - i) * 90, easing: 'cubic-bezier(.4, 0, .9, .6)', fill: 'both', direction: fark > 0 ? 'normal' : 'reverse' }).then(() => y.remove());
   }
-  gun = new Date(gun.getFullYear(), gun.getMonth(), gun.getDate() + n);
+}
+
+function gunGec(yeni) {
+  yapraklar(gun, yeni);
+  gun = yeni;
   yaprak();
 }
-$('ileri').addEventListener('click', () => gunGec(1));
-$('geri').addEventListener('click', () => gunGec(-1));
-$('tarih').addEventListener('change', () => { if ($('tarih').validity.valid && $('tarih').value) { gun = oku($('tarih').value); yaprak(); } });
+const otele = (n) => new Date(gun.getFullYear(), gun.getMonth(), gun.getDate() + n);
+$('ileri').addEventListener('click', () => gunGec(otele(1)));
+$('geri').addEventListener('click', () => gunGec(otele(-1)));
+$('tarih').addEventListener('change', () => {
+  const t = $('tarih');
+  if (t.value && t.validity.valid) gunGec(oku(t.value));
+  else $('takvimnot').textContent = t.value ? 'Bu takvimde 2025, 2026 ve 2027 var.' : 'Bir tarih seçin.';
+});
+$('tarih').addEventListener('blur', () => { if (!$('tarih').value) { $('tarih').value = yaz(gun); $('takvimnot').textContent = ''; } });
 
-function kagit(form, is) {
+function kagit(form, is, sil) {
   let bekle, sira = 0;
   const calis = async (sessiz) => {
     const no = ++sira;
@@ -92,7 +124,9 @@ function kagit(form, is) {
       if (yanlis) yanlis.textContent = '';
       goster?.();
     } catch (hata) {
-      if (no === sira && yanlis) yanlis.textContent = hata.message;
+      if (no !== sira) return;
+      sil(hata.message);
+      if (yanlis) yanlis.textContent = hata.message;
     }
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(bekle); calis(); });
@@ -104,40 +138,69 @@ const fatura = kagit($('fatura'), async (f, sessiz) => {
   const kdv = await arac('calculate_vat', { amount: f.get('tutar'), rate: f.get('oran'), mode: f.get('tur') }, sessiz);
   const t = f.get('is') ? await arac('calculate_withholding', { amount: para(kdv.net), vatRate: f.get('oran'), jobType: f.get('is') }, sessiz) : null;
   return () => {
-    const satir = (ad, tutar, sinif = '') => { const d = el('div', sinif); d.append(el('dt', '', ad), el('dd', '', tutar + ' TL')); return d; };
-    $('fis').replaceChildren(
-      satir('KDV hariç', para(kdv.net)), satir(`KDV %${kdv.ratePercent}`, para(kdv.vat)),
-      ...(t ? [satir('Fatura toplamı', para(t.totalInvoice)), satir(`Alıcının yatıracağı KDV (${t.ratio})`, '−' + para(t.withheldVat), 'eksi'), satir('Size ödenecek', para(t.totalPaidToSeller), 'son')] : [satir('Toplam', para(kdv.gross), 'son')]));
+    fisYaz([['KDV hariç', para(kdv.net)], [`KDV %${kdv.ratePercent}`, para(kdv.vat)],
+      ...(t ? [['Fatura toplamı', para(t.totalInvoice)], [`Alıcının yatıracağı KDV (${t.ratio})`, '−' + para(t.withheldVat), 'eksi'], ['Size ödenecek', para(t.totalPaidToSeller), 'son']] : [['Toplam', para(kdv.gross), 'son']])]);
     $('faturanot').textContent = t ? `Dayanak: KDV Genel Uygulama Tebliği ${t.section}. ${t.note}` : '';
   };
-});
+}, () => { $('fis').replaceChildren(); $('faturanot').textContent = ''; });
+
+/** Same lines as before: the digits turn. New lines: the till prints them one after the other. */
+function fisYaz(satirlar) {
+  const fis = $('fis');
+  const ayni = fis.children.length === satirlar.length && satirlar.every(([, , sinif = ''], i) => fis.children[i].className === sinif);
+  if (!ayni) {
+    fis.replaceChildren(...satirlar.map(([, , sinif]) => { const d = el('div', sinif); d.append(el('dt'), el('dd')); return d; }));
+    [...fis.children].forEach((d, i) => oyna(d, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], { duration: 170, delay: i * 150, easing: 'steps(5)', fill: 'backwards' }));
+  }
+  satirlar.forEach(([ad, tutar], i) => { fis.children[i].firstChild.textContent = ad; cevir(fis.children[i].lastChild, tutar + ' TL'); });
+}
 
 const doviz = kagit($('doviz'), async (f, sessiz) => {
   const r = await arac('convert_currency', { amount: f.get('tutar'), from: f.get('nereden'), to: f.get('nereye') }, sessiz);
   return () => {
-    $('kur').textContent = `${para(r.result)} ${r.to === 'TRY' ? 'TL' : r.to}`;
-    $('kurnot').textContent = `TCMB döviz alış, ${uzun(r.bulletinDate)} bülteni. 1 ${r.from === 'TRY' ? 'TL' : r.from} = ${r.effectiveRate.toLocaleString('tr-TR', { maximumFractionDigits: 6 })} ${r.to === 'TRY' ? 'TL' : r.to}`;
+    cevir($('kur'), `${para(r.result)} ${r.to === 'TRY' ? 'TL' : r.to}`);
+    $('kurnot').textContent = r.from === r.to ? 'İki taraf da aynı para birimi; çevrilecek bir şey yok.' : `TCMB döviz alış, ${uzun(r.bulletinDate)} bülteni. 1 ${r.from === 'TRY' ? 'TL' : r.from} = ${r.effectiveRate.toLocaleString('tr-TR', { maximumFractionDigits: 6 })} ${r.to === 'TRY' ? 'TL' : r.to}`;
   };
-});
+}, () => { cevir($('kur'), ''); $('kurnot').textContent = ''; });
 
 const sayac = kagit($('sayac'), async (f, sessiz) => {
-  if (!f.get('bas') || !f.get('son')) return;
+  if (!f.get('bas') || !f.get('son')) throw new Error('İki tarihi de seçin.');
   const r = await arac('business_days_between', { start: f.get('bas'), end: f.get('son') }, sessiz);
   return () => {
-    $('gunler').textContent = `${r.businessDays} iş günü`;
-    $('gunnot').textContent = [r.weekendDays && `${r.weekendDays} gün hafta sonu`, r.weekdayHolidays.length && `sayılmayan tatiller: ${r.weekdayHolidays.map((h) => h.name).join(', ')}`, r.halfDays && `${r.halfDays} yarım gün iş günü sayıldı`].filter(Boolean).join('; ');
+    const tatil = r.weekdayHolidays.map((h) => h.name);
+    cevir($('gunler'), `${r.businessDays} iş günü`);
+    kareler(oku(f.get('bas')), oku(f.get('son')), new Set(r.weekdayHolidays.map((h) => h.date)));
+    $('gunnot').textContent = [r.weekendDays && `${r.weekendDays} gün hafta sonu`, tatil.length && `sayılmayan tatiller: ${tatil.slice(0, 6).join(', ')}${tatil.length > 6 ? ` ve ${tatil.length - 6} gün daha` : ''}`, r.halfDays && `${r.halfDays} yarım gün iş günü sayıldı`].filter(Boolean).join('; ');
   };
-});
+}, () => { cevir($('gunler'), ''); $('gunnot').textContent = ''; $('kareler').replaceChildren(); });
+
+/** The counted days as boxes, a week per column; a range that would not fit is told in words only. */
+function kareler(ilk, son, tatil) {
+  const kap = $('kareler');
+  const adet = Math.round((son - ilk) / 864e5) + 1;
+  if (adet < 1 || adet > 92) { kap.replaceChildren(); return; }
+  const eski = kap.children.length;
+  const bosluk = (ilk.getDay() + 6) % 7;
+  kap.replaceChildren(...Array.from({ length: bosluk }, () => el('i', 'yok')), ...Array.from({ length: adet }, (_, i) => {
+    const d = new Date(ilk.getFullYear(), ilk.getMonth(), ilk.getDate() + i);
+    return el('i', tatil.has(yaz(d)) ? 'tatil' : d.getDay() % 6 ? 'is' : 'hafta');
+  }));
+  [...kap.children].slice(eski > bosluk ? eski : 0).forEach((k, i) => oyna(k, [{ transform: 'scale(0)' }, { transform: 'none' }], { duration: 220, delay: Math.min(i * 14, 900), fill: 'backwards' }));
+}
 
 const ORNEK = { iban: 'TR33 0006 1005 1978 6457 8413 26', vkn: '1234567890', tckn: '10000000146' };
 const kimlik = kagit($('kimlik'), async (f, sessiz) => {
+  if (!f.get('deger').trim()) throw new Error('Bir numara yazın.');
   const r = await arac('validate_identifier', { type: f.get('tip'), value: f.get('deger') }, sessiz);
   return () => {
-    $('damga').textContent = r.isValid ? 'Tutuyor' : 'Tutmuyor';
-    $('damga').classList.toggle('kotu', !r.isValid);
+    const d = $('damga');
+    const once = d.textContent;
+    d.textContent = r.isValid ? 'Tutuyor' : 'Tutmuyor';
+    d.classList.toggle('kotu', !r.isValid);
+    if (once !== d.textContent) damgala(d, $('kimlik'));
     $('kimliknot').textContent = r.isValid ? 'Kontrol hanesi doğru. Numaranın kime ait olduğuna bakılmaz.' : r.reason;
   };
-});
+}, (neden) => { $('damga').textContent = ''; $('kimliknot').textContent = neden; });
 const deger = $('kimlik').elements.deger;
 for (const tip of $('kimlik').querySelectorAll('[name="tip"]')) tip.addEventListener('change', () => { deger.value = ORNEK[tip.value]; });
 $('duzelt').addEventListener('click', () => { deger.value = ORNEK[$('kimlik').elements.tip.value]; if (sunucu) kimlik(); });
@@ -146,18 +209,29 @@ $('boz').addEventListener('click', () => {
   if (!yer.length) return;
   const i = yer[Math.floor(Math.random() * yer.length)];
   deger.value = deger.value.slice(0, i) + ((Number(deger.value[i]) + 1 + Math.floor(Math.random() * 8)) % 10) + deger.value.slice(i + 1);
+  oyna(deger, [{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 220, easing: 'linear' });
   if (sunucu) kimlik();
 });
 
 const bugun = new Date();
 $('sayac').elements.bas.value = yaz(bugun);
 $('sayac').elements.son.value = yaz(new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() + 30));
-$('yaprak').querySelector('.ay').textContent = gun.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
-$('yaprak').querySelector('.sayi').textContent = String(gun.getDate());
-$('yaprak').querySelector('.gun').textContent = gun.toLocaleDateString('tr-TR', { weekday: 'long' });
+bas($('yaprak'), gun);
+
+// While the server is on its way the calendar catches up with today, a leaf for every tenth.
+let dusen = 0;
+function yetis(oran) {
+  $('durum').textContent = oran < 1 ? `Sunucu iniyor, %${Math.floor(oran * 100)}` : 'Sunucu açılıyor…';
+  for (const n = Math.floor(oran * 10); dusen < n && dusen < 9; dusen++) {
+    const d = new Date(gun.getFullYear(), gun.getMonth(), gun.getDate() - 9 + dusen);
+    if (hareketsiz()) continue;
+    const y = kopya(d);
+    oyna(y, [{ transform: 'none', opacity: 1 }, { transform: 'rotate(6deg)', opacity: 1, offset: .22 }, { transform: `translate(${-2 - dusen % 2 * 4}rem, 58vh) rotate(24deg)`, opacity: 0 }], { duration: 720, easing: 'cubic-bezier(.4, 0, .9, .6)', fill: 'forwards' }).then(() => y.remove());
+  }
+}
 
 try {
-  const s = await calistir('arac', 'TrBizInBrowser', (oran) => { $('durum').textContent = oran < 1 ? `Sunucu iniyor, %${Math.floor(oran * 100)}` : 'Sunucu açılıyor…'; });
+  const s = await calistir('arac', 'TrBizInBrowser', yetis);
   s.Start(new URL('kurlar/', KOK).href);
   sunucu = s;
   const { istek, yanit } = await sor('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'takvim-masasi', version: '1' } });

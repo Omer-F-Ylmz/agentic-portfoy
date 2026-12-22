@@ -30,8 +30,8 @@ main { max-width: 88rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.2rem) clamp
 .ayna::after { inset: 34px 0; background-position: 0 0, 100% 0; background-size: 34px 54px; background-repeat: no-repeat round;
   background-image: var(--ampul), var(--ampul); }
 .ayna { --ampul: radial-gradient(circle, #fffdf0 0 5.5px, #f3c35a 6px 8px, #c98a92 8.6px 10px, transparent 10.6px); }
-.ayna:has(.bekliyor)::before { animation: ampul 1.2s ease-in-out infinite; }
-.ayna:has(.bekliyor)::after { animation: ampul 1.2s ease-in-out .3s infinite; }
+.ayna:has(.bekliyor)::before { animation: yak 1.1s steps(1) backwards, ampul 1.2s ease-in-out infinite; }
+.ayna:has(.bekliyor)::after { animation: yak 1.1s .3s steps(1) backwards, ampul 1.2s ease-in-out .3s infinite; }
 @keyframes ampul { 50% { filter: brightness(.74) saturate(.6); } }
 .ayna .esnaf-widget { height: clamp(27rem, calc(100vh - 15.5rem), 46rem); background: linear-gradient(118deg, var(--ayna) 0 38%, #fff 38.2% 52%, var(--ayna) 52.2%); }
 
@@ -61,4 +61,12 @@ main { max-width: 88rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2.2rem) clamp
   .ayna .esnaf-widget { height: clamp(26rem, calc(100vh - 11rem), 40rem); }
   .duvar { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .ayna:has(.bekliyor)::before, .ayna:has(.bekliyor)::after { animation: none; } }
+/* The bulbs come on when the salon opens and the price board is chalked line by line. */
+.ayna::before { animation: yak 1.1s steps(1) backwards; }
+.ayna::after { animation: yak 1.1s .3s steps(1) backwards; }
+@keyframes yak { 0%, 20%, 45% { filter: brightness(.6) saturate(.4); } 12%, 32%, 60%, 100% { filter: none; } }
+.pano dl div { animation: tebesir .5s steps(14) backwards; }
+.pano dl div:nth-child(2) { animation-delay: .12s; } .pano dl div:nth-child(3) { animation-delay: .24s; } .pano dl div:nth-child(4) { animation-delay: .36s; }
+.pano dl div:nth-child(5) { animation-delay: .48s; } .pano dl div:nth-child(6) { animation-delay: .6s; } .pano dl div:nth-child(n + 7) { animation-delay: .72s; }
+@keyframes tebesir { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .ayna::before, .ayna::after, .pano dl div { animation: none !important; } }

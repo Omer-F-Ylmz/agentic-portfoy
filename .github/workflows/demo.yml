@@ -74,7 +74,7 @@ jobs:
         run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip install -q playwright==1.66.1
           /tmp/v/bin/playwright install --with-deps firefox webkit
-          /tmp/v/bin/python demo/duman.py yayin chrome firefox webkit iphone
+          /tmp/v/bin/python demo/duman.py yayin chrome durgun firefox webkit iphone
 
   yayin:
     if: github.ref == 'refs/heads/main'

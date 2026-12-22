@@ -10,7 +10,12 @@ iframe { width: 100%; height: 100%; border: 0; display: block; background: #1239
 .secici { display: none; }
 
 .bekle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; background: #12392f; color: #fff; }
-.kapak { width: min(19rem, 70vw); aspect-ratio: 4 / 5; display: flex; flex-direction: column; justify-content: space-between; background: #a51d38; box-shadow: inset 16px 0 0 #7d1127, 0 24px 30px -20px #000; border-radius: 4px 12px 12px 4px; padding: 1.6rem 1.4rem 1.4rem 2.4rem; }
+.bekle.acik { background: none; pointer-events: none; }
+.bekle.acik progress { visibility: hidden; }
+.yaprak { position: absolute; z-index: 1; left: 58%; right: 2.2%; top: 4.6rem; bottom: 1.4rem; background: linear-gradient(90deg, #d5dfe1, #f4f8f8 14%); border-right: 1px solid #c9d6d6; transform-origin: 0 50%; pointer-events: none; }
+.yaprak.tek { left: 2.4%; }
+.ucan { position: fixed; z-index: 5; left: 0; top: 0; display: grid; gap: .1rem; background: #fff; border-top: 8px solid #2f7a4d; padding: .6rem 1.1rem .7rem; font: 400 1.25rem/1.25 "Kalam", cursive; color: #1c3f8c; box-shadow: 0 18px 20px -14px rgba(0, 0, 0, .6); pointer-events: none; will-change: transform; }
+.kapak { transform-origin: 0 50%; width: min(19rem, 70vw); aspect-ratio: 4 / 5; display: flex; flex-direction: column; justify-content: space-between; background: #a51d38; box-shadow: inset 16px 0 0 #7d1127, 0 24px 30px -20px #000; border-radius: 4px 12px 12px 4px; padding: 1.6rem 1.4rem 1.4rem 2.4rem; }
 .kapak b { font: 400 2.3rem/1.1 "Kalam", cursive; }
 progress { appearance: none; width: min(19rem, 70vw); height: 10px; border: 0; background: #0c2a22; }
 progress::-webkit-progress-bar { background: #0c2a22; }
@@ -32,10 +37,10 @@ progress::-moz-progress-bar { background: #e3c777; }
   .taraf { display: none; }
   main[data-acik="musteri"] .taraf[data-taraf="musteri"], main[data-acik="defter"] .taraf[data-taraf="defter"] { display: block; }
   .secici { display: flex; background: #0c2a22; padding: 0 clamp(.8rem, 2vw, 1.5rem); gap: .4rem; }
-  .secici button { flex: 1; background: #2b5146; color: #fff; border: 0; border-radius: 5px 5px 0 0; padding: .7rem .8rem; min-height: 2.9rem; font-weight: 600; }
+  .secici button { position: relative; flex: 1; background: #2b5146; color: #fff; border: 0; border-radius: 5px 5px 0 0; padding: .7rem .8rem; min-height: 2.9rem; font-weight: 600; }
   .secici button[aria-pressed="true"] { background: #f4f8f8; color: #14302a; }
   .secici button:focus-visible { outline: 3px solid #ffd531; outline-offset: -4px; }
-  .secici span { background: #fdf3c4; color: #14302a; padding: .05rem .45rem; border-radius: 3px; margin-left: .3rem; }
+  .secici span { position: absolute; right: .4rem; top: -.55rem; background: #fdf3c4; color: #14302a; padding: .05rem .5rem; border-radius: 3px; }
 }
 @media (max-width: 47rem) {
   .serit p { font-size: .92rem; line-height: 1.3; }

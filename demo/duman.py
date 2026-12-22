@@ -1,4 +1,4 @@
-"""Opens every demo page the way a visitor does: python demo/duman.py <folder that holds agentic-portfoy/> [chrome|firefox|webkit|iphone|chromium path ...]."""
+"""Opens every demo page the way a visitor does: python demo/duman.py <folder that holds agentic-portfoy/> [chrome|durgun|firefox|webkit|iphone|chromium path ...]. "durgun" is a visitor who asked for no motion."""
 import asyncio
 import functools
 import http.server
@@ -22,6 +22,14 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 HOME = f"http://127.0.0.1:{server.server_port}/agentic-portfoy/"
 
 
+async def settles(page, script, wanted):
+    for _ in range(20):
+        if wanted(await page.evaluate(script)):
+            return True
+        await page.wait_for_timeout(100)
+    return False
+
+
 async def street(page):
     await expect(page.locator("a.gir")).to_have_count(5)
     for link in await page.locator("a.gir").all():
@@ -30,6 +38,15 @@ async def street(page):
     before = await page.evaluate("document.documentElement.dataset.vakit")
     await page.click("#vakit")
     assert before != await page.evaluate("document.documentElement.dataset.vakit")
+    if await page.locator("#dur").is_visible():
+        await page.click("#dur")
+        running = "document.getAnimations().filter((a) => a.playState === 'running' && a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity).length"
+        assert await settles(page, running, lambda n: n == 0), "sokak durmadı"
+        await page.click("#dur")
+        assert await settles(page, running, lambda n: n > 20), "sokak yürümedi"
+    for window in await page.locator(".vitrin").all():
+        await window.scroll_into_view_if_needed()
+        await expect(window).not_to_have_class("vitrin kapali")
 
 
 async def salon(page):
@@ -49,6 +66,8 @@ async def salon(page):
         await expect(page.locator("#yeni")).to_be_visible(timeout=30_000)
         await page.locator(".secici").get_by_text("Randevu defteri").click()
     await expect(book.locator("tr", has_text="Deniz Kaya")).to_be_in_viewport(timeout=30_000)
+    await expect(page.locator(".ucan")).to_have_count(0)
+    await expect(book.locator("tr", has_text="Deniz Kaya")).to_have_css("opacity", "1")
 
 
 async def apartment(page):
@@ -60,6 +79,13 @@ async def apartment(page):
     await expect(frame.get_by_text("Acil bildiriminiz alındı")).to_be_visible(timeout=30_000)
     await page.get_by_text("Yönetici olup gör").click()
     await expect(frame.get_by_text("gaz kokusu").first).to_be_visible(timeout=30_000)
+    await frame.locator('.lobby a[href="/panel/site"]').click()
+    await frame.get_by_role("button", name="Yeni kod üret").first.click()
+    await expect(frame.get_by_text("Yeni erişim kodları")).to_be_visible(timeout=60_000)
+    await expect(frame.locator(".codes li")).to_have_count(1)
+    await frame.locator('.lobby a[href="/panel/kayitlar"]').click()
+    await expect(frame.get_by_text("Yeni erişim kodu üretildi").first).to_be_visible(timeout=30_000)
+    assert '{"' not in await frame.locator("table").inner_text(), "kayıtlarda çevrilmemiş ayrıntı var"
     await page.get_by_text("Örnek banka ekstresini yükle").click()
     await expect(frame.get_by_text("yeni hareket")).to_be_visible(timeout=30_000)
     await page.get_by_text("18.500 TL’lik harcama iste").click()
@@ -76,15 +102,40 @@ async def office(page):
     await expect(page.locator("#damga")).not_to_be_empty()
     await page.click("#boz")
     await expect(page.locator("#damga")).to_have_class("damga kotu")
+    await page.fill("#fatura [name=tutar]", "elli")
+    await expect(page.locator("#fatura .yanlis")).to_contain_text("Sayı okunamadı")
+    await expect(page.locator("#fis")).to_be_empty()
+    await page.fill("#fatura [name=tutar]", "250")
+    await expect(page.locator("#fis .son dd")).to_have_text("300,00 TL")
+    await page.fill("#kimlik [name=deger]", " ")
+    await expect(page.locator("#kimliknot")).to_have_text("Bir numara yazın.")
+    await expect(page.locator("#damga")).to_be_empty()
+    for day in ("2027-11-05", "2025-03-30"):
+        await page.fill("#tarih", day)
+        await expect(page.locator("#yaprak .sayi")).to_have_text(str(int(day[-2:])))
+    await expect(page.locator("#yaprak .hal")).to_contain_text("Ramazan Bayramı")
+    await expect(page.locator(".kopuk")).to_have_count(0)
 
 
 async def printer(page):
     await expect(page.locator("#durum")).to_have_text("Derleyici hazır.", timeout=120_000)
-    await expect(page.locator(".not")).to_have_count(1, timeout=30_000)
+    # A proof that leaves the wire is a copy for the eye and has no id.
+    notes = page.locator("#satirlar .not")
+    await expect(notes).to_have_count(1, timeout=30_000)
     await page.locator("#hazir button").nth(4).click()
-    await expect(page.locator(".not .onem")).to_have_text("Kritik", timeout=30_000)
+    await expect(notes.locator(".onem")).to_have_text("Kritik", timeout=30_000)
+    await page.click("#geri")
+    code = await page.locator("#metin").input_value()
+    for broken, said in ((code.rstrip()[:-1], "} bekleniyor"), (code.replace(";", "", 1).rstrip(), "derlenmiyor")):
+        await page.fill("#metin", broken)
+        await page.click("#gonder")
+        await expect(notes.first).to_contain_text(said, timeout=30_000)
+    await page.fill("#metin", "")
+    await page.click("#gonder")
+    await expect(page.locator("#bozdurum")).to_contain_text("Dosya boş")
     await page.click("#hepsi")
     await expect(page.locator("#tablo")).to_contain_text("20 hatanın 20 tanesi işaretlendi", timeout=180_000)
+    await expect(page.locator("#ip i")).to_have_count(30)
 
 
 async def garage(page):
@@ -93,6 +144,14 @@ async def garage(page):
     await page.wait_for_timeout(500)
     await page.click("#hepsi")
     await expect(page.locator("#sayac")).to_contain_text("bir kez bile “yok” denmedi", timeout=120_000)
+    await page.click("#kendi")
+    await page.fill("#yapistir textarea", "Kahvecimize hoş geldiniz")
+    await page.click("#denetle")
+    assert "HTML etiketi yok" in await page.locator("#yapistir textarea").evaluate("(t) => t.validationMessage")
+    await page.fill("#yapistir textarea", "<html><body></body></html>")
+    await page.click("#denetle")
+    await expect(page.locator("#durum")).to_contain_text("0 eksik")
+    await expect(page.locator("#dayanak")).to_contain_text("boş")
 
 
 async def missing(page):
@@ -130,6 +189,8 @@ async def cramped(page, width):
 async def launch(p, name):
     if name == "chrome":
         return await p.chromium.launch(channel="chrome", args=["--no-sandbox"]), {}
+    if name == "durgun":
+        return await p.chromium.launch(channel="chrome", args=["--no-sandbox"]), {"viewport": {"width": 1366, "height": 900}, "reduced_motion": "reduce"}
     if name == "firefox":
         return await p.firefox.launch(), {}
     if name == "webkit":

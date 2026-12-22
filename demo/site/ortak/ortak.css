@@ -32,5 +32,29 @@ img, svg { display: block; max-width: 100%; }
   .serit .kod { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Walking in and out of a shop. kapi.js says which way and through which door. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .5s; animation-timing-function: cubic-bezier(.5, 0, .2, 1); transform-origin: var(--kx, 50%) var(--ky, 60%); }
+[data-gecis="gir"]::view-transition-old(root) { animation-name: yaklas; }
+[data-gecis="gir"]::view-transition-new(root) { animation-name: belir; }
+[data-gecis="cik"]::view-transition-old(root) { animation-name: sil; }
+[data-gecis="cik"]::view-transition-new(root) { animation-name: uzaklas; }
+[data-gecis="yan"]::view-transition-old(root) { animation-name: yangit; }
+[data-gecis="yan"]::view-transition-new(root) { animation-name: yangel; }
+@keyframes yaklas { to { transform: scale(3.4); opacity: 0; } }
+@keyframes belir { 0%, 25% { opacity: 0; } }
+@keyframes sil { 60%, to { opacity: 0; } }
+@keyframes uzaklas { from { transform: scale(3.4); opacity: 0; } }
+@keyframes yangit { to { transform: translateX(-100%); } }
+@keyframes yangel { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* hareket.js: digits that turn like a meter */
+.cark [data-d]::before { content: attr(data-d); white-space: pre; }
+.hane { display: inline-block; position: relative; overflow: hidden; vertical-align: bottom; }
+.hane .yertut { visibility: hidden; }
+.serid { position: absolute; inset: 0 0 auto; }
+.serid > span { display: block; text-align: center; }

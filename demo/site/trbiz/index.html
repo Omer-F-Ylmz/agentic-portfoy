@@ -13,6 +13,7 @@
   <meta property="og:image" content="https://omer-f-ylmz.github.io/agentic-portfoy/ortak/sokak.png">
   <link rel="canonical" href="https://omer-f-ylmz.github.io/agentic-portfoy/trbiz/">
   <link rel="icon" href="../ortak/ikon.svg" type="image/svg+xml">
+  <script src="../ortak/kapi.js"></script>
   <link rel="stylesheet" href="../ortak/ortak.css">
   <link rel="stylesheet" href="trbiz.css">
 </head>
@@ -39,6 +40,7 @@
         <button type="button" id="geri" disabled>Önceki gün</button>
         <button type="button" id="ileri" disabled>Yaprağı kopar</button>
         <label>Güne git <input type="date" id="tarih" min="2025-01-01" max="2027-12-31"></label>
+        <p class="yanlis" id="takvimnot" role="alert"></p>
       </div>
     </section>
 
@@ -67,7 +69,7 @@
       </fieldset>
       <label>Numara <input name="deger" value="TR33 0006 1005 1978 6457 8413 26" maxlength="40" autocomplete="off" spellcheck="false"></label>
       <p class="damga" id="damga" role="status"></p>
-      <p class="aciklama" id="kimliknot"></p>
+      <p class="aciklama" id="kimliknot" role="status"></p>
       <p class="dugmeler"><button type="button" id="boz">Bir hanesini boz</button><button type="button" id="duzelt">Geçerli örnek</button></p>
     </form>
 
@@ -91,6 +93,7 @@
       </div>
       <p class="buyuk" id="gunler" role="status"></p>
       <p class="yanlis" role="alert"></p>
+      <div class="gunler" id="kareler" aria-hidden="true"></div>
       <p class="not" id="gunnot"></p>
     </form>
 

@@ -54,6 +54,20 @@
 .esnaf-send:hover { background: #841229; }
 .esnaf-send:disabled { opacity: .55; cursor: wait; }
 
+@media (prefers-reduced-motion: no-preference) {
+  .esnaf-msg, .esnaf-kart { animation: esnaf-gel .26s cubic-bezier(.2, .9, .25, 1) backwards; transform-origin: 0 0; }
+  .esnaf-user { transform-origin: 100% 100%; }
+  .esnaf-secim button { animation: esnaf-gel .24s cubic-bezier(.2, .9, .25, 1) backwards; }
+  .esnaf-secim button:nth-of-type(2) { animation-delay: .04s; } .esnaf-secim button:nth-of-type(3) { animation-delay: .08s; }
+  .esnaf-secim button:nth-of-type(4) { animation-delay: .12s; } .esnaf-secim button:nth-of-type(n + 5) { animation-delay: .16s; }
+  .esnaf-secim button:nth-of-type(n + 9) { animation-delay: .22s; } .esnaf-secim button:nth-of-type(n + 15) { animation-delay: .28s; }
+  .esnaf-kart .esnaf-kod { animation: esnaf-kod .7s .2s steps(6) backwards; }
+  .esnaf-yaziyor { animation: esnaf-nabiz 1.1s ease-in-out infinite; }
+}
+@keyframes esnaf-gel { from { opacity: 0; transform: translateY(.7rem) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes esnaf-kod { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes esnaf-nabiz { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
 @media (max-width: 34rem) {
   .esnaf-title { padding: .7rem .8rem .6rem; }
   .esnaf-log { padding: .6rem .8rem .8rem; }

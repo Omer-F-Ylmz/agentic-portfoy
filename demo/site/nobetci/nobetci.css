@@ -11,14 +11,22 @@ body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; bac
 .kapici div { display: flex; flex-wrap: wrap; gap: .4rem; }
 .kapici button { background: #fffdf5; color: #14252e; border: 1.5px solid #14252e; border-radius: 3px; padding: .4rem .8rem; min-height: 2.75rem; text-align: left; }
 .kapici button:hover { background: #14252e; color: #fff; }
-.kapici button:disabled { opacity: .5; }
+.kapici button { transition: opacity .15s; }
+[aria-busy] .kapici button { opacity: .55; cursor: progress; transition-delay: .25s; }
 .kapici :focus-visible { outline: 3px solid #0d4f8b; outline-offset: 2px; }
 main { flex: 1; min-height: 0; position: relative; }
 iframe { width: 100%; height: 100%; border: 0; display: block; }
 .bekle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.4rem; background: #e4e9e6; }
 .bekle svg { width: min(15rem, 50vw); }
+.bekle { transform-origin: 50% 60%; }
+.bekle.acik { pointer-events: none; }
+.bekle .sol { transform-origin: 12px 0; } .bekle .sag { transform-origin: 208px 0; }
+.asansor { position: absolute; inset: 0; overflow: hidden; }
+.asansor span { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; transform-origin: 0 0; background: repeating-linear-gradient(90deg, #aebabd 0 3.4rem, #9fadb1 3.4rem 3.55rem); border-right: 3px solid #5f7178; }
+.asansor span + span { left: 50%; transform-origin: 100% 0; border-right: 0; border-left: 3px solid #5f7178; }
+.asansor b { position: absolute; left: 50%; top: 1.4rem; width: 5.4rem; margin-left: -2.7rem; background: #14252e; color: #ffd06b; font: 700 2rem/3.4rem "Sofia", sans-serif; text-align: center; border-radius: 4px; box-shadow: 0 0 0 4px #5f7178; }
 .cam { fill: #ffe3a3; animation: cam 1.6s ease-in-out infinite alternate; }
-@keyframes cam { from { fill: #7f8f86; } }
+@keyframes cam { from { fill: #7f8f86; } to { fill: #ffe3a3; } }
 progress { appearance: none; width: min(15rem, 50vw); height: 10px; border: 0; background: #b3c0c2; }
 progress::-webkit-progress-bar { background: #b3c0c2; }
 progress::-webkit-progress-value { background: #0d4f8b; }
