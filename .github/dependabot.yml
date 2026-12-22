@@ -12,10 +12,11 @@ updates:
       all:
         patterns: ["*"]
   - package-ecosystem: nuget
-    directory: /
-    # The benchmark repository is a fixture: its patches and expected results belong to these exact files.
-    exclude-paths:
-      - "bench/**"
+    # Not bench/: that repository is a fixture, its patches and expected results belong to these exact files.
+    directories:
+      - /src/*
+      - /tests/*
+      - /evals/*
     schedule:
       interval: monthly
     # A release that turns out to be malicious is usually pulled within days.
