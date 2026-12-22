@@ -55,7 +55,7 @@ public sealed partial class CodeContext : IDisposable
         var parse = new CSharpParseOptions(LanguageVersion.Preview);
         var info = ProjectInfo.Create(
             ProjectId.CreateNewId(), VersionStamp.Create(), "review", "review", LanguageNames.CSharp,
-            compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
+            compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, concurrentBuild: !OperatingSystem.IsBrowser()),
             parseOptions: parse,
             metadataReferences: PlatformReferences());
         var project = workspace.AddProject(info);
@@ -125,8 +125,12 @@ public sealed partial class CodeContext : IDisposable
         }
     }
 
+    /// <summary>Set where the runtime has no list of its own assemblies, which is so in a browser.</summary>
+    public static Func<IEnumerable<MetadataReference>>? References { get; set; }
+
     private static IEnumerable<MetadataReference> PlatformReferences()
     {
+        if (References is { } given) return given();
         var tpa = (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string ?? "")
             .Split(System.IO.Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
         return tpa
@@ -254,18 +258,19 @@ public sealed partial class CodeContext : IDisposable
     {
         ArgumentNullException.ThrowIfNull(changed);
         if (changed.Symbol is null) return [];
-        var found = await SymbolFinder.FindReferencesAsync(changed.Symbol, Project.Solution, ct).ConfigureAwait(false);
+        // The library's own search asks the operating system for a process to keep its index, and a browser has none.
+        var places = OperatingSystem.IsBrowser()
+            ? await WalkAsync(changed.Symbol, ct).ConfigureAwait(false)
+            : await FindAsync(changed.Symbol, ct).ConfigureAwait(false);
         var result = new List<CodeReference>();
-        foreach (var location in found.SelectMany(r => r.Locations)
-                     .OrderBy(l => l.Document.FilePath, StringComparer.Ordinal).ThenBy(l => l.Location.SourceSpan.Start))
+        foreach (var (doc, at) in places.OrderBy(p => p.Document.FilePath, StringComparer.Ordinal).ThenBy(p => p.At))
         {
             if (result.Count >= max) break;
-            var doc = location.Document;
             if (doc.FilePath is null || !_docs.ContainsKey(doc.FilePath)) continue;
             var text = await doc.GetTextAsync(ct).ConfigureAwait(false);
             var model = await doc.GetSemanticModelAsync(ct).ConfigureAwait(false);
-            var line = text.Lines.GetLineFromPosition(location.Location.SourceSpan.Start);
-            var enclosing = model?.GetEnclosingSymbol(location.Location.SourceSpan.Start, ct);
+            var line = text.Lines.GetLineFromPosition(at);
+            var enclosing = model?.GetEnclosingSymbol(at, ct);
             result.Add(new CodeReference(
                 doc.FilePath,
                 line.LineNumber + 1,
@@ -274,6 +279,52 @@ public sealed partial class CodeContext : IDisposable
                 IsTestPath(doc.FilePath)));
         }
         return result;
+    }
+
+    internal async Task<List<(Document Document, int At)>> FindAsync(ISymbol symbol, CancellationToken ct = default) =>
+        [.. (await SymbolFinder.FindReferencesAsync(symbol, Project.Solution, ct).ConfigureAwait(false))
+            .SelectMany(r => r.Locations).Select(l => (l.Document, l.Location.SourceSpan.Start))];
+
+    /// <summary>Reads every file and asks the compiler what each name means. Slower than the library's search, and needs nothing but the code.</summary>
+    internal async Task<List<(Document Document, int At)>> WalkAsync(ISymbol symbol, CancellationToken ct = default)
+    {
+        var places = new List<(Document, int)>();
+        var wanted = Reached(symbol).Select(s => s.OriginalDefinition.GetDocumentationCommentId()).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        foreach (var doc in Project.Documents)
+        {
+            if (await doc.GetSemanticModelAsync(ct).ConfigureAwait(false) is not { } model) continue;
+            foreach (var node in (await model.SyntaxTree.GetRootAsync(ct).ConfigureAwait(false)).DescendantNodes())
+            {
+                int? at = node switch
+                {
+                    SimpleNameSyntax name when symbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } && name.Identifier.ValueText == symbol.Name => name.SpanStart,
+                    ObjectCreationExpressionSyntax made => made.Type is QualifiedNameSyntax q ? q.Right.SpanStart : made.Type.SpanStart,
+                    ImplicitObjectCreationExpressionSyntax made => made.NewKeyword.SpanStart,
+                    ConstructorInitializerSyntax chained => chained.ThisOrBaseKeyword.SpanStart,
+                    BinaryExpressionSyntax two => two.OperatorToken.SpanStart,
+                    PrefixUnaryExpressionSyntax one => one.OperatorToken.SpanStart,
+                    ElementAccessExpressionSyntax item => item.ArgumentList.SpanStart,
+                    _ => null,
+                };
+                if (at is not { } start) continue;
+                var meaning = model.GetSymbolInfo(node, ct);
+                // Where a library is missing the compiler has only a guess, and the guess counts too.
+                IEnumerable<ISymbol> meant = meaning.Symbol is { } sure ? [sure] : meaning.CandidateSymbols;
+                if (meant.Any(s => ((s as IMethodSymbol)?.ReducedFrom ?? s).OriginalDefinition.GetDocumentationCommentId() is { } id && wanted.Contains(id))) places.Add((doc, start));
+            }
+        }
+        return places;
+    }
+
+    /// <summary>The member, and what a caller may name to reach it: the interface member it implements and the base member it overrides.</summary>
+    internal static IEnumerable<ISymbol> Reached(ISymbol symbol)
+    {
+        yield return symbol;
+        for (var s = Overridden(symbol); s is not null; s = Overridden(s)) yield return s;
+        foreach (var member in symbol.ContainingType?.AllInterfaces.SelectMany(i => i.GetMembers()) ?? [])
+            if (SymbolEqualityComparer.Default.Equals(symbol.ContainingType!.FindImplementationForInterfaceMember(member), symbol)) yield return member;
+
+        static ISymbol? Overridden(ISymbol s) => (ISymbol?)(s as IMethodSymbol)?.OverriddenMethod ?? (ISymbol?)(s as IPropertySymbol)?.OverriddenProperty ?? (s as IEventSymbol)?.OverriddenEvent;
     }
 
     public static bool IsTestPath(string path)

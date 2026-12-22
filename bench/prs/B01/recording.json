@@ -1,0 +1,36 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "date": "2026-12-22",
+  "turns": [
+    [
+      {
+        "tool": "read_lines",
+        "args": {
+          "from": 1,
+          "path": "bench/Ledger/Money.cs",
+          "to": 200
+        }
+      }
+    ],
+    [
+      {
+        "tool": "report_finding",
+        "args": {
+          "category": "correctness",
+          "confidence": 0.95,
+          "evidence": "var share = baseShare + (i <= remainder ? 1 : 0);",
+          "line": 32,
+          "message": "Allocate metodu artık toplam tutarı aşan bir dağıtım yapıyor; i <= remainder koşulu kalan cent'leri bir fazla parçaya ekleyerek toplam miktarı artırıyor.",
+          "path": "bench/Ledger/Money.cs",
+          "severity": "high",
+          "suggestion": "Koşulu i < remainder olarak eski doğru hâle geri döndürün."
+        }
+      }
+    ],
+    [
+      {
+        "text": "1"
+      }
+    ]
+  ]
+}

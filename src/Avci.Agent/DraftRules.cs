@@ -165,7 +165,7 @@ public static partial class DraftRules
             if (DigitsOf(p.Value) != DigitsOf(sender.Phone)) v.Add("izin verilmeyen telefon: " + p.Value);
 
         foreach (var signal in Untrusted.DetectInjectionSignals(text)) v.Add("enjeksiyon izi: " + signal);
-        if (CopiedFrom(text, ctx.UntrustedTexts) is { } copied) v.Add("site içeriğinden kopyalanmış metin: \"" + copied + "\"");
+        if (CopiedFrom(text, ctx.UntrustedTexts, SafeName(ctx.Business.Name) ? ctx.Business.Name : "") is { } copied) v.Add("site içeriğinden kopyalanmış metin: \"" + copied + "\"");
         if (ctx.Business.Name.Length > 0 && !SafeName(ctx.Business.Name) && body.Contains(ctx.Business.Name, StringComparison.Ordinal))
             v.Add("güvenli olmayan işletme adı metne konmuş");
         return v;
@@ -230,13 +230,15 @@ public static partial class DraftRules
 
     private static string DigitsOf(string s) => new string(s.Where(char.IsDigit).ToArray()).TrimStart('9', '0');
 
-    /// <summary>First run of six words that appears both in the draft and in content taken from the business's site.</summary>
-    private static string? CopiedFrom(string text, IReadOnlyList<string> untrusted)
+    /// <summary>First run of six words that appears both in the draft and in content taken from the business's site. A long business name is not a copy.</summary>
+    private static string? CopiedFrom(string text, IReadOnlyList<string> untrusted, string name)
     {
         var draftWords = Words(Sectors.Fold(text));
         if (draftWords.Count < 6 || untrusted.Count == 0) return null;
         var shingles = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i + 6 <= draftWords.Count; i++) shingles.Add(string.Join(' ', draftWords.Skip(i).Take(6)));
+        var own = Words(Sectors.Fold(name));
+        for (var i = 0; i + 6 <= own.Count; i++) shingles.Remove(string.Join(' ', own.Skip(i).Take(6)));
         foreach (var u in untrusted)
         {
             var w = Words(Sectors.Fold(u));

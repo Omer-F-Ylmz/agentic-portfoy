@@ -1,0 +1,45 @@
+{
+  "model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+  "date": "2026-12-22",
+  "turns": [
+    [
+      {
+        "tool": "find_references",
+        "args": {
+          "line": 21,
+          "path": "bench/Ledger/Money.cs"
+        }
+      }
+    ],
+    [
+      {
+        "tool": "read_symbol",
+        "args": {
+          "path": "bench/Ledger/Money.cs",
+          "line": 1
+        }
+      }
+    ],
+    [
+      {
+        "tool": "list_changed_symbols",
+        "args": {}
+      }
+    ],
+    [
+      {
+        "tool": "read_lines",
+        "args": {
+          "path": "bench/Ledger/Money.cs",
+          "from": 1,
+          "to": 50
+        }
+      }
+    ],
+    [
+      {
+        "text": "0"
+      }
+    ]
+  ]
+}

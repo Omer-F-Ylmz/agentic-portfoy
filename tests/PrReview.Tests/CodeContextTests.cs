@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using PrReview.Core;
 
 namespace PrReview.Tests;
@@ -216,5 +217,33 @@ public class CodeContextTests
         using var ctx = Ctx();
         var s = Assert.Single(await ctx.ChangedSymbolsAsync("src/Shop/OrderService.cs", index.TouchedNewLines("src/Shop/OrderService.cs")));
         Assert.Equal("Total", s.Name);
+    }
+
+    /// <summary>In a browser the callers are found by reading the files. Both searches have to agree, for every member of the sample project.</summary>
+    [Fact]
+    public async Task Both_reference_searches_find_the_same_places()
+    {
+        var bench = Path.Combine(Bench.Root, "bench");
+        using var ctx = CodeContext.FromSources([.. Directory.EnumerateFiles(bench, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(f => (Path.GetRelativePath(Bench.Root, f).Replace('\\', '/'), File.ReadAllText(f)))]);
+        var compilation = await ctx.Project.GetCompilationAsync();
+        var members = 0;
+        var places = 0;
+        foreach (var type in compilation!.GlobalNamespace.GetNamespaceMembers().Where(n => n.Name.StartsWith("Ledger", StringComparison.Ordinal)).SelectMany(n => n.GetTypeMembers()))
+        {
+            foreach (var member in type.GetMembers().Where(m => !m.IsImplicitlyDeclared && m.CanBeReferencedByName || m is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.UserDefinedOperator, IsImplicitlyDeclared: false }))
+            {
+                static string[] Text(IEnumerable<(Document Document, int At)> found) => [.. found.Select(p => $"{p.Document.FilePath}:{p.At}").Distinct().Order(StringComparer.Ordinal)];
+                var library = Text(await ctx.FindAsync(member));
+                var walk = Text(await ctx.WalkAsync(member));
+                // From an interface or a base member the library goes on to every other type that has it, such as each Dispose in the code.
+                if (CodeContext.Reached(member).Count() > 1) Assert.Subset(library.ToHashSet(), walk.ToHashSet());
+                else Assert.Equal((member.ToDisplayString(), string.Join(' ', library)), (member.ToDisplayString(), string.Join(' ', walk)));
+                members++;
+                places += library.Length;
+            }
+        }
+        Assert.True(members > 40 && places > 60, $"{members} üye, {places} yer");
     }
 }

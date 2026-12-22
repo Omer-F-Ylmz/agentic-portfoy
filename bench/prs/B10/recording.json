@@ -1,0 +1,56 @@
+{
+  "model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+  "date": "2026-12-22",
+  "turns": [
+    [
+      {
+        "tool": "read_symbol",
+        "args": {
+          "path": "bench/Ledger/Inventory.cs",
+          "line": 18
+        }
+      },
+      {
+        "tool": "list_changed_symbols",
+        "args": {}
+      }
+    ],
+    [
+      {
+        "tool": "read_lines",
+        "args": {
+          "path": "bench/Ledger/Inventory.cs",
+          "from": 1,
+          "to": 60
+        }
+      },
+      {
+        "tool": "find_references",
+        "args": {
+          "path": "bench/Ledger/Inventory.cs",
+          "line": 18
+        }
+      }
+    ],
+    [
+      {
+        "tool": "report_finding",
+        "args": {
+          "path": "bench/Ledger/Inventory.cs",
+          "line": 21,
+          "severity": "high",
+          "category": "concurrency",
+          "message": "TryReserve kilit alınmadan _stock Dictionary'sini okur ve yazar. Eşzamanlı iki çağrı aynı stoğu okuyup her ikisi de rezerve edebilir (kayıp güncelleme/yanlış sonuç) ve Dictionary ile eşzamanlı okuma-yazma çökme veya iç durum bozulmasına neden olur. Restock/Release/Available kilidi alırken TryReserve almadığı için tutarsızlık kaçınılmaz.",
+          "evidence": "if (!_stock.TryGetValue(sku, out var available) || available < quantity)\n            return false;\n        _stock[sku] = available - quantity;",
+          "suggestion": "Okuma-denetim-yazma bloğunu tekrar kilit içine al (lock (_gate) { ... }) veya kilitsiz güvenli bir koleksiyon kullan.",
+          "confidence": 0.95
+        }
+      }
+    ],
+    [
+      {
+        "text": "1"
+      }
+    ]
+  ]
+}

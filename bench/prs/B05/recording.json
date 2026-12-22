@@ -1,0 +1,26 @@
+{
+  "model": "private/nvidia/nemotron-3.5-super-120b-a12b",
+  "date": "2026-12-22",
+  "turns": [
+    [
+      {
+        "tool": "report_finding",
+        "args": {
+          "path": "bench/Ledger/Storage.cs",
+          "line": 33,
+          "severity": "critical",
+          "category": "security",
+          "message": "SQL injection açığı: `account` değeri parametreleştirilmeden doğrudan sorgu dizgesine birleştiriliyor. Kullanıcıdan gelen bir giriş veritabanı komutlarını enjekte edebilir ve verileri okuma/değiştirme/silme riski oluşturur.",
+          "evidence": "cmd.CommandText = \"SELECT day, description, amount FROM entries WHERE account = '\" + account + \"' ORDER BY day\";",
+          "suggestion": "Parametreli sorguya dönün: `cmd.CommandText = \"SELECT day, description, amount FROM entries WHERE account = $a ORDER BY day\"; cmd.Parameters.AddWithValue(\"$a\", account);`",
+          "confidence": 1
+        }
+      }
+    ],
+    [
+      {
+        "text": "1"
+      }
+    ]
+  ]
+}

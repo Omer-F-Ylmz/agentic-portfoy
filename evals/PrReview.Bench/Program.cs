@@ -20,7 +20,9 @@ var mode = args.SkipWhile(a => a != "--analyzers").Skip(1).FirstOrDefault() swit
     "none" => AnalyzerMode.None,
     _ => AnalyzerMode.Build,
 };
-var ids = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal) && a is not ("inproc" or "none" or "build")).ToList();
+// Keeps what the model said, for the demo page: --record <folder>
+var record = args.SkipWhile(a => a != "--record").Skip(1).FirstOrDefault();
+var ids = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal) && a is not ("inproc" or "none" or "build") && a != record).ToList();
 var prDirs = Directory.EnumerateDirectories(Path.Combine(root, "bench", "prs")).Select(Path.GetFileName).Order(StringComparer.Ordinal)
     .Where(id => ids.Count == 0 || ids.Contains(id!)).ToList();
 string[] escaped = ["B08", "B09", "B10", "B11", "B12", "B16", "B17", "B20"];
@@ -35,7 +37,8 @@ foreach (var id in prDirs)
         .Select(b => new Bug(b.GetProperty("file").GetString()!, b.GetProperty("line").GetInt32(), b.GetProperty("category").GetString()!)).ToList();
     var change = ChangeSet.FromPatch(root, File.ReadAllText(Path.Combine(dir, "change.patch")), expected.GetProperty("title").GetString());
     var model = ReviewModels.Create(offline ? "offline" : null);
-    var pipeline = new ReviewPipeline(model, new PipelineOptions(mode, withTests && escaped.Contains(id), "bench",
+    using var recorder = new RecordingChatClient(model);
+    var pipeline = new ReviewPipeline(recorder, new PipelineOptions(mode, withTests && escaped.Contains(id), "bench",
         TestGen: new TestGenOptions(MaxMutants: 6)), ReviewModels.CreateForTests(offline ? "offline" : null));
     var sw = Stopwatch.StartNew();
     PipelineResult result;
@@ -50,6 +53,11 @@ foreach (var id in prDirs)
         continue;
     }
     var provider = (model as LlmRouter)?.LastProvider ?? (offline ? "offline" : "?");
+    if (record is not null && result.Review.Error is null)
+    {
+        Directory.CreateDirectory(record);
+        File.WriteAllText(Path.Combine(record, id + ".json"), JsonSerializer.Serialize(new Recording(recorder.LastModel ?? provider, DateTime.UtcNow.ToString("yyyy-MM-dd"), recorder.Turns), Recording.Json));
+    }
     var testVerdicts = result.Tests.SelectMany(t => t.Result.Suggestions).Select(s => s.Verdict.ToString())
         .Concat(result.Tests.Where(t => t.Result.Error is not null).Select(t => "Error:" + t.Result.Error![..Math.Min(300, t.Result.Error!.Length)]))
         .Concat(result.Tests.Where(t => t.Result.Error is null && t.Result.Suggestions.Count == 0).Select(_ => "NoProposal")).ToList();
