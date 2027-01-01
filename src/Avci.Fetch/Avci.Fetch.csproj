@@ -5,7 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="AngleSharp" Version="1.11.2" />
+    <PackageReference Include="AngleSharp" Version="1.11.3" />
   </ItemGroup>
 
   <ItemGroup>
